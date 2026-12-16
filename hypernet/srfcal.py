@@ -19,8 +19,9 @@ with none):
 - ``few_windows``: fewer than ``MIN_WINDOWS`` good windows overall;
 - ``fit_failed``: the FWHM model could not be fitted (NaN coefficients).
 
-``MAX_FWHM_ERR`` = 0.05 nm sits inside gate G1's FWHM_E tolerance
-(≲ 0.07 nm for 80 % of the srf gain).
+``MAX_FWHM_ERR`` = 0.07 nm is gate G1's FWHM_E tolerance (80 % of the srf gain).
+It was 0.05 nm until the L1A delivery, where that flagged 20 % of good sequences: the
+error there is misfit to the reference, not low signal (L1A prompts, Q&A Task 4).
 
 :func:`fit_wavelength_scale` (Phase 2 task 4b) measures a spectrum's
 wavelength-scale error as a shift and a linear stretch, the binding
@@ -40,7 +41,7 @@ BLUE = (390.0, 450.0)
 MIN_BLUE_WINDOWS = 3
 MIN_BLUE_SNR = 100.0
 LAM_BLUE_CHECK = 410.0
-MAX_FWHM_ERR = 0.05
+MAX_FWHM_ERR = 0.07
 MIN_WINDOWS = 8
 
 _REF = {}

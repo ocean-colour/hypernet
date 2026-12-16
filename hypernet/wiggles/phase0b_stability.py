@@ -262,6 +262,9 @@ GROUP = ['system_id', 'cal_period']
 SEQ = ['site_code', 'sequence_time']
 LAM_CHECK = (400, 410, 450, 500, 600, 700)
 TOL_E = 0.07   # nm, the accuracy FWHM_E needs (gate G1)
+#: nm, ``srfcal.MAX_FWHM_ERR`` as it was when this was run; its result (20 % of good
+#: sequences flagged) is why it is now 0.07 (Q&A Task 4).
+ERR_LIMIT = 0.05
 SNR_LEVELS = (200., 100., 50., 25.)
 NOISE = os.path.join(OUT, 'lowsun_noise.parquet')
 
@@ -426,7 +429,7 @@ def low_blue(models, t, by):
     m = m.merge(ref.reset_index(), on=GROUP)
     m['dev'] = m['fwhm_410'] - m['ref']
     m['flag_windows'] = m['n_blue'].fillna(0) < srfcal.MIN_BLUE_WINDOWS
-    m['flag_err'] = ~(m['fwhm_err_blue'] <= srfcal.MAX_FWHM_ERR)
+    m['flag_err'] = ~(m['fwhm_err_blue'] <= ERR_LIMIT)
     m['flag_snr'] = m['snr_blue'] < srfcal.MIN_BLUE_SNR
     m['flag'] = m['flag_windows'] | m['flag_err'] | m['flag_snr']
     return m
@@ -488,7 +491,7 @@ def noise_table(v):
         dev_rms=np.sqrt(np.mean(g['dev'] ** 2)),
         frac_dev_gt_tol=(g['dev'].abs() > TOL_E).mean(),
         err_blue_med=g['err_blue'].median(),
-        frac_err_gt_max=(~(g['err_blue'] <= srfcal.MAX_FWHM_ERR)).mean(),
+        frac_err_gt_max=(~(g['err_blue'] <= ERR_LIMIT)).mean(),
         frac_err_gt_tol=(~(g['err_blue'] <= TOL_E)).mean(),
         frac_flag=g['flag'].mean())), include_groups=False).reset_index().rename(
             columns={'target': 'target_snr'}).replace({'target_snr': {999.: np.nan}})
@@ -543,7 +546,7 @@ def figure_l1a(sky, ll, seq, nz):
                 label='rms change of FWHM_E(410)')
         ax.plot(nz['snr_med'], nz['err_blue_med'], marker='s', color=SLOTS[1],
                 label='median quoted error')
-        ax.axhline(srfcal.MAX_FWHM_ERR, color='#555', lw=0.8, ls='--')
+        ax.axhline(ERR_LIMIT, color='#555', lw=0.8, ls='--')
         ax.axvline(srfcal.MIN_BLUE_SNR, color='#555', lw=0.8, ls='--')
         ax.set_xscale('log')
         ax.set_yscale('log')

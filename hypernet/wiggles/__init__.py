@@ -10,6 +10,7 @@ Phase 0 scripts, run as modules from the repository root::
     python -m hypernet.wiggles.phase0b_fit_all --per-scan  # SRF fits, native grids
     python -m hypernet.wiggles.l1a_vs_l2_fwhm --unweighted # L1A vs Release 2 widths
     python -m hypernet.wiggles.phase0b_stability --noise   # stability, low-sun E
+    python -m hypernet.wiggles.phase0b_budget              # the H1/H2 budget
 
 Committed products (small CSV tables, figures) are written next to the code,
 in this directory and ``figs/phase0/``; data intermediates (parquet) go to

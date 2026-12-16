@@ -817,7 +817,7 @@ off.  I will do that refit in task 10, on the `cal` half.
 
    *Default: keep S/N 100 and raise the error limit from 0.05 to 0.07 nm.*
 
->A.
+>A. Yes, keep S/N 100 and raise the error limit from 0.05 to 0.07 nm.
 
 ## Logs
 
@@ -1120,3 +1120,75 @@ off.  I will do that refit in task 10, on the `cal` half.
   - FWHM_E is the steadiest quantity: one table value per instrument and
     calibration period is enough, for any sky and SZA.
 - Next: task 5.
+
+### 2026-12-15 -- Task 5: the H1/H2 budget (Opus 5.5)
+
+- Read JXP's answer on Task 4 and applied it: `srfcal.MAX_FWHM_ERR` is now
+  **0.07 nm** (S/N 100 kept).  `phase0b_stability.py` keeps its own 0.05 so
+  that the task 4 tables can be reproduced.
+- `phase0b_budget.py` is refreshed and run on 225 sequences, 0 failures.
+- **The comparison with task 8f.**
+  - The delivered L2A is **bit-identical to Release 2** on all 224 sequences.
+    So the measured side is the same data, and the 8f ratios carry over
+    exactly: narrow-E over E ≈ L is 2.4 at Ca H/K, 3.1 at the G band, 2.3 at
+    Hβ, 1.6 at Mg b, 0.9 at Na D and 1.3 at Hα.  This confirms 8f but is not
+    an independent repeat of it.
+  - What is new is the prediction, from native E.  H2 moves by ≤ 3 % at
+    Ca H/K, the G band and Hβ, and by 5-11 % at Mg b, Na D and Hα.  8f did
+    not give H1: it is 0.0003-0.0018 (relative rms), at the narrow-E
+    instruments 4 to 50 times below H2.
+- **A correction to Phase 0.**  `reflectance` = `reflectance_nosc` − ε, and an
+  error in Ed multiplies `nosc`, so the wiggle scales with `nosc`.  Phase 0 scaled
+  its prediction with `reflectance`, which is too low in dark water (at
+  Ca H/K on 122302 it is 63 % of `nosc`).  This explains most of 122302's
+  puzzling α₂ of 1.4-1.5: at Ca H/K its amplitude ratio falls from 1.91 to
+  1.14.  The frozen interim report keeps the old number; the gate report and
+  the technical note should use the new one.
+- **The ρw'' budget** (`cal` half only, 113 sequences).  The prediction now
+  comes from the template SRFs (clear `cal`, equal window weights, E with the
+  shape of today's table).  Medians, narrow-E instruments:
+
+  | line | measured / quiet level | H2 / measured | H1 / measured | amplitude, measured over H1 + H2 | left after removing H1 + H2 |
+  |---|---:|---:|---:|---:|---:|
+  | Ca H/K | 7.5 | 0.85 | 0.03 | 1.09 | 51 % |
+  | G band | 4.9 | 0.71 | 0.02 | 1.24 | 55 % |
+  | Hβ | 3.0 | 0.63 | 0.02 | 1.22 | 66 % |
+  | Mg b | 2.6 | 0.84 | 0.06 | 0.95 | 69 % |
+  | Na D | 1.7 | 0.65 | 0.10 | 1.03 | 76 % |
+  | Hα | 1.1 | 0.52 | 0.11 | 0.84 | 88 % |
+
+  - **H2 dominates; H1 is small** and partly cancels it.  Removing H1 alone
+    makes things slightly worse.  The wavelength scale (H3) is as small as H1
+    and changes what is left by ≤ 1 %.
+  - **The amplitude is right (0.84-1.24) but half or more remains.**  The
+    shape correlates at 0.86 (Ca H/K) down to 0.48 (Hα).
+  - **E ≈ L instruments:** H1 + H2 is 0.06-0.18 of the measured rms, and
+    removing it changes nothing (99-101 % left).  Their line structure has
+    another cause.
+  - **By water type** (all narrow-E): clear (GAIT, VEIT) 51 % left at Ca H/K and
+    55 % at the G band; dark (BEFR, THFR) 57 % and 55 %.  Turbid (MAFR) has
+    only E ≈ L instruments, and a quiet level six times higher.
+- **What is left looks like a floor both kinds of instrument share.**  At the
+  same site, the narrow-E remainder is 1.2-1.9 times everything measured on
+  the E ≈ L instrument at VEIT (2.2-2.5 before, except Hα), and 0.5-1.5 times
+  at GAIT.  So part is common and not from the SRFs.  I did not test whether
+  it is noise or fixed structure.
+- **A warning for gate G3.**  G band to Hα together, `cal` half, the predicted
+  H1 + H2 removed: the excess over the quiet level falls by a median of 54 %
+  on 122302, **41 % on 122304** and 46 % on 120242, and every sequence improves.  The G3
+  threshold is about 40 % at ΔFWHM 0.4 nm and 46 % at 0.5 nm, so 122304
+  (0.36-0.54 nm) is at the threshold.  This is a forecast: the `srf` method was not run,
+  the gate's excess is defined against the away-from-lines level, and the
+  Phase 1 yardstick is still to be rerun for these lines.  The thresholds
+  stay as fixed.
+- The ρw'' prediction was not computed for any `test` sequence, and no other E
+  shape was tried, so G3 and task 8 stay clean.  The Phase 0 metrics cover
+  all sequences, as 8f did.
+- Outputs: `phase0_budget{,_summary,_by_line,_pairs,_rho2,_floor,_forecast}`
+  `.csv`, `figs/l1a/budget.png`; `budget_{lines,rho2}.parquet` outside the
+  repo.  The old one-sequence tables are kept as `*_pre_l1a.csv`.  New
+  `test_l1a_budget.py` (3 tests).  `pytest -q`: 168 passed.
+- Learned:
+  - task 12 can check its `linear` against Release 2 as well as the delivery;
+  - any relative ρw metric must use `nosc`, also in tasks 13-17.
+- Next: task 6.

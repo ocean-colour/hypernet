@@ -342,6 +342,7 @@ DIFFUSE_FRACTION = 0.15
 _EMOD_MEM = {}
 _CONV_MEM = {}
 CONV_CACHE_SIZE = 64
+EXACT_CACHE_SIZE = 8
 
 
 def snap(sza, pwv_mm=15.0):
@@ -354,7 +355,7 @@ def snap(sza, pwv_mm=15.0):
 
 
 def emod_for(sza, pwv_mm=15.0, ozone_du=None, pressure_hpa=None,
-             diffuse_fraction=DIFFUSE_FRACTION, cache_dir=None, builder=None):
+             diffuse_fraction=DIFFUSE_FRACTION, cache_dir=None, builder=None, pwv_exact=False):
     """The model irradiance for a sequence, from the nearest cache-grid entry.
 
     Parameters
@@ -372,6 +373,10 @@ def emod_for(sza, pwv_mm=15.0, ozone_du=None, pressure_hpa=None,
         Where :func:`build_emod` stores its npz (default :func:`emod_dir`).
     builder : callable, optional
         Replaces :func:`build_emod` (tests).
+    pwv_exact : bool
+        Use ``pwv_mm`` as given (to 0.01 mm) instead of snapping it, e.g. a column
+        from :func:`fit_pwv`.  The SZA is still snapped.  Nothing is written to disk,
+        and only the last :data:`EXACT_CACHE_SIZE` such entries stay in memory.
 
     Returns
     -------
@@ -385,15 +390,24 @@ def emod_for(sza, pwv_mm=15.0, ozone_du=None, pressure_hpa=None,
         ``emod=`` in :func:`hypernet.edinterp.interpolate_ed_to_l`.
     """
     s, w = snap(sza, pwv_mm)
-    key = ('emod', s, w, OZONE_FIXED, PRESSURE_FIXED, float(diffuse_fraction),
-           cache_dir or '')
+    if pwv_exact:
+        w = round(float(pwv_mm), 2)
+        if not np.isfinite(w) or w <= 0:
+            raise ValueError('pwv_exact needs a positive pwv_mm (got %r)' % pwv_mm)
+    key = ('emod_exact' if pwv_exact else 'emod', s, w, OZONE_FIXED, PRESSURE_FIXED,
+           float(diffuse_fraction), cache_dir or '')
     if key in _EMOD_MEM:
         return _EMOD_MEM[key]
     build = builder or build_emod
+    kw = dict(cache=False) if pwv_exact else {}
     e = _model_entry(build(s, pwv_mm=w, ozone_du=OZONE_FIXED, pressure_hpa=PRESSURE_FIXED,
-                           cache_dir=cache_dir), diffuse_fraction)
-    e.update(sza_bin=s, pwv_bin=w, ozone_du=OZONE_FIXED, pressure_hpa=PRESSURE_FIXED, key=key)
+                           cache_dir=cache_dir, **kw), diffuse_fraction)
+    e.update(sza_bin=s, pwv_bin=w, ozone_du=OZONE_FIXED, pressure_hpa=PRESSURE_FIXED, key=key,
+             pwv_exact=bool(pwv_exact))
     _EMOD_MEM[key] = e
+    exact = [k for k in _EMOD_MEM if k[0] == 'emod_exact']
+    for k in exact[:-EXACT_CACHE_SIZE]:
+        del _EMOD_MEM[k]
     return e
 
 
@@ -420,21 +434,27 @@ def emod_perturbations(entry, unc=None, cache_dir=None, builder=None):
     Returns a list of ``(name, alt_entry, factor)``: Ed computed with
     ``alt_entry`` minus Ed with ``entry``, times ``factor``, is the 1-sigma
     change in Ed for that input.  SZA uses the next 5 deg bin, water vapour
-    the next PWV_GRID column, ozone a +30 DU build at the same bin.  Inputs
+    the next PWV_GRID column (for a ``pwv_exact`` entry, 1.25 x its own column),
+    ozone a +30 DU build at the same bin.  With a column from :func:`fit_pwv`, pass
+    its relative error as ``unc=dict(pwv_rel=...)``.  Inputs
     with a zero uncertainty are skipped.
     """
     unc = dict(EMOD_UNC, **(unc or {}))
     build = builder or build_emod
     s, w, fd = entry['sza_bin'], entry['pwv_bin'], entry['diffuse_fraction']
+    exact = bool(entry.get('pwv_exact'))
     out = []
     if unc['sza_deg'] > 0:
         s2 = s + SZA_STEP if s + SZA_STEP <= SZA_RANGE[1] else s - SZA_STEP
-        alt = emod_for(s2, w, diffuse_fraction=fd, cache_dir=cache_dir, builder=builder)
+        alt = emod_for(s2, w, diffuse_fraction=fd, cache_dir=cache_dir, builder=builder,
+                       pwv_exact=exact)
         out.append(('sza', alt, unc['sza_deg'] / abs(s2 - s)))
     if unc['pwv_rel'] > 0:
         g = list(PWV_GRID)
-        w2 = g[g.index(w) + 1] if w != g[-1] else g[-2]
-        alt = emod_for(s, w2, diffuse_fraction=fd, cache_dir=cache_dir, builder=builder)
+        w2 = 1.25 * w if exact else g[g.index(w) + 1] if w != g[-1] else g[-2]
+        alt = emod_for(s, w2, diffuse_fraction=fd, cache_dir=cache_dir, builder=builder,
+                       pwv_exact=exact)
+        w2 = alt['pwv_bin']
         out.append(('pwv', alt, np.log1p(unc['pwv_rel']) / abs(np.log(w2 / w))))
     if unc['ozone_rel'] > 0:
         d = 30.0
@@ -469,3 +489,153 @@ def clear_memory_cache():
     """Drop the in-memory Emod entries and convolutions (the disk cache stays)."""
     _EMOD_MEM.clear()
     _CONV_MEM.clear()
+
+
+# --- water vapour from the measured irradiance (L1A prompts task 9) -------------------
+
+#: The water bands fitted jointly, nm (Setup #0 Q&A 5).
+PWV_BANDS = ((715.0, 735.0), (810.0, 840.0), (925.0, 965.0))
+#: Columns at which the model is computed, mm.
+PWV_NODES = (2.5, 5.0, 8.0, 12.0, 17.0, 23.0, 31.0, 43.0, 60.0)
+#: A fit fails above this relative error, or if the 820 and 936 nm bands alone differ
+#: by more than this factor.
+PWV_MAX_ERR, PWV_MAX_BAND_RATIO = 0.15, 1.30
+#: Where the product uses linear interpolation if there is no fitted column, nm.
+WATER_REGIONS = ((700.0, 745.0), (785.0, 845.0), (890.0, 1000.0))
+#: Floor of the per-pixel error, as a fraction of the band's highest level: the single-
+#: layer model is no better than this, and it keeps one band from ruling the fit.
+PWV_MODEL_ERR = 0.01
+
+
+def pwv_model(sza, srf, bands=PWV_BANDS, nodes=PWV_NODES, pad=1.5, step=0.1,
+              diffuse_fraction=DIFFUSE_FRACTION, builder=None):
+    """The model irradiance through ``srf`` in each band, as a smooth function of water.
+
+    ``build_emod`` at the exact ``sza`` and each of ``nodes`` (mm), convolved onto a fine
+    grid; ln of the result is a cubic spline in sqrt(PWV).
+
+    Returns
+    -------
+    list of callable
+        One ``f(pwv_mm, lam)`` per band.
+    """
+    from scipy.interpolate import RectBivariateSpline
+    build = builder or build_emod
+    grids = [np.arange(lo - pad, hi + pad + step / 2, step) for lo, hi in bands]
+    g = np.concatenate(grids)
+    out = []
+    for w in nodes:
+        e = _model_entry(build(float(sza), pwv_mm=float(w), cache=False), diffuse_fraction)
+        out.append(np.log(srf_convolve(e, g, srf)))
+    out = np.array(out)
+    fns, k = [], 0
+    for gr in grids:
+        s = RectBivariateSpline(np.sqrt(nodes), gr, out[:, k:k + gr.size], s=0)
+        fns.append(lambda w, lam, s=s: np.exp(s(np.sqrt(w), lam, grid=False)))
+        k += gr.size
+    return fns
+
+
+def srf_convolve(entry, grid, srf):
+    """``entry['E']`` through ``srf`` on ``grid`` (no caching of the result)."""
+    from hypernet import srf as srfmod
+    return srfmod.convolve_to_grid(entry['lam'], entry['E'], grid, srf)
+
+
+def fit_pwv(wav, irradiance, sza, srf, err=None, bands=PWV_BANDS, max_shift=0.5, model=None):
+    """Effective precipitable water (mm) from the water bands of a measured irradiance.
+
+    One column is fitted to all ``bands``, each with its own linear continuum and a small
+    wavelength shift.  Then each band is fitted alone, as a check.  Under cloud the light
+    path is not the model's, so the column is an effective one.
+
+    Parameters
+    ----------
+    wav, irradiance : array (n,)
+        E on its own grid (nm, air).
+    sza : float
+        Solar zenith angle, deg (used exactly).
+    srf : SRFModel, float or callable
+        The E channel's SRF.
+    err : array (n,), optional
+        1-sigma error of ``irradiance``; :data:`PWV_MODEL_ERR` is added in quadrature.
+    bands : sequence of (lo, hi)
+        Bands, nm.  A band the spectrum does not cover is left out.
+    max_shift : float
+        Bound on the shift of each band, nm.
+    model : list of callable, optional
+        From :func:`pwv_model` (saves time when one model serves several spectra).
+
+    Returns
+    -------
+    dict
+        ``pwv`` (mm), ``pwv_err`` (scaled by the residuals), ``rel_err``, ``chi2_nu``,
+        ``rms`` (relative residual), ``shifts`` (nm per band), ``pwv_bands`` (each band
+        alone, NaN if not fitted), ``ok`` and ``flags``: ``no_data``, ``fit_failed``,
+        ``uncertain`` (rel_err > :data:`PWV_MAX_ERR`), ``at_limit`` (an end of
+        :data:`PWV_NODES`), ``bands_disagree`` (820 against 936 nm beyond
+        :data:`PWV_MAX_BAND_RATIO`).
+    """
+    from scipy.optimize import least_squares
+    wav, E = np.asarray(wav, float), np.asarray(irradiance, float)
+    if wav.ndim != 1 or E.shape != wav.shape:
+        raise ValueError('wav and irradiance must be 1-D and the same length')
+    sig = np.zeros(E.size) if err is None else np.asarray(err, float)
+    data = []
+    for k, (lo, hi) in enumerate(bands):
+        m = (wav >= lo) & (wav <= hi) & np.isfinite(E) & (E > 0) & np.isfinite(sig)
+        if m.sum() >= 15 and wav.min() < lo and wav.max() > hi:
+            x, y = wav[m], E[m]
+            e = np.hypot(sig[m], PWV_MODEL_ERR * y.max())
+            data.append((k, x, y, e, (x - x.mean()) / (0.5 * (hi - lo))))
+    out = dict(pwv=np.nan, pwv_err=np.nan, rel_err=np.nan, chi2_nu=np.nan, rms=np.nan,
+               shifts=[np.nan] * len(bands), pwv_bands=[np.nan] * len(bands), ok=False)
+    if not data:
+        return dict(out, flags=['no_data'])
+    fns = model if model is not None else pwv_model(sza, srf, bands)
+    lo, hi = np.sqrt(PWV_NODES[0]), np.sqrt(PWV_NODES[-1])
+
+    def fit(use):
+        def resid(p, full=False):
+            r, rel = [], []
+            for d, (k, x, y, e, u) in zip(p[1:], use):
+                M = fns[k](p[0] ** 2, x - d)
+                A = np.column_stack([M, M * u]) / e[:, None]
+                c = np.linalg.lstsq(A, y / e, rcond=None)[0]
+                r.append(y / e - A @ c)
+                rel.append(r[-1] * e / y)
+            return np.concatenate(rel if full else r)
+        g = np.linspace(lo, hi, 12)[1:-1]
+        s0 = min(g, key=lambda s: np.sum(resid(np.r_[s, np.zeros(len(use))]) ** 2))
+        f = least_squares(resid, np.r_[s0, np.zeros(len(use))],
+                          bounds=(np.r_[lo, [-max_shift] * len(use)],
+                                  np.r_[hi, [max_shift] * len(use)]), x_scale=np.r_[
+                                      1.0, [0.1] * len(use)])
+        n = sum(x.size for _, x, *_ in use) - 3 * len(use) - 1
+        chi2 = 2 * f.cost / n
+        with np.errstate(all='ignore'):
+            try:
+                v = np.linalg.inv(f.jac.T @ f.jac)[0, 0] * chi2
+            except np.linalg.LinAlgError:
+                v = np.nan
+        return (f.x[0] ** 2, 2 * f.x[0] * np.sqrt(v), chi2,
+                float(np.sqrt(np.mean(resid(f.x, True) ** 2))), f.x[1:])
+    try:
+        w, e, chi2, rms, sh = fit(data)
+        for d in data:
+            out['pwv_bands'][d[0]] = float(fit([d])[0]) if len(data) > 1 else float(w)
+    except Exception:
+        return dict(out, flags=['fit_failed'])
+    for d, s in zip(data, sh):
+        out['shifts'][d[0]] = float(s)
+    out.update(pwv=float(w), pwv_err=float(e), rel_err=float(e / w), chi2_nu=float(chi2), rms=rms)
+    flags = []
+    if not np.isfinite(e) or e / w > PWV_MAX_ERR:
+        flags.append('uncertain')
+    if w < 1.02 * PWV_NODES[0] or w > 0.98 * PWV_NODES[-1]:
+        flags.append('at_limit')
+    if len(bands) == 3:
+        a, b = out['pwv_bands'][1:]
+        if np.isfinite(a) and np.isfinite(b) and abs(np.log(a / b)) > np.log(PWV_MAX_BAND_RATIO):
+            flags.append('bands_disagree')
+    return dict(out, ok=not flags, flags=flags)

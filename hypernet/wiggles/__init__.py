@@ -13,6 +13,8 @@ Phase 0 scripts, run as modules from the repository root::
     python -m hypernet.wiggles.phase0b_budget              # the H1/H2 budget
     python -m hypernet.wiggles.phase0b_calfiles --fetch    # the public cal files
     python -m hypernet.wiggles.l1a_window_pattern --refit  # the common window pattern
+    python -m hypernet.wiggles.l1a_shape --refit           # E SRF shape; O2 bands
+    python -m hypernet.wiggles.l1a_pwv --refit             # water vapour from E
 
 Committed products (small CSV tables, figures) are written next to the code,
 in this directory and ``figs/phase0/``; data intermediates (parquet) go to

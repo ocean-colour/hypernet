@@ -186,3 +186,51 @@ def test_emod_perturbations_factors():
     q = {n: alt for n, alt, f in emod.emod_perturbations(e85, builder=b, cache_dir='fake')}
     assert q['sza']['sza_bin'] == 80.0 and q['pwv']['pwv_bin'] == 15.0
     emod.clear_memory_cache()
+
+
+# --- fit_pwv and the exact column (L1A prompts task 9) -----------------------------------
+
+def test_emod_for_exact_column():
+    calls = []
+
+    def build(sza, pwv_mm=15.0, **kw):
+        calls.append((sza, pwv_mm, kw.get('cache', True)))
+        return _fake_builder([])(sza, pwv_mm=pwv_mm, **{k: v for k, v in kw.items()
+                                                        if k != 'cache'})
+    e = emod.emod_for(36.7, 21.37, builder=build, cache_dir='exact', pwv_exact=True)
+    assert calls == [(35.0, 21.37, False)] and e['pwv_bin'] == 21.37
+    assert emod.emod_for(36.7, 21.37, builder=build, cache_dir='exact') is not e
+    p = {n: (a, f) for n, a, f in emod.emod_perturbations(
+        e, unc=dict(pwv_rel=0.1), builder=build, cache_dir='exact')}
+    assert p['pwv'][0]['pwv_bin'] == pytest.approx(1.25 * 21.37, abs=0.01)
+    assert p['pwv'][1] == pytest.approx(np.log(1.1) / np.log(1.25), rel=1e-2)
+    with pytest.raises(ValueError):
+        emod.emod_for(36.7, np.nan, builder=build, pwv_exact=True)
+
+
+def _hitran_cached():
+    import glob
+    import os
+    from hypernet import refspec
+    return refspec.hsrs_available() and glob.glob(
+        os.path.join(emod.hitran_dir(), 'xsec_H2O_379.0_1001.0*'))
+
+
+@pytest.mark.skipif(not _hitran_cached(), reason='HITRAN cross-sections not cached')
+def test_fit_pwv_recovers_the_column():
+    from hypernet import srf
+    w = np.arange(700.0, 1000.0, 0.47)
+    f = 2.6
+    rng = np.random.default_rng(3)
+    for sza, pwv in ((35.0, 9.3), (62.0, 27.0)):
+        e = emod._model_entry(emod.build_emod(sza, pwv_mm=pwv, cache=False), 0.15)
+        y = srf.convolve_to_grid(e['lam'], e['E'], w - 0.1, f) * (1 + 1e-3 * (w - 850))
+        y = y * (1 + 0.003 * rng.normal(size=w.size))
+        r = emod.fit_pwv(w, y, sza, f, err=0.003 * y)
+        assert r['ok'], r['flags']
+        assert r['pwv'] == pytest.approx(pwv, rel=0.02)
+        assert np.allclose(r['shifts'], 0.1, atol=0.06)
+        assert np.allclose(r['pwv_bands'], pwv, rtol=0.08)
+    dry = srf.convolve_to_grid(e['lam'], e['F0'], w, f)
+    assert 'at_limit' in emod.fit_pwv(w, dry, 62.0, f)['flags']
+    assert emod.fit_pwv(w[w < 705], y[w < 705], 62.0, f)['flags'] == ['no_data']

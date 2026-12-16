@@ -1,0 +1,33 @@
+band,test,S,value,err,t,n,median_ratio
+O2-A,ln(O/S) per air mass,shape_gauss,-0.4359,0.0228,-19.12,47,5.671
+O2-A,"projection of O on S, per air mass",shape_gauss,-1.66,0.09134,-18.17,47,3.562
+O2-A,ln(O/S) per air mass,shape_field,-0.3776,0.0232,-16.28,35,47.55
+O2-A,"projection of O on S, per air mass",shape_field,-9.895,1.342,-7.371,35,37.34
+O2-A,ln(O/S) per air mass,width,-0.4002,0.02322,-17.23,47,7.336
+O2-A,"projection of O on S, per air mass",width,-1.794,0.1123,-15.98,47,5.329
+O2-A,ln(O/S) per air mass,shape_lab,-0.5473,0.03641,-15.03,12,11.27
+O2-A,"projection of O on S, per air mass",shape_lab,3.084,0.3079,10.02,12,-5.299
+O2-A,rms O per air mass,,-0.01022,0.000947,-10.79,47,0.05844
+O2-A,rms O against rms(srf - linear),,0.05844,,,47,1.85
+O2-A,Ld/Ed_L structure over linear,gauss,-0.1343,0.03105,-4.325,47,0.8327
+O2-A,rms O with this shape,gauss,,,,47,0.05109
+O2-A,Ld/Ed_L structure over linear,lab,-0.1703,0.02633,-6.467,47,0.8209
+O2-A,rms O with this shape,lab,,,,47,0.05917
+O2-A,Ld/Ed_L structure over linear,field,-0.1659,0.02654,-6.249,47,0.7918
+O2-A,rms O with this shape,field,,,,47,0.05794
+O2-B,ln(O/S) per air mass,shape_gauss,-0.2053,0.01465,-14.01,47,4.095
+O2-B,"projection of O on S, per air mass",shape_gauss,-0.3137,0.0321,-9.774,47,1.537
+O2-B,ln(O/S) per air mass,shape_field,-0.2243,0.01834,-12.23,35,31.81
+O2-B,"projection of O on S, per air mass",shape_field,-1.994,0.4382,-4.55,35,12.83
+O2-B,ln(O/S) per air mass,width,-0.1893,0.01454,-13.03,47,11.82
+O2-B,"projection of O on S, per air mass",width,-1.218,0.1149,-10.6,47,7.093
+O2-B,ln(O/S) per air mass,shape_lab,-0.1653,0.01879,-8.797,12,10.21
+O2-B,"projection of O on S, per air mass",shape_lab,0.4903,0.07727,6.346,12,-2.056
+O2-B,rms O per air mass,,0.000216,0.000274,0.7886,47,0.0175
+O2-B,rms O against rms(srf - linear),,0.0175,,,47,2.409
+O2-B,Ld/Ed_L structure over linear,gauss,-0.01173,0.01089,-1.077,47,1.007
+O2-B,rms O with this shape,gauss,,,,47,0.01657
+O2-B,Ld/Ed_L structure over linear,lab,-0.01954,0.02319,-0.8427,47,0.9211
+O2-B,rms O with this shape,lab,,,,47,0.0175
+O2-B,Ld/Ed_L structure over linear,field,-0.0334,0.01784,-1.872,47,0.9045
+O2-B,rms O with this shape,field,,,,47,0.0173

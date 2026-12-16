@@ -835,7 +835,67 @@ off.  I will do that refit in task 10, on the `cal` half.
    changes what is left of the wiggles by ≤ 1 % (task 5), so the gain is not
    worth the dependence.*
 
->A.
+>A. Agreed, go with your default
+
+### Task 8 -- 2026-12-15 (Opus 5.5)
+
+Both questions come from results seen after the rules were fixed.  Neither
+uses ρw.  Both affect task 10 or Part B, not task 9.
+
+1. **One E shape for 122304, or two?**  The rule works per calibration period
+   and gives the lab shape (p = 2.76) before the recalibration and the field
+   shape (p = 2.44) after it.
+   - The two field values agree: 2.49 and 2.44.  The first period's interval
+     includes the lab value by only 0.004 (2.761 against 2.757).
+   - The lab finds no change of shape either (2.76 and 2.80).
+   - Both periods together give 2.46, interval 2.25-2.71, which excludes the
+     lab value.
+   - The choice changes the model E by 0.06-0.07 % rms in the solar windows.
+     Using a Gaussian instead would change it by 0.12 %.
+
+   *Default: one spectrometer, one shape: the field p of 2.46 for both
+   periods.  The alternative is to keep the rule's answer as it stands.*
+
+>A. Yes, use the default.
+
+2. **O₂-A and O₂-B: is linear interpolation really right there?**  The rule we
+   agreed (Setup #0b, question 2) says yes, on both of its criteria.  I now
+   think its second criterion, which I proposed, is a poor one.
+   - It compares all the structure left in E / model (5.8 % rms in O₂-A) with
+     the correction.  But `srf` carries that structure over to the L grid, so
+     a wrong band depth mostly cancels.
+   - A direct test, on model spectra whose O₂ depth is wrong by the amount
+     the data show: the error of `srf` is 0.19 (O₂-A) and 0.26 (O₂-B) of the
+     error of `linear`, and `srf` is better in all 47 sequences.  This is
+     optimistic, since 2-4 % of structure stays in O₂-A after the depth is
+     fitted.
+   - In the measured Ld / Ed, `srf` leaves about 0.8 of `linear`'s structure
+     in O₂-A and 0.9 in O₂-B.
+
+   *Default: Part B runs the O₂ bands both ways, as for the water bands, and
+   reports them separately.  They are not scored in G3 either way.  Until you
+   decide after G3, the product follows the agreed rule: linear.*
+
+>A. Ok, run both ways and report them separately.
+
+### Task 9 -- 2026-12-16 (Opus 5.5)
+
+1. **The "bands disagree" test of the water-vapour fit rejects humid days, not
+   bad fits.**  The agreed rule (Setup #0, question 5) fails a fit if the 820
+   and 936 nm bands alone differ by more than 30 %.
+   - It fails 46 of 224 sequences (21 %), and it is the only criterion that
+     fails any.
+   - The 936 nm band always asks for more water: 1.24 times as much in the
+     median, from 1.12 on dry days to 1.30 on humid ones.  So the failures go
+     from 0 of 21 on the driest days to half of the most humid.
+   - Compared with that usual 1.24 instead of with 1, no sequence differs by
+     more than 30 %.
+
+   *Default: compare the ratio with 1.24 (`cal` half, clear), same 30 %.  This
+   is set after seeing the result and uses no ρw.  I have not changed the
+   code.*
+
+>A. Use your default
 
 ## Logs
 
@@ -1379,3 +1439,170 @@ are medians over the 83 clear ones, about an equal-weight straight line.
   - a simple water-vapour fit to 805-845 nm works on 338 of 339 spectra
     (one Lu fails): a starting point for task 9.
 - Next: task 8.  Q&A "Task 7" asks one question; its default needs no change.
+
+### 2026-12-15 -- Task 8: the E shape, and the O₂ bands (Opus 5.5)
+
+**Verdict: the E SRF of all three narrow-E instruments is flat-topped in
+sunlight, not Gaussian.  122302 and 120242 match the lab shape; 122304 is a
+little less flat than in the lab.  In O₂-A and O₂-B the model irradiance is at
+fault, so they say nothing about the shape.**
+
+`hypernet/wiggles/l1a_shape.py`, clear `cal` sequences, following the rules of
+Setup #0 (questions 2, 3) and #0b (question 2), not the task text.  All choices
+were written in the script before the first run.  No ρw was read.  At p = 2
+the fits match task 3 to 0.0001 nm (median).
+
+**1. The rule can tell the shapes apart.**  Synthetic E at the real grids,
+widths and noise, made with p = 2 and with the lab p:
+
+- 16 of 16 cases get the right answer, also with the 0.4 % misfit of real
+  spectra multiplied in;
+- with that misfit, p comes back within 0.05 of the truth, and the intervals
+  are ± 0.06-0.11.
+
+**2. The choice** (p = 2 is a Gaussian; larger is flatter):
+
+| instrument, RAD cal | sequences | field p (95 %) | lab p | **choice** | χ², lab / Gaussian | χ², field / Gaussian | old rule (free / lab p) |
+|---|---:|---|---:|---|---:|---:|---|
+| 120242, 2024-11 | 3 | 2.49 (2.33-2.69) | 2.53 | **lab** | 0.91 | 0.91 | 0.94 / 0.93 |
+| 122302, 2023-01 | 24 | 2.80 (2.62-2.98) | 2.93 | **lab** | 0.84 | 0.84 | 0.84 / 0.85 |
+| 122304, 2023-01 | 8 | 2.49 (2.26-2.76) | 2.76 | **lab**, by 0.004 | 0.94 | 0.93 | 0.94 / 0.97 |
+| 122304, 2024-11 | 12 | 2.44 (2.23-2.68) | 2.80 | **field** | 0.96 | 0.94 | 0.97 / 0.98 |
+
+- A Gaussian is excluded in all four.  The old rule (ratio below 0.5) would
+  have said "Gaussian" in all four, as expected when it was replaced.
+- The choices do not depend on the bootstrap's random seed (40 of 40 each).
+- Other ways of doing it (water vapour in the reference, equal weight per
+  window, without Ca H/K) change only 122304, 2023-01: to the field p in two
+  of three.  120242, 122302 and 122304, 2024-11 never change.
+- **122304 ends up with two shapes for one spectrometer.**  Q&A "Task 8",
+  question 1.
+- What the choice costs, as rms change of the model E in the solar windows:
+  lab against field 0.01-0.07 %; Gaussian against field 0.12-0.19 %.
+
+**3. Known answers on real spectra.**
+
+- Ld is nearly Gaussian in the lab (p 2.02-2.11).  The field gives 1.94-2.14
+  for the nine groups, and the lab value is inside the interval in eight.
+  122302 is just outside (2.05-2.21 against 2.04).
+- E of the E ≈ L instruments: 121222 and 121231 are 1.97-2.02, near the lab's
+  2.09-2.13.  122305 is 2.16 (lab 2.41).
+- **122303 is 2.05 (1.76-2.49), a Gaussian, against 3.00 in the lab.**  With
+  task 3's width (ΔFWHM 0.08 nm) it now looks like an E ≈ L instrument in
+  the field.  For tasks 10 and 11.
+
+**4. O₂-A and O₂-B** (47 sequences, air mass 1.08-3.43):
+
+| | O₂-A | O₂-B |
+|---|---:|---:|
+| structure left in E / model, rms | 5.8 % | 1.8 % |
+| change of ln(observed / SRF-error structure) per air mass, other shape | −0.44 ± 0.02 | −0.21 ± 0.01 |
+| same, width error | −0.40 ± 0.02 | −0.19 ± 0.01 |
+| observed structure over the size of the `srf` correction | 1.8 | 2.4 |
+
+- **The ratio drifts by 13-19σ, so the model is at fault in both bands.**  An
+  SRF error would keep it constant.
+- The model absorbs too much O₂.  E wants 0.76 (O₂-A) and 0.62 (O₂-B) of the
+  column, rising with air mass.  Narrower lines (500 or 700 hPa instead of
+  one layer at 1013) bring the column nearer 1 but fit worse, so a lower
+  pressure alone is not the answer.  I did not pursue it.
+- This explains the VEIT puzzle in G0's open issue 1.  In O₂-A a Gaussian
+  leaves less structure than the lab shape (5.1 against 5.9 %), though the
+  solar lines reject it: its error partly cancels the model's.
+- By the agreed rule both bands go to linear interpolation.  **I doubt the
+  second half of that rule**; Q&A "Task 8", question 2.
+
+- Outputs: `l1a_shape{,_synthetic,_windows,_o2,_o2_summary,_o2_model}.csv`
+  (81 KB), `figs/l1a/shape.png`, `figs/l1a/o2_bands.png`;
+  `shape_profiles.parquet` outside the repo.  New `test_l1a_shape.py` (3
+  tests).  `pytest -q`: 176 passed.
+- Learned:
+  - task 10 needs no new fits for a field p: the profiles hold the width of
+    every window at 15 values of p, and `l1a_shape.width_model` gives the
+    curve at any p;
+  - for 120242 the choice rests on 3 sequences;
+  - task 9 should not use the O₂ bands to fix the air mass.
+- Next: task 9.  It does not depend on the two questions.
+
+### 2026-12-16 -- Task 9: water vapour from E (Opus 5.5)
+
+**Verdict: the fit works on every sequence, and it makes the model match E much
+better.  It does not make `srf` better at 936 nm in Ld / Ed.  Water was not the
+main reason for that; the SRF widths there, which are extrapolated, are the
+likelier one.  Keeping linear interpolation in the water bands by default is
+supported.**
+
+**Code.**  `emod.fit_pwv` follows Setup #0 question 5: one column, three bands,
+nine model columns from 2.5 to 60 mm at the exact SZA, a baseline and a shift
+per band.
+- My addition: a floor of 1 % on the error per pixel, so that one band does
+  not rule the fit.
+- `emod.emod_for(..., pwv_exact=True)` uses a column as given.  The defaults
+  are unchanged.
+- On synthetic spectra the column comes back within 2 %.
+- E's SRF has the shapes of task 8, with one p (2.46) for 122304 as JXP
+  decided.
+
+**The 224 sequences** (`l1a_pwv.py`):
+
+| | n | median column (mm) | fit error | failed |
+|---|---:|---:|---:|---:|
+| clear | 165 | 24.2 | 1.7 % | 23 % |
+| broken | 27 | 24.3 | 2.0 % | 15 % |
+| cloudy | 29 | 31.8 | 1.8 % | 14 % |
+| overcast | 3 | 17.7 | 1.7 % | 0 |
+| SZA below 35° | 48 | 27.0 | 1.6 % | 13 % |
+| SZA 35-60° | 113 | 24-28 | 1.7-1.8 % | 19 % |
+| SZA above 60° | 63 | 17.7 | 2.0 % | 29 % |
+
+- **All 46 failures are `bands_disagree`**, and they are the humid days.  Q&A
+  "Task 9" asks about the rule.  The numbers below keep them, to avoid a dry
+  bias.
+- **Plausible in time and place.**
+  - Clear medians at VEIT: 12.5 mm in winter, 38 in summer.  The other sites
+    have the same cycle.
+  - Two sequences on one day agree to 7 % (median of 7 days).
+  - No trend with air mass within a site and month (+0.13 ± 0.08 in ln).
+  - The simple column of task 7 is 0.87 of this one, correlation 0.99.
+- **But probably too high.**  720 and 820 nm agree with each other (0.98); 936
+  asks for 12-30 % more, increasingly with humidity.  The SRF width cannot do
+  it (0.1 nm changes the column by 1.4 %).  Missing water continuum absorption
+  would act this way, but I did not test it.  There is no independent
+  measurement here.  Treat the column as an effective one, good to 2 %
+  relative and perhaps 20-30 % absolute.
+
+**The water bands, `cal` half, narrow-E instruments** (47 clear sequences;
+medians):
+
+| | 700-745 nm | 785-845 nm | 890-990 nm |
+|---|---:|---:|---:|
+| structure left in E / model, 15 mm | 2.6 % | 2.1 % | 9.8 % |
+| same, fitted column | **1.0 %** | **1.1 %** | **3.6 %** |
+| structure in Ld / Ed over `linear`, `srf` with 15 mm | 0.82 | 0.88 | 0.95 |
+| same, fitted column | 0.86 | 0.91 | 1.01 |
+| α, fitted column (1: the data contain the `srf` change; 0: not) | 0.73 ± 0.07 | 0.67 ± 0.05 | 0.46 ± 0.07 |
+
+- **936 nm:** with the right water, `srf` is still no better than `linear`.
+  - By instrument, α is 0.66 on 122302 but −0.12 and 0.16 on 122304, the VEIT
+    instrument where the problem was first seen.
+  - The fixed 15 mm is no worse than the fitted column.  If only the water
+    were wrong, it would cost 0.2 %, against 1.3 % for `linear`.
+- **The likelier reason is the width.**  The solar windows end at 865 nm, so
+  FWHM at 936 is an extrapolation, with errors of 0.2-0.4 nm.  On 122304 it
+  makes E *wider* than L there (2.88 and 2.61 nm in 2023), the opposite of
+  400-700 nm.  Not proven.
+- **720 and 820 nm:** the change is mostly real, and Ld / Ed improves by 9-18 %
+  with any column.
+- Ld / Ed holds real water structure too, so its ratio to `linear` is a blunt
+  measure; α is cleaner but was added after the first run.  Lw / Ed is too
+  noisy here to tell the methods apart.
+
+- Outputs: `l1a_pwv.csv` (one row per sequence), `l1a_pwv_summary.csv`,
+  `l1a_pwv_bands.csv`, `figs/l1a/pwv.png`; `pwv_bands.parquet` outside the
+  repo.  Two new tests in `test_emod.py`.  `pytest -q`: 178 passed.
+- Learned:
+  - a better column buys little in the product.  The snippet's fit can stay
+    off, as decided;
+  - Part B should report 720 and 820 nm apart from 936 nm;
+  - task 10 should note that its widths stop at 865 nm.
+- Next: task 10.  It does not need the answer above.

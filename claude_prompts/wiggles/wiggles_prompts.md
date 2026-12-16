@@ -61,6 +61,13 @@ Attempt to improve the wiggles in the WATERHYPERNET dataset
   (`fwhm_vnir.dat`, `deltawl_vnir.dat`, `*_wl_coefs_*.dat`, `lamp_vnir.dat`;
   7 instruments, 13 epochs, VNIR only).  Read by `wavecal/lab_data_examine.py`
   (outputs in `.../lab_data/derived/`).
+- **Kevin's L1A delivery** (2026-11-09):
+  `$OS_COLOR/WATERHYPERNET/Wavelengths/wiggles_L1_L2A/<SITE>/SEQ*/` (224
+  sequences, each with L1A_IRR, L1A_RAD, L1C_ALL and L2A_REF, plus
+  `manifest.csv`).  **Do not share these data with Anthropic:** read them
+  through scripts on disk and print summaries only.  First look:
+  `wavecal/delivery_examine.py`.  The work on it is driven by
+  `wiggles_l1a_prompts.md`.
 - Radiative transfer: JXP's OSOAA fork, cloned at
   `/Users/xavier/Oceanography/python/RadiativeTransferCode-OSOAA`
   (`https://github.com/profxj/RadiativeTransferCode-OSOAA`).
@@ -104,7 +111,366 @@ Use Fable if you can.  Log your work.
 1. Joel shared a zip file with new data.  It is the "wiggles_lab_data.zip" in `$OS_COLOR/hypernet/wiggles`.  Please examine it and discuss with me whether you can proceed with the undone phases of the plan.
 Use Fable if you can.  Log your work.
 
+### Picking up from where we left off
+
+1. After sharing the Interim Report (`reports/wiggles_interim_report.md`) with Kevin, he provided a set of data and comments.  The comments are in the subsection below.
+Joel also provided additional input.  I have added it to the `correspondence/joel_2026nov6_responses.md` file.
+Last, the data from Kevin are in `$OS_COLOR/WATERHYPERNET/wiggles_L1_L2A/`.
+Do not share any of these data with Anthropic.
+Please examine all of these files, the report, and the prompt docs in this `claude_prompts/wiggles` directory.
+Then discuss with me what our next steps might be.
+Put your comments and questions in the "Q&A/Picking up" section below.
+Use Fable.  Log your work.
+
+2. Thanks for your exploration.  I have reviewed your comments, suggested plan and
+answered your questions.  I have added my comments to the "Q&A/Picking up" section below.
+Read my responses and see if you need to ask any further questions.  If so, ask another round of questions.  Do not generate the new prompt doc yet.  
+Use Fable if you can.  Log your work.
+
+3. Ok, I have answered your new round of questions.  Read my responses and see if you need to ask any further questions.  If so, ask another round of questions.  Do not generate the new prompt doc yet.  
+Use Fable if you can.  Log your work.
+
+4. Ok, proceed to generate the new prompt doc.  Call it `wiggles_l1a_prompts.md`.  
+Use Fable.  Log your work.
+
+#### Kevin comments
+
+'''
+Your last remaining request was for the processor software. As explained in my study introduction note of 2026-09-21:
+
+“Code for a previous version of the HYPSTAR processor can be found at https://github.com/HYPERNETS/hypernets_processor. This is not up to date with the WATERHYPERNET data release #2. :( Support for use of the HYPSTAR processor is currently not available. The code is released as Open Source mainly for purposes of traceability of data but is difficult to re-use. That could get frustrating.
+
+(There is a bug in the L1C global attributes. instrument_calibration_file_rad and instrument_calibration_file_irr both point to HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.3.nc.)”
+
+ 
+
+and
+
+“Currently Ed spectra are interpolated to L wavelength grid by linear interpolation found at https://github.com/HYPERNETS/hypernets_processor/blob/9a12819a3ffb224de9e5f761b1217d130fa69f83/hypernets_processor/interpolation/measurement_functions/interpolate_wav_linear.py#L14 - It would be great to have the better spectral interpolation available as code which can be slipped into the processor here.”
+'''
+
 ## Q&A
+
+### Picking up
+
+#### Picking up #1 -- 2026-12-15 (drafted with Fable)
+
+**How I handled "do not share these data with Anthropic".**  I read Kevin's
+files only through a script on disk (`wavecal/delivery_examine.py`) that
+prints counts, attribute names and summary statistics.  No spectra were
+printed, and nothing went to an artifact, a cloud doc or a remote agent.
+Those summaries did pass through this conversation, as anything I read
+does.  If you meant something stricter, say so (question 1).
+
+**What arrived** (`$OS_COLOR/WATERHYPERNET/wiggles_L1_L2A/`)
+
+- **The whole request: 224 of 224 sequences**, 150 primary and 74 spare.
+  Each has L1A_IRR, L1A_RAD, L1C_ALL and L2A_REF, and the manifest marks
+  every row OK.  All seven instruments and all ten request rows are
+  covered.  Processor version 2.1.0.
+- The WeTransfer zip beside it holds the same tarball and manifest, so
+  there is nothing extra in it.
+- **No calibration `.nc` files and no processor code.**  Kevin points back
+  to the public `hypernets_processor`, which is not current with Release 2
+  and is unsupported.
+- **The files carry no water-vapour column.**  The attributes hold system
+  pressure, humidity and temperature only.
+- The L1A files have no uncertainty variables; L1C has the `u_rel_*` set.
+  `bandwidth` is 3.0 nm everywhere.  The cal-file attribute bug (`_rad`
+  naming the IRR file) is on every sequence.
+- Every sequence has 6 E, 6 Lu and 6 Ld scans.
+
+**What the first look already settles** (`wavecal/delivery_examine.py`)
+
+- **The E wavelength grids are the ones we inferred, on all seven
+  instruments.**  Every delivered E grid matches `labcal.grid_for` to
+  ≤ 2.5e-5 nm, and every L grid to ≤ 4e-5 nm.  This closes G0 open issue 6:
+  - 121222 keeps its 2021_07 polynomial after the 2025-03 recalibration;
+  - 122302 and 122304 keep 2023_01;
+  - 120242's E has 1539 px, as the 2020_09 pixel window predicted.
+
+  So the `inferred_L` flags in `labcal.PROCESSOR_EPOCH` can become
+  `verified`, and the L2 inversion route was sound.
+- **L1C is reproduced from L1A on every sequence.**  Linear interpolation
+  of the time-interpolated E gives the L1C irradiance to a median of 6e-5
+  (worst 3e-4, max relative difference over 400-900 nm).  Lu is exact, and
+  Ld agrees to 2e-5 (worst 8e-4).
+- **Sky classes from L1A:** 165 clear, 29 cloudy, 3 overcast and 27 broken.
+  The Ed scan CV at 750 nm has a median of 0.38 % and a maximum of 6.6 %.
+  The broken class did not exist in the L2 analysis.
+- **Two thin rows.**  122303 has 12 sequences, all at SZA 23-38° and 11 of
+  them clear.  120242 has 9.  Stability on those two units will be weak.
+
+**What Joel's answers change** (`correspondence/joel_2026nov6_responses.md`)
+
+- **The lab wavelength scale is only good to ~0.1 nm, by his own account.**
+  He kept the 2023_01 polynomials because the 2024_09 ones differ "within
+  the uncertainty".  `srf` needs 0.05 nm, so our per-sequence shift +
+  stretch fit is a requirement, not a refinement.  Our suggestion to refit
+  without the Xe lines is unlikely to be taken up, and we do not depend on
+  it.
+- **The lab cannot tell us the E shape in sunlight.**  The lamp sits 2 cm
+  from the diffuser on its axis, and he has not studied angular effects.
+  So the lab exponent (2.8) against the field one (2.2-2.5) is ours to
+  settle from the L1A E: 129 sequences on the three narrow-E units.
+- There is no 2025 wavelength epoch for 121222, the `wl` column and the
+  line list are as we assumed, and he is content for the lab tables to be
+  public.
+- **The cal files are public, in part.**  I checked the processor
+  repository at `9a12819a`.  It has
+  `HYPERNETS_CAL_HYPSTAR_<sn>_{RAD,IRR}_v2.1.nc` for all seven instruments.
+  That is v2.1, not the v2.3 the attributes name.  Its ASCII tree stops
+  before the 1223xx units and the 2024 epochs.
+
+**Still unanswered from the report's §5:** the hardware difference between
+the narrow-E units and the rest (#3), stray light (#4), `mcsteps = 0`,
+`InterpolationWavClearSky` and who wires the snippet (#5), and water vapour
+(#6).  Kevin's reply repeats that he wants a better interpolation "slipped
+into the processor here".  We have that; the hand-over is theirs to wire.
+
+**Proposed next steps, in order**
+
+1. **Phase 0b on the delivery** (Phase 0 tasks 9-12; the scripts exist
+   since 2026-09-29).  They predate the lab work, so they need refreshing:
+   the new data root, own grids, the shaped E, the scale fit, and the sky
+   classes from L1A.
+2. **Task 13, the cal-file half**, from the public v2.1 files.
+3. **The final G0** (task 14), then rebuild the SRF table from L1A
+   (`phase0b_l1a` rows outrank the L2 ones).
+4. **Settle the two pending decisions on real data:** the E shape (lab p,
+   field p or Gaussian) and 122303's class.
+5. **Phase 3** and gate G3.  Its prompt doc is stale too (data path, test
+   count, the shape and threshold decisions).
+6. **Update the interim report**, reply to Kevin and Joel, then the
+   technical note.
+
+**Where I would push back on the current plan**
+
+- **Circularity between the SRF table and G3.**  If we choose the E shape
+  by what most reduces the line residual, and then score G3 on the same
+  sequences, the gate cannot fail.  I would fix the table on one half of
+  each request row and score on the other half.
+- **The O₂-A regression is probably not about shape.**  It appeared on one
+  sequence.  With 129 narrow-E sequences we can test it against air mass.
+  If the damage grows with air mass, it is the model irradiance's O₂
+  (pressure, line shape); if it is constant, it is the SRF.  I would run
+  that test before choosing the shape.
+- **Water vapour.**  Nothing was delivered.  I would fit the column per
+  sequence from the E spectrum itself (the 720, 820 and 936 nm bands)
+  instead of asking again.  The fallback is to mask 936 nm.
+- **The window pattern.**  About 80 % of it is unexplained, and it sets the
+  floor on the scale fit.  The native E on seven instruments is a new
+  test: does E alone show the pattern, scan by scan?  I would time-box
+  this to one task and keep the empirical removal otherwise.
+- **122303** may stay undecided.  Twelve high-sun sequences give a width,
+  but not its stability.  The table would then follow whichever of field
+  and lab the L1A E supports, with the row flagged.
+
+**Questions for JXP** (each has a default)
+
+1. **The data restriction.**  Is my handling above what you meant: no
+   uploads, and only summaries and derived numbers in the conversation?
+   Committed tables of derived results (FWHM, metrics per sequence) would
+   continue as before.
+   *Default: yes.*
+>A. Yes, that is sufficient.
+
+2. **Prompt docs.**  Phase 0b and Phase 3 both need a refresh before an
+   agent runs them.
+   *Default: I refresh tasks 9-14 of `wiggles_phase0_prompts.md` and the
+   Context of `wiggles_phase3_prompts.md` in place, with Opus 5.5 as the
+   executing model as before.*  Or would you rather have one new doc, e.g.
+   `wiggles_l1a_prompts.md`, as we did for the lab data?
+>A. Let us go with a new prompt doc, `wiggles_l1a_prompts.md`.  Modify the 
+previous prompt docs to point to the new one and deprecate the lingering prompts
+
+3. **Where the delivery lives.**  The readers look under
+   `$OS_COLOR/WATERHYPERNET/Wavelengths/`; the delivery is in
+   `.../wiggles_L1_L2A/`.
+   *Default: leave it where it is and point the scripts at it.*
+>A. Ok, I moved that folder into the `Wavelengths` directory.  Use that
+
+4. **Cal files.**  *Default: use the public v2.1 `.nc` files for task 13,
+   and ask Kevin for v2.3 only if v2.1 lacks something we need.*
+>A. Agreed, try the v2.1 files.  I am not sure we will get the v2.3
+
+5. **Hold-out.**  *Default: within each request row, alternate sequences in
+   time; build the SRF table and choose the shape on one half, and score G3
+   on the other.*  The alternative is to use everything for both and accept
+   the circularity.
+>A. Yes, do a hold-out.  For the final solution, however, we might use everything.
+
+6. **Water vapour.**  *Default: fit it per sequence from E; mask 936 nm
+   where the fit fails.*
+>A. Ok, try that.
+
+7. **The window pattern.**  *Default: one time-boxed task in Phase 0b, then
+   carry it as an open item into the tech note.*
+>A. Yes, do perform this analysis.  In the new prompt doc.
+
+8. **Correspondence.**  *Default: no note now.  After the final G0, I draft
+   one reply to Kevin and Joel (plain text) with thanks, the E-grid
+   confirmation, and the still-open asks (#3, #4, #5).*  Or do you want a
+   short acknowledgement drafted today?
+>A. Wait until we are done with the new analysis.  And, we might let items #3-#5 go.
+We'll see.
+
+#### Picking up #2 -- 2026-12-15 (drafted with Fable)
+
+**What I take from your answers**
+
+- **One new prompt doc, `wiggles_l1a_prompts.md`.**  It takes over the
+  unexecuted prompts: Phase 0 tasks 9-14 and Phase 3 tasks 1-12.  Those are
+  marked deprecated in their own docs, with a pointer to the new one.  Not
+  written yet, as you asked.
+- **The delivery now sits at
+  `$OS_COLOR/WATERHYPERNET/Wavelengths/wiggles_L1_L2A/`.**  The readers find
+  it there without changes: 900 product files, the 896 delivered plus the
+  four of the September VEIT sample.  That sample sequence is not among the
+  224, so nothing is double-counted.  I repointed
+  `wavecal/delivery_examine.py`, and `pytest -q` still gives 156 passed.
+- **Cal files:** the public v2.1 `.nc` files, fetched to
+  `$OS_COLOR/WATERHYPERNET/cal_v2.1/`.  We do not wait for v2.3.
+- **Hold-out for G3; everything for the final table.**
+- **Water vapour:** fitted per sequence from E, with 936 nm masked where
+  the fit fails.
+- **The window pattern** gets its own task in the new doc.
+- **No correspondence** until the analysis is done.  Asks #3-#5 may be
+  dropped, so the new doc will not assume RBINS wires the snippet.
+- **The data restriction** stands as I applied it: scripts on disk,
+  summaries only, no uploads.  The new doc will carry that rule for the
+  executing agent.
+
+**Three things your answers imply, which I will write in unless you object**
+
+- **The hold-out has to reach back into the existing products.**  Today's
+  SRF table and the common window pattern were both fitted on the Release 2
+  L2B files of all 224 requested sequences.  So the test half has already
+  shaped them.  For G3, the table, the E shape, the scale fallbacks and the
+  window pattern are all rebuilt from the calibration half only.
+- **Phase 3 recomputes ρw scan by scan**, as the processor does (E
+  interpolated in time to each water scan, then averaged), not from the
+  mean E as its old task 2 said.  That is what reproduced L1C on all 224
+  sequences, and `linear` must reproduce the L2A reflectance before the
+  other methods mean anything.
+- **The SRF table is built from clear sequences only** (165 of 224).  G3 is
+  scored on every sky class and reported by class.
+
+**Round-2 questions** (each has a default; "defaults" accepts them all)
+
+1. **How far the new doc runs.**
+   *Default: through gate G3 and an updated interim report, with the
+   previous report kept as a dated copy.  The technical note (outline, then
+   writing) and the reply to Kevin and Joel are its last tasks, each
+   waiting on your go-ahead.*  The alternative is to stop at G3 and give
+   the note its own doc.
+>A. Freeze the interim report where it is at.  We will proceed to the full
+technical note when we are done with the new analysis.  And share it with Kevin and Joel.
+
+2. **Executing model.**  The earlier build docs named Opus 5.5.
+   *Default: the same for `wiggles_l1a_prompts.md`.*
+>A. Opus 5.5 is fine.
+
+3. **The E-shape rule, fixed before we look.**  Three candidates per
+   narrow-E instrument: Gaussian, the lab exponent, or the exponent fitted
+   in the field.
+   *Default: choose by the fit to the solar lines in the calibration half's
+   native E alone (χ² of the template fit), never by the ρw residual.  The
+   O₂-A test against air mass runs first.  If it points at the model
+   irradiance, O₂-A is left out of the shape choice.  The agent reports the
+   choice at a gate, and you confirm it before Phase 3 starts.*
+>A.  This all looks reasonable.
+
+4. **The 0.15 nm threshold.**  The provisional G0 left this for you.  The
+   rule "use `srf` when L − E ≥ 0.15 nm" is applied to the
+   Gaussian-equivalent E width, even where the SRF used in the correction
+   is flat-topped.  On the flat-topped widths themselves, one 122304 period
+   would flip to `linear`.
+   *Default: confirm Gaussian-equivalent widths, and drop the
+   `method_sensitive` column, which rested on the withdrawn L2 bias.*
+>A. Use your default.
+
+5. **The thin rows in the hold-out.**  Splitting leaves 4-5 sequences per
+   half on 120242 and 6 on 122303.
+   *Default: split them anyway and flag both instruments as "low
+   statistics" in G3, so the gate verdict rests on the other five.*  The
+   alternative is to exempt those two from the hold-out.
+>A. Split them anyway and flag both instruments as "low statistics" in G3
+
+6. **What ships with the water-vapour fit.**  In our analysis the fit is
+   just a function.  In the drop-in snippet it adds a fitting step that the
+   processor would run on every sequence.
+   *Default: the snippet fits water vapour by default, with a switch to
+   turn it off.  When it is off or the fit fails, the water bands (720,
+   820 and 936 nm) fall back to linear interpolation.*
+>A.  Make the water vapour fit optional.
+
+7. **Carried items from the old Phase 3 doc.**
+   *Default: keep the Ring check and the PANTHYR control as tasks.  Defer
+   extending the model irradiance to 350-1100 nm, so the ~290 edge pixels
+   stay on linear interpolation, and list it as an open item in the note.*
+>A. Agreed, use your default.
+
+#### Picking up #3 -- 2026-12-15 (drafted with Fable)
+
+**No further questions.**  Your answers settle everything I need to write
+`wiggles_l1a_prompts.md`.  Two of them I had to interpret, and the outline
+below is what the doc will hold.  Correct either here before you ask for the
+doc; otherwise I will write it this way.
+
+**Two readings of your answers**
+
+- **"Make the water vapour fit optional"** (Q6).  I read this as opt-in: the
+  snippet ships with the fit **off**.  With it off, or when the fit fails,
+  the water bands (720, 820 and 936 nm) use linear interpolation.  Our own
+  analysis runs both ways, so G3 reports what the option buys.
+- **"Freeze the interim report"** (Q1).  `reports/wiggles_interim_report.md`
+  is not edited again.  The new numbers go into the gate reports and then
+  the technical note, which is what Kevin and Joel receive.  Where the note
+  lives (the public `docs/` site or `reports/`) is decided at its outline
+  task, with you.  It will hold results derived from Kevin's unreleased
+  L1A, so that choice is yours.
+
+**Outline of `wiggles_l1a_prompts.md`** (Opus 5.5)
+
+- **Setup.**  Read the plan, the gate reports and this Q&A.  The doc
+  carries the data rule: scripts on disk, summaries only, no uploads.
+- **Part A, Phase 0b on the delivery.**
+  1. Index the 224 sequences, with sky classes from L1A, and assign the
+     hold-out: alternate in time within each request row.
+  2. Mark the E epochs `verified` in `labcal.PROCESSOR_EPOCH`.
+  3. Fit E, Ld and Lu on native grids, per sequence and per scan.
+  4. Stability, including scan level, broken cloud and low sun.
+  5. The H1/H2 budget per sequence.
+  6. The public v2.1 cal files: what they hold.
+  7. The window pattern on native E, time-boxed.
+  8. The O₂-A test against air mass, then the E-shape choice by the
+     solar-line fit alone.
+  9. The water-vapour fit from E.
+  10. The SRF table rebuilt from L1A: one version from the calibration half
+      (clear sequences) for G3, with the window pattern and scale fallbacks
+      rebuilt from the same half.  The 0.15 nm rule stays on
+      Gaussian-equivalent widths, and `method_sensitive` is dropped.
+  11. **The final gate G0.**  You confirm the E shape and the class of
+      122303 here, before Part B starts.
+- **Part B, Phase 3 on the test half.**
+  12. Recompute ρw scan by scan with the three methods; `linear` must
+      reproduce L2A.
+  13. Metrics, by instrument, water type and sky class.
+  14. Feature preservation (fluorescence, pure-water shoulders).
+  15. The Ring check.
+  16. The PANTHYR control.
+  17. Measured against predicted reduction.
+  18. **Gate G3**, with 120242 and 122303 flagged "low statistics".
+- **Part C, the final products.**
+  19. The final SRF table from all sequences, with the snippet updated
+      (optional water-vapour fit).
+  20. The technical note: outline first, then writing, each on your
+      go-ahead.
+  21. Code hand-over check, then the draft reply to Kevin and Joel.
+- **Deferred:** extending the model irradiance to 350-1100 nm.
+- **Older docs.**  Phase 0 tasks 9-14 and Phase 3 tasks 1-12 are marked
+  deprecated, each with a pointer to the new doc.
 
 ### Setup #1 -- 2026-09-26 (drafted with Fable)
 
@@ -860,3 +1226,112 @@ so E on its native grid can be recovered by least squares.
   nominal `wl` grid, how the lamp illuminates the E diffuser, and the L1A /
   cal-file status.
 - `pytest -q`: 137 passed.  No package code changed.
+
+### 2026-12-15 -- Picking up #1 (Fable)
+
+- Reread this doc, `reports/wiggles_interim_report.md`, `gate_G0.md`,
+  `gate_G1.md`, `phase2_exit.md` and the Phase 3 prompt doc in full.  For
+  the Phase 0, 1, 2 and lab-data docs I read the Prompts sections and the
+  latest Logs, not every Q&A entry.
+- Read Kevin's comments (above) and Joel's answers
+  (`correspondence/joel_2026nov6_responses.md`).
+- Wrote `wavecal/delivery_examine.py` and ran it on
+  `$OS_COLOR/WATERHYPERNET/wiggles_L1_L2A/` (since moved under
+  `Wavelengths/`).  It prints summaries only.  The
+  per-sequence table is outside the repo, at
+  `$OS_COLOR/hypernet/wiggles/phase0/delivery_examine.csv`.
+- Checked the public `hypernets_processor` tree (`main` is still
+  `9a12819a`) for cal files.  The request named no sequence, site data or
+  user detail.
+- Wrote "Picking up #1" in the Q&A: what arrived, what it settles, what
+  Joel's answers change, six proposed steps, five points of disagreement
+  with the current plan and eight questions.
+- `pytest -q`: 156 passed.  No package code changed.
+- Learned:
+  - the delivery is complete (224/224, four products each), but has no cal
+    files and no water vapour;
+  - every instrument's E grid is the lab polynomial of
+    `labcal.PROCESSOR_EPOCH` (≤ 2.5e-5 nm), so the `inferred_L` flags are
+    now verifiable;
+  - L1C irradiance is linear interpolation of the L1A E on all 224
+    sequences;
+  - the delivery sits outside `Wavelengths/`, where `whn_l1a` and
+    `phase0b_index.py` look by default;
+  - the Phase 0b scripts and the Phase 3 doc predate the lab work;
+  - the public repo has v2.1 cal `.nc` files for all seven units, not
+    v2.3.
+
+### 2026-12-15 -- Picking up #2 (Fable)
+
+- Read JXP's answers to Picking up #1:
+  - the data handling is sufficient;
+  - one new prompt doc, `wiggles_l1a_prompts.md`, with the lingering prompts
+    in the older docs deprecated and pointed at it;
+  - the delivery was moved to
+    `$OS_COLOR/WATERHYPERNET/Wavelengths/wiggles_L1_L2A/`;
+  - use the public v2.1 cal files;
+  - hold-out for G3, though the final table may use everything;
+  - fit water vapour from E;
+  - a window-pattern task in the new doc;
+  - no correspondence until the analysis is done, and asks #3-#5 may be
+    dropped.
+- Repointed `wavecal/delivery_examine.py` at the new location.  The
+  September VEIT sample sequence is not in the delivery manifest.
+  `pytest -q`: 156 passed with the delivery under `Wavelengths/`.
+- Wrote "Picking up #2" in the Q&A: what I took from the answers, three
+  consequences I will write into the new doc, and seven round-2 questions.
+- **Did not write `wiggles_l1a_prompts.md`** and did not touch the other
+  prompt docs, as instructed.  No package code changed.
+- Learned:
+  - today's SRF table and window pattern were fitted on the Release 2 files
+    of all 224 requested sequences, so a hold-out means rebuilding both
+    from the calibration half;
+  - `emod.build_emod` already takes `pwv_mm` and `pressure_hpa`, so a
+    per-sequence water-vapour fit needs no change to the model builder, only
+    to the cache and the snippet.
+
+
+### 2026-12-15 -- Picking up #3 (Fable)
+
+- Read JXP's round-2 answers:
+  - the interim report is frozen, and the technical note follows the new
+    analysis and goes to Kevin and Joel;
+  - Opus 5.5 executes;
+  - the E-shape rule, the Gaussian-equivalent threshold and the carried
+    items are accepted as proposed;
+  - the thin rows are split and flagged "low statistics";
+  - the water-vapour fit is optional.
+- Found no further questions.  Wrote "Picking up #3" in the Q&A: my two
+  readings (the water-vapour fit is off by default in the snippet; "frozen"
+  means the interim report is not edited again) and a 21-task outline of
+  the new doc.
+- **Did not write `wiggles_l1a_prompts.md`** and did not touch the other
+  prompt docs, as instructed.  No code changed and nothing was run.
+
+### 2026-12-15 -- Picking up #4 (Fable)
+
+- JXP left "Picking up #3" uncorrected, so both readings stand: the
+  water-vapour fit is off by default in the snippet, and the interim report
+  is frozen.
+- Wrote `claude_prompts/wiggles/wiggles_l1a_prompts.md` in the house
+  structure (Opus 5.5), with a Setup task and 21 tasks:
+  - Part A, tasks 1-11: Phase 0b on the delivery, ending at the final G0;
+  - Part B, tasks 12-18: Phase 3 on the test half, ending at gate G3;
+  - Part C, tasks 19-21: the final table and snippet, the technical note,
+    and the hand-over and reply.
+  - It carries the data rule, the hold-out, the E-shape rule and the other
+    decisions of "Picking up #1" to "#3" in a section of their own.
+  - The agent stops for JXP at G0 (task 11), at G3 (task 18) and before the
+    note is written (task 20a).
+- One addition to the outline in "Picking up #3": where an instrument has
+  fewer than 3 clear `cal` sequences, task 1 adds its cloudy ones and flags
+  the group, and stops only if that is still not enough.  120242 has 5
+  clear sequences in all, so this is likely to apply there.
+- Deprecated the superseded prompts with notices that point at the new doc:
+  tasks 9-14 of `wiggles_phase0_prompts.md` and the whole of
+  `wiggles_phase3_prompts.md`.  Their text is unchanged.
+- Added the delivery to "Where things are" in this doc.
+- Before writing, I checked the names the doc cites against the code (the
+  `phase0b_*` scripts and their flags, `SOURCE_RANK`, `PWV_GRID`,
+  `SRF_THRESHOLD`, the `srf_table.csv` columns).  Nothing was run and no
+  package code changed.

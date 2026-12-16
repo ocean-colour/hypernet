@@ -1,0 +1,525 @@
+# WATERHYPERNET -- Wiggles: the L1A delivery
+
+## Goal
+
+Finish the wiggles work on Kevin's L1A delivery (224 sequences, received
+2026-11-09), in three parts:
+
+- **Part A (Phase 0b).**  Fit the E and L spectral response functions (SRFs)
+  on native grids, test their stability, settle the open items of the
+  provisional G0, and rebuild the SRF table from L1A.  Ends at the **final
+  gate G0**.
+- **Part B (Phase 3).**  Recompute ρw with the three interpolation methods
+  (`linear`, `ruddick2023`, `srf`) on a held-out half of the sequences and
+  compare the reduction of the line-region ρw'' excess with the Phase 1
+  prediction.  Ends at **gate G3**.
+- **Part C.**  The final SRF table from all sequences, the technical note,
+  the code hand-over and a reply to Kevin and Joel.
+
+This doc replaces the unexecuted prompts of two older docs: tasks 9-14 of
+`wiggles_phase0_prompts.md` and tasks 1-12 of `wiggles_phase3_prompts.md`.
+Those are marked deprecated there.  Scope and decisions are in
+`wiggles_prompts.md`, Q&A "Picking up #1" to "#3", with JXP's answers.
+
+## Conventions
+
+- `ocean14`.  Run via `conda run -n ocean14 python ...`; `conda activate` fails
+  non-interactively.
+- **Model.** Use Opus 5.5 (`claude-opus-5-5`) for this work, including any
+  subagents (pass `model: opus`).
+- **JXP runs git.**  Claude does not run any state-changing git command.
+- Run scripts **from the repository root** so `hypernet` imports resolve.
+- Run `pytest -q` after each step where relevant.  **156 passed on
+  2026-12-15.**  The archive-dependent tests skip themselves when `$OS_COLOR`
+  is not mounted, the OSOAA ones when the exe is missing.
+- **Tier 2** -- every analysis task needs `$OS_COLOR`.  Do **not** unset it.
+- Any calculation goes into a script on disk, not into the chat.
+- **The data rule (JXP, 2026-12-15).**  Kevin's delivery is unreleased and
+  must not be shared with Anthropic beyond what the analysis needs.
+  - Read the delivered files only through scripts on disk.  Print counts,
+    attribute names, fit results and summary statistics.  Never print or
+    paste spectra or long arrays into the conversation.
+  - No uploads: no artifacts, cloud documents, remote or cloud agents, and
+    no external request that carries the data.  Local subagents are fine and
+    follow the same rule.
+  - Per-sequence tables of derived results (FWHM, offsets, metrics) are
+    committed as before.
+  - Figures of derived quantities may be opened and checked.  For figures
+    that plot the spectra themselves, see Setup question (d).
+- Data intermediates go **outside** the repo, under
+  `$OS_COLOR/hypernet/wiggles/phase0/` (Part A) and
+  `$OS_COLOR/hypernet/wiggles/phase3/` (Part B).  Only figures and small
+  tables are committed.
+- **Script names.**  The existing `hypernet/wiggles/phase0b_*.py` scripts are
+  refreshed in place.  New Part A scripts take the prefix `l1a_`, and Part B
+  scripts `phase3_`.  Run them as `python -m hypernet.wiggles.<name>`.
+  Reusable code goes in the flat modules.  Committed figures go in
+  `hypernet/wiggles/figs/l1a/` and `figs/phase3/`.
+- **Keep what you replace.**  When a committed product changes
+  (`srf_table.csv`, `wavescale_window_pattern.csv`, `phase0_*.csv`), keep
+  the previous version alongside as `<name>_pre_l1a.<ext>` and report the
+  differences row by row.
+- **The interim report is frozen.**  Do not edit
+  `reports/wiggles_interim_report.md`.  New numbers go into the gate reports
+  and then the technical note.
+- **No correspondence** is drafted before task 21.
+- Every `.md` in `docs/` is published.  Gate reports stay in
+  `claude_prompts/wiggles/`.
+- Ask questions in the Q&A section below; log completed work under `## Logs`,
+  dated, including what you learned.
+
+## Context
+
+### Where things are
+
+- **Decisions:** `claude_prompts/wiggles/wiggles_prompts.md`, Q&A "Picking
+  up #1", "#2" and "#3" and their Logs (2026-12-15).  Read these first.
+- **State before this doc:** `claude_prompts/wiggles/gate_G0.md`
+  (provisional; its last two sections list the open issues and what the L1A
+  must confirm), `gate_G1.md`, `phase2_exit.md`, and
+  `reports/wiggles_interim_report.md` (frozen).
+- **Plan:** `docs/wiggles_planning.md` §4 (gates), §5 (data request), §7
+  (deliverables) and §9 (risks).
+- **The delivery:** `$OS_COLOR/WATERHYPERNET/Wavelengths/wiggles_L1_L2A/`.
+  - Layout: `<SITE>/SEQ<yyyymmddThhmmss>/` with one L1A_IRR, L1A_RAD,
+    L1C_ALL and L2A_REF file each, plus `manifest.csv` (columns `row,
+    priority, optional, site, sequence_time, azimuth, seq_dir, L1A_IRR,
+    L1A_RAD, L1C_ALL, L2A_REF, status, notes`) and a copy of the request.
+  - 224 sequences, all `OK`: 150 primary and 74 spare.  Processor version
+    2.1.0.  Sites BEFR 30, GAIT 29, MAFR 45, THFR 30, VEIT 90.
+  - `whn_l1a.find_products()` finds 900 files under `Wavelengths/`: these 896
+    plus the four of the September VEIT sample (2026-06-04), which is not one
+    of the 224.
+- **First look** (`wavecal/delivery_examine.py`, 2026-12-15; per-sequence
+  table at `$OS_COLOR/hypernet/wiggles/phase0/delivery_examine.csv`):
+
+  | request row | instrument | n | SZA (°) | E px / L px |
+  |---|---|---:|---|---|
+  | BEFR 122302 | 122302 | 30 | 21-71 | 1538 / 1539 |
+  | THFR 122302 | 122302 | 30 | 25-74 | 1538 / 1539 |
+  | VEIT 122304 pre-recal | 122304 | 30 | 25-73 | 1536 / 1538 |
+  | VEIT 122304 post-recal | 122304 | 30 | 23-72 | 1536 / 1538 |
+  | VEIT 122305 | 122305 | 30 | 29-73 | 1535 / 1536 |
+  | MAFR 121231 | 121231 | 33 | 23-71 | 1538 / 1538 |
+  | MAFR 122303 | 122303 | 12 | 23-38 | 1537 / 1538 |
+  | GAIT 121222 pre-recal | 121222 | 10 | 28-56 | 1538 / 1538 |
+  | GAIT 121222 post-recal | 121222 | 10 | 27-57 | 1538 / 1538 |
+  | GAIT 120242 | 120242 | 9 | 23-51 | 1539 / 1540 |
+
+  - **Grids.**  Every delivered E grid equals `labcal.grid_for(instrument,
+    'E')` to ≤ 2.5e-5 nm, and every L grid to ≤ 4e-5 nm.  So the processor
+    epoch is confirmed for E on all seven instruments.
+  - **L1C from L1A.**  `whn_l1a.check_against_l1c` on all 224: E (linear
+    interpolation of the time-interpolated E) median 6e-5, worst 3e-4; Lu
+    exact; Ld median 2e-5, worst 8e-4 (maximum relative difference over
+    400-900 nm).
+  - **Scans.**  6 E, 6 Lu, 6 Ld and 6 L1C scans in every sequence.
+  - **Sky classes** (L1A): 165 clear, 29 cloudy, 3 overcast, 27 broken.
+    `ed_cv_750` has a median of 0.38 % and a maximum of 6.6 %.
+  - **Not in the files:** a water-vapour column (the attributes hold system
+    pressure, relative humidity and temperature only), L1A uncertainties,
+    and a real `bandwidth` (3.0 nm everywhere).  L1C has the `u_rel_*`
+    variables.  The cal-file attribute bug is on every sequence.
+- **Calibration files.**  None were delivered.  The public
+  `hypernets_processor` (`main` = `9a12819a`) holds
+  `hypernets_processor/calibration/calibration_files/HYPSTAR_cal/hypstar_<sn>/HYPERNETS_CAL_HYPSTAR_<sn>_{RAD,IRR}_v2.1.nc`
+  for all seven instruments.  The data name v2.3, which we do not expect to
+  receive.
+- **Joel's answers:** `correspondence/joel_2026nov6_responses.md`.
+  - He keeps the older wavelength polynomials on purpose; differences of
+    0.1 nm are "within the uncertainty" of the lab scale.
+  - There is no 2025 wavelength epoch for 121222.
+  - The lamp sits 2 cm from the diffuser, on axis; angular effects were not
+    studied.  So the lab cannot say what the E SRF shape is in sunlight.
+- **Code this touches:**
+  - `hypernet/whn_l1a.py`: `find_products`, `sequence_table`,
+    `match_request`, `load_l1a_irr`, `load_l1a_rad`, `load_l1c`, `load_l2a`,
+    `interp_in_time`, `check_against_l1c`, `sky_index`, `sky_class`.
+  - `hypernet/whn_srf.py`: `fit_sequence`, `fit_files`, `models_table`.
+  - `hypernet/srf.py`: `fit_srf_template` (`shape` in gauss / pvoigt /
+    supergauss), `fit_template_windows`, `SRFModel`.
+  - `hypernet/srfcal.py`: `calibrate_srf` (low-blue thresholds, untested on
+    real low-sun E), `fit_wavelength_scale`, `load_window_pattern`,
+    `scale_or_fallback`.
+  - `hypernet/srftable.py`: `SOURCE_RANK` (`phase0b_l1a` ranks first),
+    `srf_for`, `scale_for`, `method_for`, `TABLE_IS_DEFAULT`,
+    `APPLY_CENTROID_OFFSET`.
+  - `hypernet/edinterp.py`: `interpolate_ed_to_l`, `propagate_ed_to_l`,
+    `choose_method`, `SRF_THRESHOLD` (0.15 nm).
+  - `hypernet/emod.py`: `emod_for(sza, pwv_mm)`, `PWV_GRID` (7.5, 15, 30 mm),
+    `build_emod` (takes `pwv_mm` and `pressure_hpa`); the range is
+    380-1000 nm.
+  - `hypernet/labcal.py`: `PROCESSOR_EPOCH`, `CROP_EPOCH`, `grid_for`,
+    `srf_shape_for`.
+  - `hypernet/snippets/interpolate_wav_srf.py`: `InterpolationWavSRF`.
+- **Scripts written before the delivery** (2026-09-29, never run on more
+  than the VEIT sample, and older than the lab work):
+  `hypernet/wiggles/phase0b_index.py`, `phase0b_fit_all.py`,
+  `phase0b_stability.py`, `phase0b_budget.py`, `phase0b_calfiles.py`.  They
+  need: own grids (no proxy), the shaped E, the scale fit, and the split
+  column of task 1.
+- **Scripts to reuse:** `phase2_srf_table.py`, `phase2_wavescale.py`,
+  `phase2_veit_check.py`, `phase2_shape_check.py`,
+  `phase0e_release2_wiggles.py` (the ρw line metrics on L2),
+  `phase1_twin.py` (line and away masks, second differences) and
+  `phase1_prediction.csv` (the yardstick for G3).
+- **PANTHYR:** VEIT_P L2 files are in `$OS_COLOR/WATERHYPERNET/RELEASE_2`
+  (`hypernet.whn_explore.build_index`, `load_spectrum`).
+- **Papers:** `context/papers/ruddick2023.pdf`, `ruddick2006.pdf`.
+
+### Decisions already made (do not reopen without a reason)
+
+- **Hold-out.**  Gate G3 is scored on sequences that took no part in
+  building the SRF table, the E shape, the scale fallbacks or the window
+  pattern.  Within each request row, sequences are sorted by time and
+  alternate between `cal` and `test`.  Today's table and window pattern
+  were fitted on Release 2 files of all 224 sequences, so both are rebuilt
+  from the `cal` half.  The final table (Part C) uses everything.
+- **Thin rows.**  120242 (9) and 122303 (12) are split like the others and
+  flagged "low statistics".  The G3 verdict rests on the other five
+  instruments.
+- **Clear sky for the table.**  The SRF table is built from `clear`
+  sequences.  G3 is scored on every class and reported by class.
+- **The E-shape rule is fixed before the data are examined** (task 8).  The
+  shape is chosen from the fit to the solar lines in native E, never from
+  the ρw residual.  JXP confirms the choice at G0.
+- **The 0.15 nm threshold** applies to the Gaussian-equivalent E width,
+  also on rows whose correction uses a flat-topped SRF.  The
+  `method_sensitive` and `delta_fwhm_l1a_est` columns are dropped.
+- **Water vapour** is fitted per sequence from E.  In the snippet the fit is
+  **off by default**.  With it off, or when it fails, the water bands (720,
+  820 and 936 nm) use linear interpolation.  The analysis runs both ways.
+- **Scan by scan.**  ρw is recomputed per water scan, as the processor does
+  (E interpolated in time to each scan), not from the mean E.
+- **Cal files:** the public v2.1 `.nc` files.
+- **Carried from the old Phase 3 doc:** the Ring check and the PANTHYR
+  control stay.  Extending the model irradiance to 350-1100 nm is deferred;
+  the ~290 edge pixels stay on linear interpolation.
+- **Asks #3-#5 of the interim report** (hardware difference, stray light,
+  processor integration) may be dropped.  Do not assume RBINS will wire the
+  snippet.
+
+### Dependencies
+
+- Part B does not start until JXP has answered the Q&A entry of task 11
+  (the final G0).
+- Task 10 needs tasks 3, 7, 8 and 9.  Task 12 needs task 10.  Tasks 13-17
+  need task 12.  Task 19 needs gate G3.  The note (task 20) needs task 19.
+- If a task shows that an earlier decision cannot hold (for example, too few
+  clear `cal` sequences on an instrument), say so in Q&A and wait.
+
+## Prompts
+
+### Setup
+
+0. Read the Context above, Q&A "Picking up #1" to "#3" in
+   `wiggles_prompts.md`, `gate_G0.md`, `gate_G1.md`, `phase2_exit.md`, the
+   deprecated tasks in the Phase 0 and Phase 3 docs, and the five
+   `phase0b_*.py` scripts in full.  Then put your questions in Q&A below.
+   Cover at least:
+   - (a) the exact recomposition of ρw from the L1C and L2A terms (task 12):
+     which per-scan variables are reused unchanged (`water_leaving_radiance`,
+     `rhof`, `epsilon`), and how L2A averages the scans (`n_valid_scans`,
+     `quality_flag`);
+   - (b) the numerical form of the E-shape rule of task 8, if you would
+     change the default written there;
+   - (c) how you will fit water vapour (task 9): which bands, and how the
+     model depends on the column between the cached `PWV_GRID` values;
+   - (d) figures that plot spectra from the delivery (task 17's before/after
+     panels).  Default: write them, verify them numerically, do not open
+     them, and ask JXP to look;
+   - (e) anything in the `phase0b_*.py` scripts you would rewrite rather
+     than refresh.
+
+   Do not write code yet.  Log your work.
+
+### Part A -- Phase 0b on the delivery
+
+1. **Index and split.**  Refresh `phase0b_index.py` and run it on the
+   delivery.
+   - Match every sequence to its request row; carry instrument, cal dates,
+     SZA, water type, and the sky index from L1A (`ld_ed_750`, `ed_cv_750`,
+     `sky`).
+   - Add the column `split` (`cal` / `test`): within each request row, sort
+     by `sequence_time` and alternate, starting with `cal`.
+   - Outputs: `$OS_COLOR/hypernet/wiggles/phase0/request_index.parquet`; the
+     committed `hypernet/wiggles/phase0_delivery_summary.csv` (per request
+     row: counts by priority, split and sky class); and the committed
+     `hypernet/wiggles/l1a_split.csv` (row, site, sequence_time, split, sky).
+   - Report the number of clear `cal` sequences per instrument and
+     calibration period.  Where it is below 3, add that group's `cloudy`
+     `cal` sequences and flag the group.  If it is still below 3, stop and
+     ask.
+
+   Log your work.
+
+2. **The E epochs are verified.**  In `labcal.PROCESSOR_EPOCH`, set `E` to
+   `verified` for the six instruments marked `inferred_L`, and update the
+   comments (120242's 1539-px E window is confirmed).  Add a Tier-2 test:
+   one delivered sequence per instrument reproduces `grid_for` for E and L
+   to ≤ 1e-4 nm.  Log your work.
+
+3. **SRF fits on native grids.**  Refresh `phase0b_fit_all.py` and run it on
+   all 224 sequences, with `--per-scan`.
+   - HSRS template fits of the mean E, Ld and Lu, each on its own grid, with
+     the wavelength-scale fit (shift + stretch) alongside.
+   - For E: Gaussian, super-Gaussian with the lab p, and super-Gaussian with
+     p free.  For Ld and Lu: Gaussian, plus a free-p fit as a check.
+   - State what is used as the per-pixel error (the scan scatter is now
+     available).
+   - Outputs: `line_fits.parquet`, `template_fits.parquet` and
+     `srf_models.parquet` under `$OS_COLOR/hypernet/wiggles/phase0/`, keyed
+     by request row, instrument, cal period, sequence and split.
+   - Compare with the Release 2 L2 rows of `srf_table.csv`, row by row.  The
+     tolerance is 0.07 nm on FWHM_E.  Committed table
+     `hypernet/wiggles/l1a_vs_l2_fwhm.csv`.
+
+   Log your work.
+
+4. **Stability.**  Refresh `phase0b_stability.py` and run it.
+   - FWHM at 400, 500, 600 and 700 nm and the L − E centroid offset against
+     SZA, `ld_ed_750`, month and time, per instrument, with the spread
+     against 0.2 nm.
+   - The pairs: 122304 and 121222 before and after recalibration; 122302 at
+     BEFR and THFR; the two-instrument sites.
+   - New with L1A: the scan-to-scan spread; the `broken` class against the
+     rest; Ld against Lu; and low-sun E in the blue, which tests
+     `calibrate_srf`'s thresholds (S/N 100, 0.05 nm).
+   - Committed `hypernet/wiggles/phase0_stability*.csv` and figures.
+
+   Log your work.
+
+5. **The H1/H2 budget.**  Refresh `phase0b_budget.py` and run it: per
+   sequence and line, the H1 and H2 contributions against the measured ρw''
+   excess, summarised by instrument and water type.  Compare with the L2
+   result of Phase 0 task 8f (narrow-E instruments 2-3× the others at
+   Ca H/K and the G band).  Log your work.
+
+6. **The public cal files.**  Fetch the 14 v2.1 files (path under Context)
+   at commit `9a12819a` to `$OS_COLOR/WATERHYPERNET/cal_v2.1/` and record
+   their SHA-256 in the Logs.  The request must name nothing but the public
+   repository path.  Refresh `phase0b_calfiles.py`: list variables and
+   attributes, and report what they hold on wavelengths (do the coefficients
+   match `lab_wl_coefs.csv`?), `bandwidth` or anything SRF-like, and the
+   calibration dates.  Say whether anything explains the 122304 E jump of
+   +0.03 nm at its recalibration.  Log your work.
+
+7. **The common window pattern (time-boxed: this one task).**
+   `hypernet/wiggles/l1a_window_pattern.py`, on the `cal` half.  About 80 %
+   of the 0.12 nm rms per-window pattern is unexplained.  The native E on
+   seven instruments allows tests that L2 did not:
+   - Does native E show the pattern on its own, and scan by scan?
+   - **Wavelength or pixel?**  The instruments' grids differ by up to two
+     pixels.  A pattern fixed in wavelength points at the reference spectrum
+     or the atmosphere; one fixed in pixel points at the detector.
+   - Does it depend on air mass, the fitted water vapour or the sky class
+     (telluric lines, or the Ring effect in Ld)?
+   - Rebuild the pattern from the `cal` half alone, for use in Part B, and
+     report its difference from `wavescale_window_pattern.csv`.
+   - State what was ruled out and what remains.  Do not open a second task
+     for it; an unexplained remainder goes to the technical note as an open
+     item.
+
+   Log your work.
+
+8. **O₂-A against air mass, then the E shape.**
+   `hypernet/wiggles/l1a_shape.py`, on the clear `cal` sequences of the
+   narrow-E instruments (122302, 122304, 120242).
+   - **First, O₂-A.**  On the VEIT sample the lab-shaped E improved the
+     solar lines but made O₂-A and O₂-B worse.  Apply `srf` with a Gaussian E
+     and with the lab-shaped E, and regress the O₂-A and O₂-B residuals in
+     Ld / Ed_L on air mass.  A residual that grows with air mass is the
+     model irradiance (pressure, line shape); a constant one is the SRF.  If
+     it is the model, the O₂ bands take no part in the shape choice.
+   - **Then the shape,** from the solar-line windows of native E only
+     (task 3's fits).  Default rule, per instrument and calibration period:
+     - Gaussian unless the median χ²_sg / χ²_g is below 0.5;
+     - otherwise the field median p if it differs from the lab p by more
+       than twice its standard error, and the lab p if not.
+   - Report the choice per instrument, with the numbers, and what it would
+     have been under the other two candidates.  Do not look at ρw in this
+     task.
+
+   Log your work.
+
+9. **Water vapour from E.**  Add a per-sequence water-vapour fit (default
+   name `fit_pwv` in `hypernet/emod.py`, or per the Setup answer) with
+   tests on synthetic spectra.  Run it on all 224 sequences:
+   `hypernet/wiggles/l1a_pwv.py`.
+   - Report the fitted column, its uncertainty and the failure rate by sky
+     class and SZA, and check it against season and site for plausibility.
+   - Show what it does to the 936 nm band on the `cal` half (the fixed
+     15 mm made `srf` worse there on VEIT).
+
+   Log your work.
+
+10. **The SRF table from L1A (`cal` half).**  Update `phase2_srf_table.py`
+    and `phase2_wavescale.py` to read task 3's `srf_models.parquet`.
+    - Write the `cal`-half table to
+      `hypernet/data/srf_table_cal.csv`, with `source = phase0b_l1a`: clear
+      `cal` sequences, the E shape from task 8, the scale fallbacks, and
+      ΔFWHM and `method` on Gaussian-equivalent widths.  Drop
+      `method_sensitive` and `delta_fwhm_l1a_est`.
+    - Write the `cal`-half window pattern from task 7 alongside it.
+    - Leave `srf_table.csv` unchanged until task 19.
+    - Report each row against the L2 row it will replace and against the
+      lab.  Flag any class flip, and 122303 in particular (lab −0.02,
+      L2 field 0.17).
+
+    Log your work.
+
+11. **The final gate G0.**  Rewrite `claude_prompts/wiggles/gate_G0.md` as
+    the final report, keeping the provisional one as
+    `gate_G0_provisional.md`.
+    - Evaluate (a), (b) and (c) of plan §4 with the numbers of tasks 1-10,
+      and tick or reopen each item of the provisional report's "What the L1A
+      delivery must still confirm".
+    - Give the per-instrument SRF summary and what it means for the code
+      (`TABLE_IS_DEFAULT`, `APPLY_CENTROID_OFFSET`).
+    - In Q&A, ask JXP to confirm: the E shape per narrow-E instrument, the
+      class of 122303, and any proposed edit to `docs/wiggles_planning.md`
+      §4.  Apply plan edits only on approval.
+    - **Stop here until JXP answers.**
+
+    Log your work.
+
+### Part B -- Phase 3 on the test half
+
+12. **Recompute ρw.**  `hypernet/wiggles/phase3_recompute.py`, with the
+    `cal`-half table, pattern and scale fallbacks of task 10.
+    - Per water scan: Ed on the L grid with the three methods, from E
+      interpolated in time to that scan, with the model irradiance at the
+      sequence SZA.  Then ρw = π Lw / Ed_L with the L1C terms unchanged, per
+      the Setup answer (a), and the L2A average.
+    - `linear` must reproduce the L1C and L2A reflectance to the processor's
+      precision on every sequence.  Flag those that do not, and do not
+      score them.
+    - Run it on all 224 sequences, with the split carried through.  Run
+      `srf` on every instrument, also where the table says `linear`, as a
+      diagnostic.  Run the water-vapour fit on and off.
+    - One parquet per sequence under `$OS_COLOR/hypernet/wiggles/phase3/rhow/`
+      and a manifest.
+
+    Log your work.
+
+13. **Metrics.**  Promote the metric helpers into
+    `hypernet/wiggle_metrics.py` (`second_difference`, `line_mask`,
+    `rms_in_out`, `corr_with_ed`), with tests on synthetic input.
+    `hypernet/wiggles/phase3_metrics.py`: per sequence and method,
+    - the rms of ρw'' within ±5 nm of the ten lines and away from them, at
+      h = 1 nm (h = 5 nm as a secondary), and the observable excess
+      √(rms²_line − rms²_away);
+    - corr(ρw'', Ed''/Ed) over 400-700 nm;
+    - the O₂-A, Hα and water-band windows separately.
+
+    Committed summary `hypernet/wiggles/phase3_metrics.csv` by instrument,
+    water type, sky class and split.  The gains should not depend on the sky
+    class; if they do, plot them against `ld_ed_750`.  Log your work.
+
+14. **Feature preservation.**  `hypernet/wiggles/phase3_features.py`: the
+    683 nm fluorescence peak (height and ρw'' over 670-700 nm) at VEIT, GAIT
+    and MAFR; the pure-water shoulders above 600 nm; and the smoothness
+    floor (the rms of ρw'' away from the lines must not fall below the
+    `linear` value).  Table and figure.  Log your work.
+
+15. **Ring check.**  `hypernet/wiggles/phase3_ring.py`: regress the `srf`
+    residual at each line on ρ_f·Ld/Lu, per sequence and line, with
+    `ld_ed_750` as a covariate.  A significant positive slope means the Ring
+    effect is in the residual.  Report it; do not model it.  Table and
+    figure.  Log your work.
+
+16. **PANTHYR control.**  `hypernet/wiggles/phase3_panthyr.py`: take the
+    VEIT_P L2 spectra nearest in time to the VEIT_H sequences (same day,
+    within one hour where possible), compute the same ρw'' metrics, and
+    compare with VEIT_H before and after correction.  Table and figure.  Log
+    your work.
+
+17. **Measured against predicted.**  `hypernet/wiggles/phase3_vs_prediction.py`,
+    on the `test` half.
+    - Per instrument: the measured reduction of the line-region ρw'' excess
+      for `ruddick2023` and `srf`, against the Phase 1 prediction at that
+      instrument's ΔFWHM (60-75 % at 0.5 nm; the noise row for single
+      sequences), per line and overall.
+    - The same on the `cal` half, labelled in-sample, to show what the
+      hold-out costs.
+    - The residual correlation with Ed''/Ed after correction.  Because shape
+      errors hardly show in that correlation, also judge against the
+      super-Gaussian rows of Phase 2 task 9b.
+    - Whether the `srf` residuals concentrate at the window-pattern
+      wavelengths (415, 505, 565, 605 and 665 nm).
+    - The figure set: by-instrument summary, the 683 nm control, the
+      PANTHYR comparison, and ρw and ρw'' before and after for one clear,
+      one dark and one turbid sequence (Setup answer (d) applies).
+
+    Log your work.
+
+18. **Gate G3.**  Write `claude_prompts/wiggles/gate_G3.md`.
+    - Evaluate plan §4's criterion on the `test` half: the reduction against
+      the prediction, per instrument and for "most sequences"; any change in
+      the control regions; the residual correlation with Ed''/Ed.
+    - The verdict rests on 122302 and 122304 (narrow-E, 30 test sequences
+      each) for the gain, and on 121222, 121231 and 122305 for "no harm".
+      120242 and 122303 are reported and flagged "low statistics".
+    - Say what the water-vapour option buys, and whether it should stay off
+      by default.
+    - Propose edits to `docs/wiggles_planning.md` §4 in Q&A; apply them only
+      on approval.
+    - **Stop here until JXP answers.**
+
+    Log your work.
+
+### Part C -- final products
+
+19. **The final table and the snippet.**
+    - Rebuild `hypernet/data/srf_table.csv` and
+      `wavescale_window_pattern.csv` from all clear sequences, keeping the
+      previous files as `_pre_l1a`.  Rows are no longer `provisional`.  Each
+      row carries its provenance (which sequences, which cal period).
+    - Rerun task 13's metrics with the final table on all sequences,
+      labelled in-sample, and report the difference from the hold-out
+      scores.
+    - Add the optional water-vapour fit to `InterpolationWavSRF` (off by
+      default; linear interpolation in the water bands when it is off or
+      fails), with tests.  Unwired, the snippet must still reproduce
+      `InterpolationWavLinear` exactly.
+    - Rerun `phase2_veit_check.py`: the September VEIT sample is outside the
+      224 and serves as one more independent check.
+
+    Log your work.
+
+20. **The technical note.**
+    - **20a, outline.**  Propose in Q&A: the section order (diagnosis,
+      twin experiment, in-situ before and after, uncertainty budget, code),
+      the figures and tables, and the destination.  The note holds results
+      derived from Kevin's unreleased L1A, and every `.md` in `docs/` is
+      public, so offer both `docs/` and `reports/` and let JXP choose.  Its
+      readers are Kevin, Joel and the HYPERNETS team.  Do not write it yet.
+    - **20b, write it** after JXP approves the outline.  It stands on its
+      own: a reader who has not seen the interim report must be able to
+      follow it.  Check every number against the committed tables with a
+      script, as `lab_report_check.py` did, and every figure link.  Leave
+      authorship as a placeholder.
+
+    Log your work.
+
+21. **Hand-over and reply.**
+    - Check that every deliverable of plan §7 is in `hypernet/` with tests,
+      that `pytest -q` passes, and that the snippet's docstring tells a
+      processor maintainer what to wire, without assuming anyone will.
+    - Draft one reply to Kevin and Joel as plain text in `correspondence/`
+      (JXP sends it): thanks for the data, the E-grid confirmation, the
+      headline result, and the note attached.  Ask JXP first whether asks
+      #3-#5 of the interim report stay in or are dropped.
+
+    Log your work.
+
+## Q&A
+
+## Logs
+
+### 2026-12-15 -- Doc created (Fable)
+
+- Written from `wiggles_prompts.md`, Q&A "Picking up #1" to "#3", after
+  JXP's answers.  Nothing here has been run.
+- Tasks 9-14 of `wiggles_phase0_prompts.md` and tasks 1-12 of
+  `wiggles_phase3_prompts.md` are deprecated in favour of this doc.

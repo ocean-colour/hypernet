@@ -1,5 +1,11 @@
 # WATERHYPERNET -- Wiggles Phase 3: In-situ test
 
+> **Deprecated (2026-12-15).**  None of the prompts in this doc was run.
+> They are replaced by Parts B and C (tasks 12-21) of
+> `wiggles_l1a_prompts.md`, which score gate G3 on a held-out half of the
+> delivery, recompute ρw scan by scan, and add an optional water-vapour fit.
+> Do not execute tasks from this doc.  It is kept for the record.
+
 ## Goal
 
 On every requested sequence, recompute ρw from L1A with the three methods
@@ -180,3 +186,8 @@ residual after correction still correlates with Ed''/Ed, the SRF model
 ## Q&A
 
 ## Logs
+
+### 2026-12-15 -- Deprecated (Fable)
+
+- Superseded by `wiggles_l1a_prompts.md` before any task here was run (JXP,
+  `wiggles_prompts.md` Q&A "Picking up #1", question 2).

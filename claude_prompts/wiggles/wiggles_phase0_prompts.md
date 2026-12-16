@@ -274,6 +274,12 @@ goes into the function first.
 
 ### Build (0b, full request -- after the data arrive)
 
+> **Deprecated (2026-12-15).**  Tasks 9-14 below were never run on the
+> delivery.  They are replaced by Part A (tasks 1-11) of
+> `wiggles_l1a_prompts.md`, which adds the hold-out split, the E-shape rule,
+> the water-vapour fit and the window-pattern test.  Do not execute them
+> from this doc.  The lab half of task 13 was done on 2026-10-18.
+
 9. **Ingest and index.**  Mirror the delivery with `rclone` to a subfolder of
    `$OS_COLOR/WATERHYPERNET/Wavelengths/` (name per the delivery).
    `hypernet/wiggles/phase0b_index.py`: match every L1A/L1C/L2A file to a row of
@@ -316,6 +322,9 @@ goes into the function first.
     contain.  Log your work.
 
 ### Gate
+
+> **Deprecated (2026-12-15).**  The final G0 is task 11 of
+> `wiggles_l1a_prompts.md`.
 
 14. **Gate G0.**  Evaluate (a), (b) and (c) against the plan's criteria using
     the outputs of tasks 10-13, with numbers.  Write a short gate report
@@ -1764,3 +1773,10 @@ and the figure is `figs/phase0/phase0d_telluric_shape.png`.
 - **The cal-file half is still open.**  The `HYPERNETS_CAL_HYPSTAR_*_{RAD,IRR}_v2.3.nc`
   files have still not arrived, so `phase0b_calfiles.py` has nothing to
   open.
+
+### 2026-12-15 -- Tasks 9-14 deprecated (Fable)
+
+- The L1A delivery arrived (224 sequences).  Tasks 9-14 are superseded by
+  Part A of `wiggles_l1a_prompts.md` (JXP, `wiggles_prompts.md` Q&A "Picking
+  up #1", question 2).  Notices were added above tasks 9 and 14; the task
+  text is unchanged.

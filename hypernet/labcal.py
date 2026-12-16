@@ -71,7 +71,7 @@ INSTRUMENTS = ('120242', '121222', '121231', '122302', '122303', '122304', '1223
 #: inferred from the L grid except on 122304.  One epoch serves every
 #: calibration period: 121222 keeps 2021_07 after its 2025-03 recalibration
 #: (there was no new wavelength calibration), and 122302 and 122304 keep
-#: 2023_01, not 2024_09 (intentional; J. Kuusk, 2026-11).
+#: 2023_01, not 2024_09 (intentional; correspondence/joel_2026nov6_responses.md).
 PROCESSOR_EPOCH = {
     '120242': dict(epoch='2024_05', L='verified', E='verified'),
     '121222': dict(epoch='2021_07', L='verified', E='verified'),

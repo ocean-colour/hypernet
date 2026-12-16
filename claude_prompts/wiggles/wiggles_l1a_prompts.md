@@ -890,3 +890,27 @@ off.  I will do that refit in task 10, on the `cal` half.
     one, so they are not fully independent.  Task 17 can check that leaving
     them out does not change the result.
 - Next: task 2.
+
+### 2026-12-15 -- Task 2: the E epochs are verified (Opus 5.5)
+
+- `labcal.PROCESSOR_EPOCH`: `E` is now `verified` on the six instruments that
+  were `inferred_L`.  The comments there and at `CROP_EPOCH` give the
+  evidence, including 120242's 1539-px E window.
+- `hypernet/data/lab_wl_coefs.csv` carries the same flag in its
+  `processor_status` column.  I changed those six values in place; the
+  coefficients are untouched.  No `_pre_l1a` copy was kept, because no number
+  changed.
+- Noted in the docstring of `lab_inversion_check.py` that the E epochs have
+  since been verified directly.  Its code and results are unchanged.
+- New Tier-2 test `test_grid_for_reproduces_delivered_l1a` in
+  `test_labcal.py`.  It takes the first sequence of each of the ten request
+  rows, not just one per instrument, so both calibration periods of 121222
+  and 122304 are covered.  It checks the pixel count and ≤ 1e-4 nm for E and
+  L.
+- Reran `wavecal/delivery_examine.py` on all 224 sequences.  Largest
+  difference from `grid_for`: 2.5e-5 nm for E (122304) and 3.9e-5 nm for L
+  (120242).
+- `pytest -q`: 160 passed.
+- This settles the "E wavelength grids" item of `gate_G0.md` ("What the L1A
+  delivery must still confirm").  The report itself is rewritten in task 11.
+- Next: task 3.

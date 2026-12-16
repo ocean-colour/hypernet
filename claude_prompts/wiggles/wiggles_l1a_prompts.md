@@ -1192,3 +1192,77 @@ off.  I will do that refit in task 10, on the `cal` half.
   - task 12 can check its `linear` against Release 2 as well as the delivery;
   - any relative ρw metric must use `nosc`, also in tasks 13-17.
 - Next: task 6.
+
+### 2026-12-15 -- Task 6: the public cal files (Opus 5.5)
+
+- **Fetched** the 14 v2.1 files at commit `9a12819a` to
+  `$OS_COLOR/WATERHYPERNET/cal_v2.1/`.  The requests named only the public
+  repository path.  Sizes and git blob hashes match GitHub's tree.  SHA-256
+  (also in `phase0b_calfiles.SHA256`, checked on every run):
+
+  ```
+  5b5be1db521faba872a2b10a348193459c00a25dbbbb3fc8089421bd0cd40be3  120242_RAD
+  42880efa8cdf3e34126f33b28db5fc871125cc965998233288d233828cbc9baf  120242_IRR
+  275044c3b3615a52ee2c704bc1253104c9213e71c926bbcfafd1bd14c7db2eb2  121222_RAD
+  907d4ce37ce12147216a6f9e79b1fa117adfe0c83186992cd217943a27cad077  121222_IRR
+  a44288d48e6a85c08efb2fa34988dcd9c2ddad8b937254a644ce01dd03125c07  121231_RAD
+  2e4ea427a57cdd5278f308c8fae5f617e6a33ddb2fff07691798728c1fee5412  121231_IRR
+  ff02f38f9a1b297b89e29db74884266b099fdf8a82db5949d5bff8f4d406f1f6  122302_RAD
+  2861aee948cd82701e56369f0a467aebfa4181102b746b3e1c219fa78f3fe5f7  122302_IRR
+  88b8eeeb5aae329103279b694df70a9ad32057d84d8807c2a3c089881ad4b510  122303_RAD
+  83cd604258d4ebd701d0f856f6176eb9244e470afd605db238bbbdeafaffffec  122303_IRR
+  9b29ce5fb26f9e79969fae0cb1d63096df5eefe59e44594e60d40dea45806151  122304_RAD
+  0334745a42aa8cee0a1ce63032cbd85d81cb08b1286e71505a7a6362031d10b2  122304_IRR
+  345db43e53f89f63acb543eb29a09cae3043e0ca52f5672fd3d331094b96b6d6  122305_RAD
+  900a3d06a42a020d058b90deb0b4b14eaba33a4b25a6ab9a3145461d82e7dcbe  122305_IRR
+  ```
+
+- **Wavelengths: the coefficients match `lab_wl_coefs.csv`** for every date in
+  every file, at the files' float32 precision.  The latest date is the epoch
+  the processor used in all seven instruments.  The `2024_09` lab polynomials
+  of 122302 and 122304 are not in v2.1.
+  - **A trap:** the `wavelength` array in the 120242 files is the `2020_09`
+    scale, 0.72-0.73 nm from the `2024_05` scale the processor uses.  Use the
+    coefficients, not the array.  For the other six the two agree to the
+    array's 0.01 nm rounding.
+- **No SRF.**  All files hold the same 14 variables, with no `bandwidth`, SRF or
+  line-spread variable.  The only related attributes are nominal and identical
+  in all 14: "custom 25 um slit width for the VNIR spectral region" and
+  `rad_vis_head_spectral_resolution = 3`.  Nothing separates the narrow-E
+  instruments from the others.
+- **Calibration dates:** of the 18 instrument/channel/date combinations in the
+  delivery, 12 are in v2.1.  The six missing are the recalibrations:
+  120242 (2024-11-08 L, 2024-11-12 E), 121222 (2025-03-25, 2025-03-24) and
+  122304 (2024-11-08, 2024-11-12).  The delivery therefore used later files.
+- **The 122304 E jump is not explained.**  v2.1 stops at January 2023 for this
+  instrument, so it cannot show the recalibration itself.  I refitted a
+  synthetic E with each input altered, to see what could move the width:
+
+  | possible cause | change in FWHM_E (nm) |
+  |---|---:|
+  | **measured (task 4)** | **+0.024 +- 0.009** |
+  | new gains (120242's six successive pairs as stand-in) | -0.008 to +0.003 |
+  | new dispersion, `2023_01` to `2024_09` | -0.0001 |
+  | lab lamp-line widths, same epochs (4 lines) | +0.002 to +0.005 |
+  | nonlinearity correction left out, peak 20000 counts | +0.004 |
+  | nonlinearity correction left out, peak 40000 counts | +0.025 |
+
+  - Gains, dispersion and a real change of SRF are each too small, with the
+    caveat that 122304's own new gains were not available.
+  - Only nonlinearity reaches the size, and only if the correction were
+    dropped entirely at high counts.  The files give no sign of that: they
+    hold one set of coefficients (2022-12-27).  A later revision can't be
+    excluded.
+  - The jump is 2.7 sigma and well below the plan's 0.1 nm, so it may be partly
+    chance.  The 121222 E jump (-0.045 +- 0.015 nm) is unexplained too.
+- Outputs: `phase0_calfiles{,_variables,_dates,_jump}.csv` (no earlier committed
+  versions to keep).  New `test_calfiles.py` (2 tests).  `pytest -q`: 170 passed.
+- Learned:
+  - **a lead for task 7:** changing only the gains moves single windows by
+    0.04-0.10 nm in width and 0.02-0.06 nm in centroid (sd over the windows),
+    though the median barely moves.  Gain fine structure of ~1e-3 rms is
+    enough.  It could feed the common window pattern (~0.12 nm rms); whether
+    it does is not tested;
+  - the gains needed to settle the jump are those of the 2024-11 files, which
+    are not in the public v2.1 set.
+- Next: task 7.

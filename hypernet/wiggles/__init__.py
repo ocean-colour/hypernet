@@ -7,6 +7,9 @@ Phase 0 scripts, run as modules from the repository root::
     python -m hypernet.wiggles.phase0a_veit          # task 5: VEIT line fits
     python -m hypernet.wiggles.phase0a_template_veit # task 3b: HSRS template SRF
     python -m hypernet.wiggles.phase0b_index         # the L1A delivery: index, split
+    python -m hypernet.wiggles.phase0b_fit_all --per-scan  # SRF fits, native grids
+    python -m hypernet.wiggles.l1a_vs_l2_fwhm --unweighted # L1A vs Release 2 widths
+    python -m hypernet.wiggles.phase0b_stability --noise   # stability, low-sun E
 
 Committed products (small CSV tables, figures) are written next to the code,
 in this directory and ``figs/phase0/``; data intermediates (parquet) go to

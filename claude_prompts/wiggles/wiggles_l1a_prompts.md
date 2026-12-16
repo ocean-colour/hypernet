@@ -770,6 +770,55 @@ off.  I will do that refit in task 10, on the `cal` half.
 
 >A. I accept all of the defaults.  
 
+### Task 3 -- 2026-12-15 (Opus 5.5)
+
+1. **How should task 10 combine the 10 nm windows into FWHM(λ)?**  The SRF
+   table takes the median width per window over the clear sequences, then fits
+   the quadratic with window errors of 1.25 MAD / √n (the 1.4826-scaled MAD).
+   With 3-8 sequences
+   those errors are themselves very noisy.  A window whose few values happen
+   to agree gets a very large weight and pulls the curve.
+
+   - Sequence by sequence, the L1A and L2 widths agree to ≤ 0.011 nm in every
+     group.  The fitted curves still differ by up to 0.073 nm for E, 0.090 nm
+     for Ld, and 0.11 nm for the 3-6-sequence `cal` groups.
+   - With equal window weights those become 0.027, 0.033 and 0.063 nm.
+   - ΔFWHM of 120242 on its 3 `cal` sequences is 0.56 nm with the table's
+     weights and 0.38 nm with equal ones.
+
+   The `cal`-half table has fewer sequences than the Release 2 one, so this
+   matters more there.  I saw this after the comparison, so it is a post hoc
+   change of method and yours to decide.  It uses no ρw and no `test`-only
+   result.
+
+   *Default: equal window weights in task 10, with the covariance scaled by
+   the residuals as now.  The table's current weighting is reported alongside.
+   The alternative is to keep the current weights.*
+
+>A. Yes, equal window weights is best.
+
+### Task 4 -- 2026-12-15 (Opus 5.5)
+
+1. **`calibrate_srf`'s error limit of 0.05 nm is too strict.**  This is the
+   optional per-sequence SRF fit, not the table the snippet uses by default.
+   It flags a spectrum `low_blue_signal` if the blue S/N is below 100, or if
+   the error of FWHM(410 nm) exceeds 0.05 nm.
+   - On the delivery the error limit flags 45 of 225 sequences (20 %).  All
+     have a blue S/N above 300, and their widths scatter no more than the
+     others' (0.026 against 0.024 nm).  None is off by more than 0.07 nm.
+     The error there is the misfit to the reference, not a lack of light.
+   - The S/N limit is never reached: the lowest real S/N is 308, at SZA up
+     to 74°.  With noise added to the 30 lowest-sun E, FWHM(410) moves by
+     0.034 nm rms at S/N 100 and 0.072 nm at S/N 50.  So 100 is a sound
+     limit.
+   - A limit of 0.07 nm, the accuracy FWHM_E needs, would flag 2.7 %.
+
+   I chose 0.07 after seeing these numbers.  I have not changed the code.
+
+   *Default: keep S/N 100 and raise the error limit from 0.05 to 0.07 nm.*
+
+>A.
+
 ## Logs
 
 ### 2026-12-15 -- Doc created (Fable)
@@ -914,3 +963,160 @@ off.  I will do that refit in task 10, on the `cal` half.
 - This settles the "E wavelength grids" item of `gate_G0.md` ("What the L1A
   delivery must still confirm").  The report itself is rewritten in task 11.
 - Next: task 3.
+
+### 2026-12-15 -- Task 3: SRF fits on the native grids (Opus 5.5)
+
+- **Run.**  `phase0b_fit_all.py` is rewritten (parallel, `--per-scan`,
+  `--summary`), on the new `whn_srf.fit_sequence_full`.  225 sequences: the
+  224 requested and the VEIT extra (split `none`).  All fitted, 0 failed, so
+  120242 and 121222 (2021) keep their 3 clear `cal` sequences and no cloudy
+  ones are needed.
+- **Per-pixel error.**  The standard deviation over the scans after each is
+  flattened by a 20-px running mean; divided by √n for the mean spectrum,
+  undivided for one scan.  From 6 scans this error is itself noisy, so a
+  perfect model has a mean χ²_ν of 5/3, not 1.  Model errors are scaled by
+  √χ²_ν.
+- **Fits.**  E: Gaussian, super-Gaussian at the lab p, and with p free.  Ld and
+  Lu: Gaussian, p free, and Gaussian with the veil free.  Median χ²_ν over
+  the windows:
+
+  | channel | Gaussian | lab p | free p | free veil |
+  |---|---:|---:|---:|---:|
+  | E | 3.95 | 3.47 | 3.28 | |
+  | Ld | 2.99 | | 2.85 | 2.60 |
+  | Lu | 2.89 | | 2.77 | 2.43 |
+
+  With the veil free only 82 % (Ld) and 77 % (Lu) of the windows give a valid
+  fit, against ≥ 96 % for the others.
+- **Free p** (median over windows, clear `cal`):
+  - Ld and Lu are 1.98-2.23 everywhere, so the Gaussian holds for L;
+  - narrow-E instruments: 2.49 (120242, lab 2.53), 2.81 (122302, lab 2.93),
+    2.48 and 2.39 (122304, lab 2.76 and 2.80);
+  - the others: 2.00-2.25.  The quartiles are about ±0.4 wide, and the
+    decision belongs to task 8.  122303's lab p is 3.00, against 2.25 here.
+- **Wavelength scale.**  Shift and stretch are stored with and without the
+  common window pattern, and so are the per-window offsets.  That pattern was
+  built from the L2 spectra of both halves, so its numbers are provisional
+  until task 7.  Clear `cal` medians without it: |shift| ≤ 0.09 nm, and
+  stretch positive everywhere (0.03-0.24 nm per 240 nm).
+- **L1A against L2**, `l1a_vs_l2_fwhm.py` → `l1a_vs_l2_fwhm.csv`: the 18
+  Release 2 rows, same clear sequences and same statistic, plus the Gaussian
+  fit of the 4 super-Gaussian rows.  The L2 side reproduces the table's
+  coefficients.  Median difference over 400-680 nm, L1A − L2 (nm):
+
+  | instrument, RAD cal | E | Ld | E, equal weights | Ld, equal weights | ΔFWHM L2 → L1A |
+  |---|---:|---:|---:|---:|---|
+  | 120242, 2024-11 | −0.003 | +0.008 | −0.010 | +0.001 | 0.35 → 0.35 |
+  | 121222, 2021-10 | **+0.073** | +0.090 | +0.002 | −0.025 | −0.06 → −0.05 |
+  | 121222, 2025-03 | −0.029 | +0.073 | −0.026 | −0.005 | −0.05 → +0.05 |
+  | 121231, 2021-10 | +0.026 | +0.016 | −0.005 | −0.031 | 0.03 → 0.02 |
+  | 122302, 2023-01 | +0.008 | −0.009 | −0.015 | −0.018 | 0.44 → 0.40 |
+  | 122303, 2023-01 | +0.030 | −0.046 | −0.018 | +0.013 | **0.17 → 0.08** |
+  | 122304, 2023-01 | +0.023 | −0.012 | −0.020 | +0.000 | 0.49 → 0.47 |
+  | 122304, 2024-11 | −0.012 | −0.018 | −0.018 | −0.033 | 0.39 → 0.36 |
+  | 122305, 2023-01 | −0.025 | −0.038 | −0.020 | −0.015 | 0.03 → 0.02 |
+
+  - **Verdict on the 0.07 nm tolerance: 8 of 9 E rows pass; 121222 (2021)
+    fails, at +0.073 nm.**  If 400, 550 and 700 nm must each pass too, 121222
+    (2025) also fails (+0.089 at 400 nm, −0.081 at 700 nm), so 7 of 9.
+  - **One class flip: 122303, srf → linear.**  This is the lab's answer (−0.02
+    nm), which the table already uses, so the method in use does not change.
+  - **The failures come from the quadratic, not the spectra.**  The
+    per-sequence widths agree to ≤ 0.011 nm in all 18 rows (121222 in 2021:
+    E −0.008 ± 0.009).  The table weights each window by the scatter of a few
+    sequences; with equal weights every E row is within 0.027 nm, and 122303
+    is linear from L2 as well (0.02 nm).  This check was made after seeing
+    the failure.  Q&A "Task 3" asks what task 10 should use.
+- Tests: two new in `test_whn_srf.py` (a synthetic E and L with known shape and
+  width, and the batch worker on the VEIT sequence).  `pytest -q`: 162 passed.
+- Outputs in `$OS_COLOR/hypernet/wiggles/phase0/`: `line_fits`,
+  `template_fits`, `srf_models`, `scale_fits`, `scale_windows`, `scan_lines`,
+  `scan_template`, `scan_models`, `template_fits_unweighted` (`.parquet`) and
+  `fit_status.csv`.  The old VEIT-only files are kept as `*_pre_l1a`.
+- Learned:
+  - the L2 route was sound.  Resampling E onto the L grid, modelled in the
+    fit, biases the width by ≤ 0.011 nm.  The +0.03-0.12 nm bias in E seen on
+    the one VEIT sequence in Phase 0 does not hold across the delivery, so
+    dropping `delta_fwhm_l1a_est` in task 10 is right;
+  - `srf_models.parquet` now has several models per sequence and channel.
+    `method == 'template'` is still the Gaussian one, as the older scripts
+    expect.
+- Next: task 4.
+
+### 2026-12-15 -- Task 4: stability (Opus 5.5)
+
+- Read JXP's answer on Task 3: **equal window weights** in task 10.  I used
+  them here too.
+- `phase0b_stability.py` is refreshed and run on 225 sequences, both halves
+  (it tests the instruments and builds nothing).  Widths are Gaussian, veil 0.
+- **Two measures of width.**  For a single sequence, the equal-weight
+  quadratic is noisy, because one poor window moves it.  So every test is also
+  made on the *width anomaly*: the median over the windows of FWHM minus the
+  clear-sky median of that window in its group.
+- **Verdict: every group passes 0.2 nm.**  Largest sd over 400, 500, 600 and
+  700 nm, over the 9 instrument × calibration groups:
+
+  | channel | quadratic, equal weights | quadratic, fit weights | width anomaly |
+  |---|---|---|---|
+  | E | 0.064-0.114 | 0.056-0.117 | 0.014-0.021 |
+  | Ld | 0.080-0.169 | 0.077-0.111 | 0.014-0.029 |
+  | Lu | 0.086-**0.195** | 0.074-0.181 | 0.018-0.033 |
+
+  - The criterion is on the sd.  The full range of the single-sequence curves
+    does exceed 0.2 nm (up to 0.96 nm, 122305 Lu at 700 nm).  The range of
+    the anomaly is at most 0.16 nm, so those extremes are fit noise.
+  - The L − E offset has an sd of 0.017-0.037 nm.
+- **Trends.**  SZA and `ld_ed_750` fitted together, pooled over the groups:
+  - *SZA:* E +0.002 ± 0.001 and Ld +0.004 ± 0.001 nm per 10°.  Negligible.
+  - *Sky, E:* none (−0.004 ± 0.003 nm per 0.1 of the index).
+  - *Sky, Ld:* −0.012 ± 0.003 with the veil at 0 and −0.003 ± 0.003 with it
+    free.  Lu is the same: −0.016 ± 0.004 and −0.006 ± 0.004.  This supports
+    Phase 0's reading: in-filling of the lines (the Ring effect) absorbed as
+    width.  It is about 0.03 nm from clear to overcast, smaller than the
+    0.05-0.10 nm found from L2.
+  - *The Ld − E offset falls with cloud,* −0.024 ± 0.003 nm per 0.1, so about
+    0.07 nm from clear to overcast.  Lu − E does not (−0.001 ± 0.002).  It
+    is too large to ignore for the wavelength scale under cloud: for task 7.
+  - *Season and time:* a few slopes pass 3σ, on Ld or Ld − E only, none on
+    E.  With this many slopes tested I read nothing into them.
+- **Pairs** (per-window medians, bootstrap errors, all sequences; nm):
+
+  | pair | E | Ld | Ld or E offset |
+  |---|---:|---:|---|
+  | 122304 recalibration | **+0.024 ± 0.009** | −0.019 ± 0.012 | Ld +0.043 ± 0.008 |
+  | 121222 recalibration | −0.045 ± 0.015 | −0.001 ± 0.015 | none |
+  | 122302, THFR − BEFR | +0.002 ± 0.007 | −0.027 ± 0.010 | none above 2.3σ |
+  | 122305 − 122304 (VEIT) | +0.36 ± 0.01 | −0.020, −0.004 | |
+  | 120242 − 121222 (GAIT) | −0.556 ± 0.019 | −0.058 ± 0.017 | |
+  | 122303 − 121231 (MAFR) | −0.113 ± 0.022 | −0.161 ± 0.017 | |
+
+  - The 122304 E jump of +0.03 nm is confirmed (2.7σ), as is a new −0.045 nm
+    on 121222 E (3σ).  Both are below plan §4's 0.1 nm.  Task 6 looks for a
+    cause.
+  - The same instrument at two sites has the same E.  Two instruments at one
+    site differ as their SRFs do.  So the width belongs to the instrument.
+- **Scan to scan.**  The sd of the six scans is 0.07-0.21 nm at 400-700 nm,
+  for the quadratic.  Averaged over six, it explains a median of 31 % of the
+  variance between sequences (11-112 %).
+- **`broken` sky:** E −0.009 ± 0.005 nm against clear; Ld −0.023 ± 0.005 with
+  the veil at 0, −0.004 ± 0.007 with it free.  Only 3 sequences are overcast.
+- **Ld against Lu:** Lu − Ld = +0.023 ± 0.003 nm over all windows, +0.038 ±
+  0.003 nm below 500 nm and −0.043 ± 0.010 nm above 600 nm.  With the veil
+  free the first two become −0.005 ± 0.004 and −0.010 ± 0.004 nm, so in the
+  blue this is in-filling too and one L SRF serves both.  The red difference
+  stays (−0.049 ± 0.015) and is not explained.
+- **Low-sun E.**  SZA 65-74° (42 sequences): FWHM_E(410) is 0.013 ± 0.004 nm
+  wider than the group median, and blue S/N is at least 330.
+  `calibrate_srf`'s S/N limit (100) is sound but never reached.  Its 0.05 nm
+  error limit flags 20 % of good sequences.  Q&A "Task 4" proposes 0.07 nm.
+- Outputs: `phase0_stability{,_trends,_joint,_pairs,_pairs_windows,_scans,`
+  `_sky,_lu_ld,_lowsun,_noise}.csv` and five figures in `figs/l1a/`.  The old
+  one-sequence tables are kept as `*_pre_l1a.csv`; they hold no spread to
+  compare with.
+- Tests: new `test_l1a_stability.py` (3 tests).  `pytest -q`: 165 passed.
+- Learned:
+  - widths of single sequences should be compared window by window.  The
+    fitted curve adds about 0.1 nm of noise;
+  - FWHM_E is the steadiest quantity: one table value per instrument and
+    calibration period is enough, for any sky and SZA.
+- Next: task 5.

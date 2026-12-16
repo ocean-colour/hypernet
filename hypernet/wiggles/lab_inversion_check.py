@@ -35,7 +35,9 @@ raises it 1.4-2.6x on 5 of 6 instruments (not on 122303, 0.83x) (``ring_proxy_ov
 every own grid rings at VEIT's level.  The verdict on the E epoch
 (:func:`verdict`) is therefore ``verified`` for 122304 (the VEIT L1A E grid),
 and elsewhere at most ``consistent (gross); <=0.05 nm not testable``: the
-evidence for the epoch stays the L-grid match (``inferred_L``).
+evidence for the epoch stayed the L-grid match.  (Since then the L1A delivery
+of 2026-11-09 has verified the E epoch of every instrument directly; see
+``labcal.PROCESSOR_EPOCH``.)
 
 Steps:
 

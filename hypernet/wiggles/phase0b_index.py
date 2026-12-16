@@ -1,47 +1,102 @@
-"""Phase 0b, task 9: index the L1A/L1C/L2A delivery against the data request.
+"""Index of the L1A/L1C/L2A delivery, and the hold-out split (L1A prompts, task 1).
 
-Before running, mirror the delivery (name per the delivery) with, e.g.::
-
-    rclone copy AIOcean:data/Color/WATERHYPERNET/Wavelengths/<delivery> \\
-        $OS_COLOR/WATERHYPERNET/Wavelengths/<delivery>
-
-Then, from the repository root::
+Run from the repository root::
 
     python -m hypernet.wiggles.phase0b_index
 
 For every product file under ``$OS_COLOR/WATERHYPERNET/Wavelengths`` (all
-subfolders), groups the files into sequences (site, sequence time), matches
-them to ``docs/wiggles_data_request.csv`` (site, ``sequence_time``, azimuth),
-and for each delivered sequence reads the L1A attributes to check:
+subfolders; the delivery is ``wiggles_L1_L2A/``), groups the files into
+sequences (site, sequence time), matches them to
+``docs/wiggles_data_request.csv`` (site, ``sequence_time``, azimuth), and for
+each delivered sequence reads the L1A files to check:
 
 - the instrument (``system_id``) against the requested one;
 - the calibration dates against the requested ``cal_dates_rad_irr``;
 - Kevin's attribute bug: ``instrument_calibration_file_rad`` naming an IRR
   file;
 - the SZA and the scan counts;
-- the sky index ``ld_ed_750``, ``ed_cv_750`` and class ``sky`` (task 8e), from
-  the delivered L1A, or from the requested L2B file as a fallback.
+- the sky index ``ld_ed_750``, ``ed_cv_750`` and class ``sky`` from the L1A
+  (no L2B fallback: every requested sequence was delivered).
 
-Per request row (e.g. "VEIT 122304 post-recal") it counts primaries
-delivered, spares delivered and spares substituted for missing primaries.
+**The hold-out** (:func:`assign_split`).  Within each request row the
+delivered sequences are sorted by time and alternate ``cal``, ``test``,
+``cal``, ...  Gate G3 is scored on ``test``; the SRF table, the E shape, the
+scale fallbacks and the window pattern are built on ``cal``.  A delivered
+sequence outside the request (the VEIT sample of 2026-06-04) has status
+``extra`` and split ``none``: it is in neither half.
 
-Outputs: ``$OS_COLOR/hypernet/wiggles/phase0/request_index.parquet`` (one row
-per requested or delivered sequence) and ``hypernet/wiggles/phase0_delivery_summary.csv``
-(one row per request row, plus one for unrequested sequences).
+**The SRF-table set** (:func:`table_set`): the clear ``cal`` sequences of each
+instrument x calibration period.  A group with fewer than ``MIN_CLEAR`` of
+them also takes its ``cloudy`` ``cal`` sequences and is flagged; if it is still
+short, the script says so and exits with status 1 after writing.
+
+Outputs:
+
+- ``$OS_COLOR/hypernet/wiggles/phase0/request_index.parquet``: one row per
+  requested or extra sequence, with ``split``, ``in_table`` and
+  ``table_flag``;
+- ``hypernet/wiggles/phase0_delivery_summary.csv``: per request row, counts
+  by priority, split and sky class;
+- ``hypernet/wiggles/l1a_split.csv``: row, site, sequence_time, split, sky.
+
+Only counts and summary statistics are printed.
 """
 import argparse
 import os
+import sys
 
 import numpy as np
 import pandas as pd
 
-from hypernet import whn_l1a as wl  # noqa: E402
-from hypernet.wiggles import DATA_DIR, FIGDIR, OUT, REPO, WIGGLES_DIR  # noqa: F401
+from hypernet import whn_l1a as wl
+from hypernet.wiggles import OUT, REPO, WIGGLES_DIR
 
 REQUEST = os.path.join(REPO, 'docs', 'wiggles_data_request.csv')
 #: Water type per site (plan §5 / Setup #3 of wiggles_prompts.md).
 WATER_TYPE = {'VEIT': 'clear', 'GAIT': 'clear', 'BEFR': 'dark', 'THFR': 'dark',
               'WRUK': 'dark', 'MAFR': 'turbid', 'LPAR': 'turbid', 'O1BE': 'turbid'}
+
+#: Fewest clear ``cal`` sequences per instrument x cal period for the SRF table.
+MIN_CLEAR = 3
+SPLITS = ('cal', 'test')
+
+
+def assign_split(idx):
+    """``cal`` / ``test`` per requested sequence: alternate in time within each
+    request row, starting with ``cal``; ``none`` for anything not both
+    requested and delivered."""
+    out = pd.Series('none', index=idx.index, dtype=object)
+    d = idx[idx['status'] == 'delivered'].sort_values(['row', 'sequence_time'])
+    out.loc[d.index] = np.where(d.groupby('row').cumcount() % 2 == 0, *SPLITS)
+    return out
+
+
+def table_set(idx, min_clear=MIN_CLEAR):
+    """The sequences the ``cal``-half SRF table is built from.
+
+    Returns ``(in_table, flag, groups)``: per-sequence Series, and one row per
+    instrument x calibration period with the counts.  ``flag`` is ``''``,
+    ``'cloudy_added'`` (fewer than ``min_clear`` clear ``cal`` sequences) or
+    ``'too_few'`` (still short with the cloudy ones).
+    """
+    in_table = pd.Series(False, index=idx.index)
+    flag = pd.Series('', index=idx.index, dtype=object)
+    rows = []
+    req = idx[idx['status'] == 'delivered']
+    for (inst, cal), g in req.groupby(['system_id', 'cal_period']):
+        c = g[g['split'] == 'cal']
+        clear, cloudy = c.index[c['sky'] == 'clear'], c.index[c['sky'] == 'cloudy']
+        use, f = clear, ''
+        if len(clear) < min_clear:
+            use = clear.union(cloudy)
+            f = 'cloudy_added' if len(use) >= min_clear else 'too_few'
+        in_table.loc[use] = True
+        flag.loc[g.index] = f
+        rows.append(dict(system_id=inst, cal_period=cal, rows=' + '.join(sorted(set(g['row']))),
+                         n=len(g), n_cal=len(c), n_cal_clear=len(clear),
+                         n_cal_cloudy=len(cloudy), n_table=len(use), flag=f,
+                         sza_min=g.loc[use, 'sza_l1a'].min(), sza_max=g.loc[use, 'sza_l1a'].max()))
+    return in_table, flag, pd.DataFrame(rows)
 
 
 def l1a_checks(row):
@@ -70,21 +125,6 @@ def l1a_checks(row):
     return out
 
 
-def l2b_sky(row):
-    """Fallback sky index from the requested Release 2 L2B file (no Ed CV)."""
-    f = row.get('file')
-    if not isinstance(f, str):
-        return {}
-    try:
-        p = wl.release2_path(row['site'], row['sequence_time'], f)
-        if not os.path.exists(p):
-            return {}
-        sk = wl.sky_index(l2=wl.load_l2b(p))
-        return dict(ld_ed_750=sk['ld_ed_750'], ed_cv_750=np.nan, sky_source='L2B')
-    except Exception:
-        return {}
-
-
 def build(root=None):
     request = pd.read_csv(REQUEST, dtype=str)
     products = wl.find_products(root)
@@ -92,10 +132,7 @@ def build(root=None):
     idx = wl.match_request(seqs, request)
     checks = []
     for _, r in idx.iterrows():
-        c = l1a_checks(r) if r['status'] != 'missing' else {}
-        if 'ld_ed_750' not in c:
-            c.update(l2b_sky(r))                        # L2B value as fallback
-        checks.append(c)
+        checks.append(l1a_checks(r) if r['status'] != 'missing' else {})
     idx = pd.concat([idx.reset_index(drop=True), pd.DataFrame(checks)], axis=1)
     # instrument and calibration consistency (requested rows only)
     idx['instrument_ok'] = np.where(idx['status'] == 'delivered',
@@ -111,9 +148,10 @@ def build(root=None):
     for c in ('ld_ed_750', 'ed_cv_750', 'sky_source'):
         if c not in idx:
             idx[c] = np.nan
-    idx['sky_request'] = idx['sky']
     idx['sky'] = [wl.sky_class(a, b) for a, b in zip(idx['ld_ed_750'], idx['ed_cv_750'])]
-    return idx, products
+    idx['split'] = assign_split(idx)
+    idx['in_table'], idx['table_flag'], groups = table_set(idx)
+    return idx, products, groups
 
 
 def summarise(idx):
@@ -138,7 +176,10 @@ def summarise(idx):
             n_cal_mismatch=int((d['cal_ok'] == False).sum()),  # noqa: E712
             n_azimuth_mismatch=int((d['azimuth_ok'] == False).sum()),  # noqa: E712
             n_cal_attr_bug=int(d.get('cal_file_rad_bug', pd.Series(dtype=bool)).eq(True).sum()),
-            **{'n_' + k: int((d['sky'] == k).sum()) for k in wl.SKY_CLASSES}))
+            **{'n_' + s: int((d['split'] == s).sum()) for s in SPLITS},
+            **{'n_' + k: int((d['sky'] == k).sum()) for k in wl.SKY_CLASSES},
+            **{'n_%s_%s' % (s, k): int(((d['split'] == s) & (d['sky'] == k)).sum())
+               for s in SPLITS for k in wl.SKY_CLASSES}))
     ex = idx[idx['status'] == 'extra']
     rows.append(dict(row='(unrequested)', site=','.join(sorted(ex['site_code'].dropna().unique())),
                      instrument=','.join(sorted(ex.get('system_id', pd.Series(dtype=str))
@@ -146,6 +187,25 @@ def summarise(idx):
                      n_primary_delivered=len(ex), n_complete=int(ex['complete'].eq(True).sum()),
                      n_cal_attr_bug=int(ex.get('cal_file_rad_bug', pd.Series(dtype=bool))
                                         .eq(True).sum())))
+    out = pd.DataFrame(rows)
+    for c in out.columns:                          # counts stay integers in the CSV
+        if c.startswith('n_'):
+            out[c] = out[c].astype('Int64')
+    return out
+
+
+def halves(idx):
+    """How alike the two halves are, per request row: SZA, sky, and how many
+    ``test`` sequences share a day with a ``cal`` one."""
+    rows = []
+    d = idx[idx['status'] == 'delivered'].assign(day=lambda x: x['sequence_time'].str[:8])
+    for row, g in d.groupby('row'):
+        c, t = g[g['split'] == 'cal'], g[g['split'] == 'test']
+        rows.append(dict(row=row, n_cal=len(c), n_test=len(t),
+                         sza_med_cal=c['sza_l1a'].median(), sza_med_test=t['sza_l1a'].median(),
+                         clear_cal=(c['sky'] == 'clear').mean(),
+                         clear_test=(t['sky'] == 'clear').mean(),
+                         test_same_day_as_cal=int(t['day'].isin(c['day']).sum())))
     return pd.DataFrame(rows)
 
 
@@ -154,11 +214,14 @@ def main(argv=None):
     ap.add_argument('--root', default=None, help='delivery root (default $OS_COLOR/...)')
     a = ap.parse_args(argv)
     os.makedirs(OUT, exist_ok=True)
-    idx, products = build(a.root)
+    idx, products, groups = build(a.root)
     idx.to_parquet(os.path.join(OUT, 'request_index.parquet'))
     summ = summarise(idx)
     summ.to_csv(os.path.join(WIGGLES_DIR, 'phase0_delivery_summary.csv'), index=False)
-    pd.set_option('display.width', 220)
+    sp = idx[idx['status'] == 'delivered'].sort_values(['row', 'sequence_time'])
+    sp[['row', 'site', 'sequence_time', 'split', 'sky']].to_csv(
+        os.path.join(WIGGLES_DIR, 'l1a_split.csv'), index=False)
+    pd.set_option('display.width', 250, 'display.max_columns', 60)
     print('%d product files; %d delivered sequences; status counts: %s'
           % (len(products), int((idx['status'] != 'missing').sum()),
              idx['status'].value_counts().to_dict()))
@@ -168,7 +231,17 @@ def main(argv=None):
         print('\nunrequested sequences:')
         print(ex[['site_code', 'sequence_time', 'azimuth_delivered', 'system_id', 'cal_period',
                   'complete', 'cal_file_rad_bug', 'sza_l1a']].to_string(index=False))
-    print('\nwrote request_index.parquet and hypernet/wiggles/phase0_delivery_summary.csv')
+    print('\nsplit (status delivered):',
+          pd.crosstab(sp['split'], sp['sky'], margins=True).to_string(), sep='\n')
+    print('\nSRF-table set per instrument x cal period (clear cal; minimum %d):' % MIN_CLEAR)
+    print(groups.to_string(index=False, float_format='%.1f'))
+    print('\nthe two halves:')
+    print(halves(idx).to_string(index=False, float_format='%.2f'))
+    print('\nwrote request_index.parquet, hypernet/wiggles/phase0_delivery_summary.csv '
+          'and l1a_split.csv')
+    if (groups['flag'] == 'too_few').any():
+        print('STOP: too few clear or cloudy cal sequences in a group; ask JXP')
+        sys.exit(1)
 
 
 if __name__ == '__main__':

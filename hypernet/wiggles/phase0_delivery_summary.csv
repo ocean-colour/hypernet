@@ -1,12 +1,12 @@
-row,site,instrument,optional,n_primary,n_primary_delivered,n_spare,n_spare_delivered,n_spare_substituted,n_usable,n_complete,n_instrument_mismatch,n_cal_mismatch,n_azimuth_mismatch,n_cal_attr_bug,n_clear,n_cloudy,n_overcast,n_broken
-BEFR 122302,BEFR_H,HYPSTAR_122302,False,20.0,0,10.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-GAIT 120242,GAIT_H,HYPSTAR_120242,True,6.0,0,3.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-GAIT 121222 post-recal,GAIT_H,HYPSTAR_121222,True,7.0,0,3.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-GAIT 121222 pre-recal,GAIT_H,HYPSTAR_121222,True,7.0,0,3.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-MAFR 121231,MAFR_H,HYPSTAR_121231,False,22.0,0,11.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-MAFR 122303,MAFR_H,HYPSTAR_122303,False,8.0,0,4.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-THFR 122302,THFR_H,HYPSTAR_122302,False,20.0,0,10.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-VEIT 122304 post-recal,VEIT_H,HYPSTAR_122304,False,20.0,0,10.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-VEIT 122304 pre-recal,VEIT_H,HYPSTAR_122304,False,20.0,0,10.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-VEIT 122305,VEIT_H,HYPSTAR_122305,False,20.0,0,10.0,0.0,0.0,0.0,0,0.0,0.0,0.0,0,0.0,0.0,0.0,0.0
-(unrequested),VEIT,HYPSTAR_122304,,,1,,,,,1,,,,1,,,,
+row,site,instrument,optional,n_primary,n_primary_delivered,n_spare,n_spare_delivered,n_spare_substituted,n_usable,n_complete,n_instrument_mismatch,n_cal_mismatch,n_azimuth_mismatch,n_cal_attr_bug,n_cal,n_test,n_clear,n_cloudy,n_overcast,n_broken,n_cal_clear,n_cal_cloudy,n_cal_overcast,n_cal_broken,n_test_clear,n_test_cloudy,n_test_overcast,n_test_broken
+BEFR 122302,BEFR_H,HYPSTAR_122302,False,20,20,10,10,0,20,30,0,0,0,30,15,15,24,4,2,0,11,3,1,0,13,1,1,0
+GAIT 120242,GAIT_H,HYPSTAR_120242,True,6,6,3,3,0,6,9,0,0,0,9,5,4,5,4,0,0,3,2,0,0,2,2,0,0
+GAIT 121222 post-recal,GAIT_H,HYPSTAR_121222,True,7,7,3,3,0,7,10,0,0,0,10,5,5,8,2,0,0,4,1,0,0,4,1,0,0
+GAIT 121222 pre-recal,GAIT_H,HYPSTAR_121222,True,7,7,3,3,0,7,10,0,0,0,10,5,5,8,2,0,0,3,2,0,0,5,0,0,0
+MAFR 121231,MAFR_H,HYPSTAR_121231,False,22,22,11,11,0,22,33,0,0,0,33,17,16,24,3,1,5,13,1,0,3,11,2,1,2
+MAFR 122303,MAFR_H,HYPSTAR_122303,False,8,8,4,4,0,8,12,0,0,0,12,6,6,11,0,0,1,6,0,0,0,5,0,0,1
+THFR 122302,THFR_H,HYPSTAR_122302,False,20,20,10,10,0,20,30,0,0,0,30,15,15,25,1,0,4,13,1,0,1,12,0,0,3
+VEIT 122304 post-recal,VEIT_H,HYPSTAR_122304,False,20,20,10,10,0,20,30,0,0,0,30,15,15,22,4,0,4,12,1,0,2,10,3,0,2
+VEIT 122304 pre-recal,VEIT_H,HYPSTAR_122304,False,20,20,10,10,0,20,30,0,0,0,30,15,15,17,5,0,8,8,4,0,3,9,1,0,5
+VEIT 122305,VEIT_H,HYPSTAR_122305,False,20,20,10,10,0,20,30,0,0,0,30,15,15,21,4,0,5,10,2,0,3,11,2,0,2
+(unrequested),VEIT,HYPSTAR_122304,,,1,,,,,1,,,,1,,,,,,,,,,,,,,

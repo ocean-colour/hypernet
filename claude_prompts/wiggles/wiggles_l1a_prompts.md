@@ -233,6 +233,8 @@ Those are marked deprecated there.  Scope and decisions are in
 
    Do not write code yet.  Log your work.
 
+0b. I have answered the questions in the Q&A section below.  Read my responses and see if you need to ask any further questions.  If so, ask another round of questions.  Do not write code yet. Log your work.
+
 ### Part A -- Phase 0b on the delivery
 
 1. **Index and split.**  Refresh `phase0b_index.py` and run it on the
@@ -515,6 +517,259 @@ Those are marked deprecated there.  Scope and decisions are in
 
 ## Q&A
 
+### Setup #0 -- 2026-12-15 (Opus 5.5)
+
+I read everything task 0 lists, plus the public processor's reflectance,
+averaging and quality-check code at `9a12819a`.  No code was written and
+nothing was fitted.
+
+**Three things in this doc need your decision before task 1**, because the
+test as written cannot give a useful answer:
+
+- **The E-shape rule (question 2)** would almost certainly return
+  "Gaussian", whatever the true shape is.
+- **The O₂-A test (question 3)** would show a trend with air mass even if
+  our model were perfect.
+- **The "no harm" check on the E ≈ L instruments (question 4)** would not
+  test what the snippet does there.
+
+Each question has a default; "defaults" accepts them all.
+
+1. **(a) How ρw is rebuilt (task 12).**  In the public code, for each water
+   scan:
+   - Lw = Lu − ρ_F Ld.  It does not involve Ed, so
+     `water_leaving_radiance` and `rhof` are reused unchanged.
+   - Ed is averaged per E series (flagged scans left out) and interpolated
+     in wavelength.  It is then divided by cos(SZA), interpolated in time to
+     the scan, and multiplied by the scan's cos(SZA).
+     `whn_l1a.interp_in_time` leaves out the cosine, which may explain part
+     of the 6e-5 median mismatch with L1C.
+   - `reflectance_nosc` = π Lw / Ed_L.
+   - `reflectance` = `reflectance_nosc` − ε, where ε comes from
+     `reflectance_nosc` at 780 and 870 nm.  **So ε depends on Ed and cannot
+     be reused unchanged.**  It is one number per scan, so it shifts ρw but
+     leaves ρw'' alone.
+   - L2A is the plain mean, over the unflagged scans, of the per-scan
+     reflectances.  A scan is dropped for any of seven flags (`bad_pointing`,
+     `outliers`, `L0_threshold`, `L0_discontinuity`, `rhof_angle_missing`,
+     `temp_variability_irr`, `temp_variability_rad`).  `n_valid_scans`
+     counts those kept.
+
+   One caution: the delivered L1C has four variables the public code I read
+   does not write (`epsilon_NIR`, `_NIRC`, `_SWIR`, `_SWIRC`).  The delivered
+   version (2.1.0) is therefore newer, and its ε may be computed differently.
+
+   *Default: follow the public code, with the cosine, and recompute ε for
+   each method.  Check every step against L1C and L2A first.  If ε does not
+   reproduce, score on `reflectance_nosc`, whose ρw'' is the same, and say
+   so.  A sequence counts as reproduced if Ed_L agrees to 1e-4 over
+   400-900 nm and the rms difference in ρw'' is below 1 % of the rms of ρw''
+   itself.*
+
+>A. Yes, use that default
+
+2. **(b) The E-shape rule (task 8): I would change it.**  The threshold
+   χ²_sg / χ²_g < 0.5 was set on lamp lines, which are isolated and very
+   bright.  Solar windows are blends, and errors in the reference spectrum
+   dominate their χ².  On the September VEIT sample, which is not in the
+   delivery:
+   - the median ratio was 0.89 with p free;
+   - with the lab p it was about 1 (χ²_ν 3.59 against 3.60);
+   - yet the weighted mean p was 2.23 ± 0.03, so the fit does see a
+     flat-topped shape.
+
+   A wrong "Gaussian" is costly.  In the Phase 2 twin, a Gaussian correction
+   of a lab-shaped E recovered only 49-63 % of the error, against 100 % with
+   the right shape.
+
+   *Default, per instrument and calibration period, on the clear `cal`
+   sequences and the solar windows only:*
+   - *fit one p shared by all windows and sequences, from the summed χ²;*
+   - *take its 95 % interval from a bootstrap over windows and sequences;*
+   - *Gaussian if the interval contains 2; the lab p if it contains the lab
+     p but not 2; otherwise the field p;*
+   - *if it contains both 2 and the lab p, the data cannot decide: use the
+     lab p and flag the row;*
+   - *first run the same fit on synthetic E with p = 2 and with the lab p,
+     at the real noise, to show the rule can tell them apart.*
+
+   The old rule's answer is reported alongside.
+
+    >A. Yes, use this default
+
+3. **The O₂-A test (task 8): I would change what is regressed.**  Skylight
+   and the direct beam cross different amounts of O₂, so Ld / Ed has a real
+   O₂-A feature that grows with air mass.  The regression as written would
+   blame the model for it.  Two more points:
+   - `emod_for` rounds the SZA to 5°, which is up to about 13 % in air mass
+     near 70°.  That would itself create a trend.
+   - The shape fit already excludes the O₂ bands, so this test cannot change
+     the shape.  What it can decide is how the product treats O₂-A.
+
+   *Default: regress the structure left in E / Emod on E's own grid, with no
+   Ld involved, using the exact SZA.  Report the Ld / Ed_L change relative to
+   `linear` as a secondary result.  If the model is at fault, the O₂-A and
+   O₂-B pixels use linear interpolation, like the water bands.*
+
+>A. Ok, that is a fine default.
+
+4. **A fourth method in Part B.**  On the E ≈ L instruments the snippet
+   runs `linear` **with** the wavelength-scale correction of E and L.  That
+   is not the processor's `linear`, which has none.  As written, G3's "no
+   harm" instruments would only compare the processor with itself.
+   *Default: keep `linear` as the processor's method and the baseline, and
+   add `linear_scaled`, which is what we ship on 121222, 121231, 122303 and
+   122305.  "No harm" is judged on `linear_scaled`.*
+
+>A. Yes, do this
+
+5. **(c) The water-vapour fit (task 9).**
+   *Default:*
+   - *Fit one effective column per sequence to the mean E, jointly over
+     715-735, 810-840 and 925-965 nm.  Each band gets its own linear
+     continuum and a small wavelength shift.*
+   - *The three cached columns (7.5, 15 and 30 mm) are too coarse to
+     interpolate between.  Compute the model at about nine columns from 2.5
+     to 60 mm at the exact SZA, convolve each with the E SRF, and
+     interpolate the log of the result smoothly in √PWV.*
+   - *The fit fails if its error exceeds 15 %, if it sits at an end of the
+     range, or if the 820 and 936 nm bands alone disagree by more than 30 %.*
+   - *`emod_for` gains an option to use the fitted column exactly.  Today it
+     would round it back to one of the three.*
+   - *"Linear in the water bands" means 700-745, 785-845 and 890-1000 nm.*
+
+   Under cloud the light path is not the model's, so the column is an
+   effective one there.  The plausibility check uses clear sequences.
+
+>A. The default is fine.
+
+6. **(d) Figures of delivered spectra.**  *Default: yours.  I write them,
+   check them by script (files written, curves present, finite values, axis
+   ranges), do not open them, and list them for you to look at.*
+
+>A. Yes, that is fine but we will include them in the Report.
+
+7. **(e) The `phase0b_*.py` scripts.**  *Default: rewrite one and refresh
+   four.*
+
+   | script | plan |
+   |---|---|
+   | `phase0b_fit_all.py` | **Rewrite.**  It only does Gaussian fits, one sequence at a time; its per-scan mode has no template fits; it has no scale fit |
+   | `phase0b_index.py` | Refresh: add `split`; drop the L2B sky fallback; keep the September VEIT sample in the index but out of both halves |
+   | `phase0b_stability.py` | Refresh: add scan-level spread, the `broken` class and low-sun E |
+   | `phase0b_budget.py` | Refresh lightly: new index and fits |
+   | `phase0b_calfiles.py` | Refresh: the v2.1 folder, and a check of the coefficients against `lab_wl_coefs.csv` |
+
+   One addition to task 3: Phase 0 found that cloud appears to narrow Ld
+   when the veil (an additive filling-in term) is held at zero.  So I would
+   also fit Ld and Lu with the veil free, as a diagnostic for the sky-class
+   comparison in task 4.
+
+>A. That is fine, and do add the diagnostic.
+
+8. **What counts as passing G3.**  Plan §4 says "by the amount Phase 1
+   predicts, on most sequences", with no tolerance.  It is better fixed now
+   than after we see the numbers.
+   *Default, on the `test` half:*
+   - *122302 and 122304: the median reduction of the line-region excess is
+     at least three quarters of the Phase 1 `realistic` prediction at that
+     instrument's ΔFWHM, and at least 80 % of sequences improve;*
+   - *121222, 121231 and 122305: the median excess under `linear_scaled` is
+     no more than 5 % above `linear`;*
+   - *all five: the rms of ρw'' away from the lines changes by less than
+     5 %.*
+
+   These percentages are my judgement, not derived from anything.  Change
+   them freely.
+
+>A. Let's try these and reconsider them if we fail.
+
+**What I will do without asking further**
+
+- Use the exact SZA for the fits and tests of Part A.  In Part B, use
+  `emod_for` as the snippet does, so that G3 scores what we ship.
+- Use the flattened scan scatter as the per-pixel error.  On VEIT it gave
+  χ²_ν ≈ 4 for E, so errors on fitted quantities are scaled by √χ²_ν.
+- Copy the processor files I relied on into `context/hypernets_processor/`
+  at task 12, next to the ones already there.
+
+### Setup #0b -- 2026-12-15 (Opus 5.5)
+
+Your answers settle questions 1, 2, 4, 5 and 7 of Setup #0.  I then checked
+the defaults you accepted against the committed twin tables, and **two of
+mine were wrong** (questions 1 and 2 below).  Your answer on figures raises a
+third question.  "Defaults" accepts all three.  Only question 3 could wait:
+it matters from task 17.
+
+1. **G3, the "away from the lines" limit (Setup #0, question 8).**  I
+   proposed that the rms of ρw'' away from the lines change by less than 5 %.
+   A perfect correction would fail that.  The "away" region still holds many
+   weaker solar lines, and `srf` rightly cleans those up too.  In the noisy
+   twin for 122304 (`phase1_twin_metrics.csv`, case vii) the away level
+   falls from 1.11e-4 to 0.97e-4, a drop of 13 %.  Task 14's smoothness
+   floor ("must not fall below the `linear` value") has the same flaw.
+
+   *Default:*
+   - *a rise of more than 5 % fails, on all five instruments;*
+   - *a fall is allowed down to 5 % below what the twin predicts for that
+     instrument.  A larger fall means we are smoothing real structure, and
+     fails;*
+   - *task 14's floor uses the same limit.*
+
+   **Which lines count.**  The O₂ and water bands may end up on linear
+   interpolation, where the reduction is zero by construction.
+   *Default: score the five solar lines between 400 and 900 nm together
+   (G band, Hβ, Mg b, Na D, Hα), and Ca H/K separately.  The O₂ and water
+   bands are reported, not scored.  I rerun the Phase 1 prediction for this
+   set of lines before any test sequence is scored.*
+
+   For scale, the existing `realistic` prediction (all lines within
+   400-900 nm) is a 53 % reduction at ΔFWHM 0.4 nm and 62 % at 0.5 nm.
+   Three quarters of that is about 40 % and 46 %.
+
+2. **The O₂-A test (Setup #0, question 3).**  Taking Ld out was right, but
+   the logic is still flawed.  The doc says a residual that grows with air
+   mass is the model's fault and a constant one is the SRF's.  But an SRF
+   error also leaves more structure when the band is deeper, and the band
+   deepens with air mass.  Both explanations grow.
+
+   *Default, on the `cal` half:*
+   - *for each sequence, compute from the model how much structure an SRF
+     error would leave in O₂-A at that air mass (the chosen shape against
+     the other candidates, and the width ± its error);*
+   - *divide the observed structure in E / Emod by it.  A ratio that stays
+     constant with air mass points at the SRF.  One that drifts by more than
+     3σ points at the model;*
+   - *the product uses linear interpolation in O₂-A and O₂-B if the model is
+     at fault, or if the structure left there is larger than the
+     `srf` − `linear` difference it is meant to correct.*
+
+3. **Where the figures of delivered spectra live (Setup #0, question 6).**
+   I read "the Report" as the technical note (task 20), since the interim
+   report is frozen.  Sending the note to Kevin and Joel is no problem.  But
+   committing those figures to the GitHub repository, or placing them in
+   `docs/`, could publish spectra that are still unreleased.
+
+   *Default: I write them outside the repo, under
+   `$OS_COLOR/hypernet/wiggles/phase3/figs_spectra/`, and the note takes them
+   from there.  They enter the repo or `docs/` only once Kevin agrees, which
+   you would ask him.  Figures of derived quantities are committed as
+   usual.*
+
+>A. Defaults are fine, for all three questions.  (JXP, in the conversation,
+2026-12-15; entered by Claude.)
+
+**How I read your answer on the G3 percentages.**  "Try these and
+reconsider them if we fail" means that the gate report first gives the
+verdict against the numbers fixed here, pass or fail.  Any later change of
+threshold is yours, and is labelled as made after seeing the result.
+
+**A consequence of the new E-shape rule.**  If it picks the field p, the E
+widths must be refitted with p held at that value, because width and p trade
+off.  I will do that refit in task 10, on the `cal` half.
+
+>A. I accept all of the defaults.  
+
 ## Logs
 
 ### 2026-12-15 -- Doc created (Fable)
@@ -523,3 +778,115 @@ Those are marked deprecated there.  Scope and decisions are in
   JXP's answers.  Nothing here has been run.
 - Tasks 9-14 of `wiggles_phase0_prompts.md` and tasks 1-12 of
   `wiggles_phase3_prompts.md` are deprecated in favour of this doc.
+
+### 2026-12-15 -- Setup #0 (Opus 5.5)
+
+- Read the Context above, "Picking up #1" to "#3", `gate_G0.md`,
+  `gate_G1.md`, `phase2_exit.md`, the deprecated tasks of the Phase 0 and
+  Phase 3 docs, Joel's answers and the five `phase0b_*.py` scripts in full.
+  Also read `whn_l1a.py`, `whn_srf.py`, `emod.py`, `srfcal.py`,
+  `srftable.py`, the snippet, `phase2_srf_table.py` and
+  `phase2_wavescale.py`, and parts of `srf.py` and `edinterp.py`.
+- Wrote "Setup #0" in the Q&A: eight questions, each with a default.
+- **No code was written, nothing was fitted and no tests were run.**
+- Data handling:
+  - The only delivered files opened were the four of one VEIT sequence,
+    through `inventory()` of the existing `wavecal/delivery_examine.py`.  It
+    printed dimensions, variable and attribute names and a few attribute
+    values.
+  - Seven public processor files (and the file list) were fetched from GitHub at
+    `9a12819a` to a temporary folder.  The requests named only the public
+    repository paths.
+- Learned:
+  - ε (the NIR similarity correction) is computed from Ed_L, so it changes
+    with the interpolation method.  It does not affect ρw'';
+  - L2A is the mean of the per-scan reflectances over scans without any of
+    seven flags;
+  - the processor interpolates E / cos(SZA) in time, which
+    `whn_l1a.interp_in_time` does not;
+  - the delivered L1C has `epsilon_NIR`, `_NIRC`, `_SWIR` and `_SWIRC`,
+    which the public code read here does not write, so version 2.1.0 is
+    ahead of the public repository;
+  - the 0.5 χ² threshold of the E-shape rule comes from lamp lines.  The
+    VEIT solar fit gave 0.89, so the rule would return "Gaussian" almost
+    regardless of the shape;
+  - Ld / Ed has a real O₂-A feature that depends on air mass, so it cannot
+    isolate a model error;
+  - `emod_for` rounds both the SZA and the water-vapour column;
+  - the snippet's `linear` applies the wavelength-scale correction, unlike
+    the processor's.
+- Next: JXP's answers, then task 1.
+
+### 2026-12-15 -- Setup #0b (Opus 5.5)
+
+- Read JXP's answers to Setup #0.  All eight defaults are accepted, with two
+  additions: the figures of delivered spectra go into "the Report", and the
+  G3 percentages are to be reconsidered if we fail.
+- Checked the accepted defaults against `phase1_twin_metrics.csv`,
+  `phase1_prediction.csv` and the code that wrote them.
+- Wrote "Setup #0b" in the Q&A: three further questions, each with a
+  default, and two readings of the answers.
+- **No code was written, nothing was run and no delivered file was opened.**
+  The task text above is unchanged.  Where it differs from the Q&A (tasks 8,
+  9, 12, 14, 17 and 18), the Q&A answers take precedence.
+- Learned:
+  - a perfect `srf` correction also lowers ρw'' away from the ten lines, by
+    13 % in the noisy 122304 twin, so a two-sided 5 % limit would fail it;
+  - the twin's `all` score covers only 400-900 nm.  It leaves out H₂O
+    936 nm and nearly all of Ca H/K, which need their own score;
+  - structure left by an SRF error in O₂-A also grows with air mass, so
+    growth alone does not implicate the model.
+- Next: JXP's answers, then task 1.  Task 1 depends on none of the three
+  questions.
+
+### 2026-12-15 -- Task 1: index and split (Opus 5.5)
+
+- JXP accepted all three defaults of Setup #0b in the conversation; recorded
+  in the Q&A.
+- Refreshed `hypernet/wiggles/phase0b_index.py` and ran it:
+  - new `assign_split`, `table_set` and `halves`;
+  - dropped the L2B sky fallback;
+  - the parquet gains `split`, `in_table` (the sequences the `cal`-half SRF
+    table is built from) and `table_flag`.  Tasks 3-10 should use these.
+- **Matching: 224 of 224, all complete.**  No instrument, calibration-date or
+  azimuth mismatches.  The cal-file attribute bug is on every sequence.  The
+  VEIT sample of 2026-06-04 is indexed as `extra`, with split `none`.
+- **Split:** 113 `cal` and 111 `test`.
+
+  | split | clear | cloudy | overcast | broken | all |
+  |---|---:|---:|---:|---:|---:|
+  | cal | 83 | 17 | 1 | 12 | 113 |
+  | test | 82 | 12 | 2 | 15 | 111 |
+
+- **Clear `cal` sequences per instrument and calibration period.**  Every
+  group has at least 3, so no cloudy sequences were added and nothing is
+  flagged:
+
+  | instrument | RAD cal date | clear `cal` | SZA (°) |
+  |---|---|---:|---|
+  | 120242 | 2024-11-08 | **3** | 31-51 |
+  | 121222 | 2021-10-05 | **3** | 37-47 |
+  | 121222 | 2025-03-25 | 4 | 27-57 |
+  | 121231 | 2021-10-05 | 13 | 26-71 |
+  | 122302 (BEFR + THFR) | 2023-01-27 | 24 | 22-69 |
+  | 122303 | 2023-01-27 | 6 | 23-38 |
+  | 122304 | 2023-01-27 | 8 | 25-73 |
+  | 122304 | 2024-11-08 | 12 | 23-71 |
+  | 122305 | 2023-01-27 | 10 | 29-73 |
+
+- Outputs: `request_index.parquet` (outside the repo), and the committed
+  `phase0_delivery_summary.csv` and `l1a_split.csv`.  The old summary, which
+  predates the delivery and shows zero delivered, is kept as
+  `phase0_delivery_summary_pre_l1a.csv`.
+- New `hypernet/tests/test_l1a_split.py` (3 tests).  `pytest -q`: 159 passed.
+- Learned:
+  - 120242 and 121222 (2021) sit exactly at the minimum of 3.  If one of
+    those fits fails in task 3, the group falls below it, and the cloudy
+    sequences (2 each) are the reserve;
+  - the halves are similar but not identical.  The largest differences in
+    median SZA are at GAIT 121222 (54° against 41° after the recalibration,
+    46° against 39° before);
+  - 10 of the 111 `test` sequences share a day and request row with a `cal`
+    one, so they are not fully independent.  Task 17 can check that leaving
+    them out does not change the result.
+- Next: task 2.

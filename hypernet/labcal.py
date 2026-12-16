@@ -65,17 +65,21 @@ INSTRUMENTS = ('120242', '121222', '121231', '122302', '122303', '122304', '1223
 
 #: The epoch whose polynomial the processor (Release 2) uses, one per
 #: instrument, and how that is known: ``verified`` = a processor grid of that
-#: channel is reproduced exactly (VEIT L1A E and L for 122304; the Release 2
-#: L grid of every instrument); ``inferred_L`` = only the L grid was checked
-#: and E is assumed to come from the same epoch.
+#: channel is reproduced exactly.  All are, E and L, by the L1A delivery of
+#: 2026-11-09: :func:`grid_for` matches all 224 sequences to <= 2.5e-5 nm (E)
+#: and <= 4e-5 nm (L) (``wavecal/delivery_examine.py``).  Before it, E was only
+#: inferred from the L grid except on 122304.  One epoch serves every
+#: calibration period: 121222 keeps 2021_07 after its 2025-03 recalibration
+#: (there was no new wavelength calibration), and 122302 and 122304 keep
+#: 2023_01, not 2024_09 (intentional; J. Kuusk, 2026-11).
 PROCESSOR_EPOCH = {
-    '120242': dict(epoch='2024_05', L='verified', E='inferred_L'),
-    '121222': dict(epoch='2021_07', L='verified', E='inferred_L'),
-    '121231': dict(epoch='2021_07', L='verified', E='inferred_L'),
-    '122302': dict(epoch='2023_01', L='verified', E='inferred_L'),
-    '122303': dict(epoch='2023_01', L='verified', E='inferred_L'),
+    '120242': dict(epoch='2024_05', L='verified', E='verified'),
+    '121222': dict(epoch='2021_07', L='verified', E='verified'),
+    '121231': dict(epoch='2021_07', L='verified', E='verified'),
+    '122302': dict(epoch='2023_01', L='verified', E='verified'),
+    '122303': dict(epoch='2023_01', L='verified', E='verified'),
     '122304': dict(epoch='2023_01', L='verified', E='verified'),
-    '122305': dict(epoch='2023_01', L='verified', E='inferred_L'),
+    '122305': dict(epoch='2023_01', L='verified', E='verified'),
 }
 
 #: Per-instrument exception to the crop rule (Setup Q9).  The Release 2 L grid
@@ -84,9 +88,10 @@ PROCESSOR_EPOCH = {
 #: polynomial selects (px 1951 = 1100.30 nm) reproduces it exactly, so the
 #: processor's pixel window was evidently fixed at the instrument's first
 #: calibration (none of the 2022_05, 2022_06 or 2024_05 windows does).
-#: Applied to E as well, which is unverified (``inferred_L``): the 2020_09 E
-#: window is px 412-1950, 1539 px, against 1541 by the plain rule.  Checked by
-#: ``hypernet.wiggles.lab_tables`` (``crop_hypothesis_120242.csv``).
+#: The same holds for E: the 2020_09 E window is px 412-1950, 1539 px, against
+#: 1541 by the plain rule, and the delivered L1A E grids have those 1539 px.
+#: L was checked by ``hypernet.wiggles.lab_tables``
+#: (``crop_hypothesis_120242.csv``), E by ``test_grid_for_reproduces_delivered_l1a``.
 CROP_EPOCH = {'120242': '2020_09'}
 
 #: Species of the reference lines (identified by value; NIST air).

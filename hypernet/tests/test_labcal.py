@@ -39,6 +39,23 @@ def _veit():
         return None
 
 
+def _delivery():
+    """One delivered sequence per request row: (row, instrument, E file, L file).
+    The rows cover every instrument x calibration period x site."""
+    try:
+        root = os.path.join(wl.wavelengths_root(), 'wiggles_L1_L2A')
+        man = pd.read_csv(os.path.join(root, 'manifest.csv'), dtype=str)
+    except Exception:
+        return []
+    inst = pd.read_csv(REQUEST, dtype=str).groupby('row')['instrument'].first()
+    out = []
+    for row, g in man.groupby('row'):
+        r = g.sort_values('sequence_time').iloc[0]
+        d = os.path.join(root, r['site'], r['seq_dir'])
+        out.append((row, inst[row], os.path.join(d, r['L1A_IRR']), os.path.join(d, r['L1A_RAD'])))
+    return out
+
+
 def _have_whn():
     try:
         from hypernet.whn_explore import whn_root
@@ -49,6 +66,8 @@ def _have_whn():
 
 needs_lab = pytest.mark.skipif(not labcal.lab_available(), reason='requires the lab tree')
 needs_veit = pytest.mark.skipif(_veit() is None, reason='requires the VEIT sample')
+needs_delivery = pytest.mark.skipif(not _delivery(),
+                                    reason='requires the L1A delivery')
 needs_whn = pytest.mark.skipif(not _have_whn(), reason='requires the Release 2 archive')
 
 
@@ -70,7 +89,8 @@ def test_coef_table_contents():
             assert r['processor_status'].iloc[0] == d[ch]
     assert (t.loc[~t['processor'], 'processor_status'] == 'no').all()
     assert not t.loc[t['epoch'] == '2021_07_tst', 'processor'].any()
-    assert set(labcal.PROCESSOR_EPOCH['122304'].values()) == {'2023_01', 'verified'}
+    # the L1A delivery verified every E and L grid (L1A prompts, task 2)
+    assert (p['processor_status'] == 'verified').all()
 
 
 def test_coef_table_round_trip(tmp_path):
@@ -158,6 +178,19 @@ def test_grid_for_reproduces_veit_l1a():
     for ch, px, w in (('E', pE, wE), ('L', pL, wL)):
         g = labcal.poly(labcal.coefs('122304', ch, '2024_09'), px)
         assert np.sqrt(np.mean((g - w) ** 2)) > 0.02, ch
+
+
+@needs_delivery
+def test_grid_for_reproduces_delivered_l1a():
+    seqs = _delivery()
+    assert {i.split('_')[1] for _, i, _, _ in seqs} == set(labcal.INSTRUMENTS)
+    for row, inst, f_irr, f_rad in seqs:
+        irr, rad = wl.load_l1a_irr(f_irr), wl.load_l1a_rad(f_rad)
+        assert irr['meta']['system_id'] == rad['meta']['system_id'] == inst, row
+        for ch, w in (('E', irr['wave']), ('L', rad['wave'])):
+            g = labcal.grid_for(inst, ch)
+            assert g.shape == w.shape, (row, ch)
+            assert float(np.abs(g - w).max()) <= 1e-4, (row, ch)
 
 
 @needs_whn

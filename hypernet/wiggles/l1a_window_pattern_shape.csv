@@ -1,0 +1,13 @@
+channel,variant,terms,r2,r2_cv
+E,telluric,shift,0.0549,-0.5694
+E,telluric,width,0.0140,-0.6401
+E,telluric,asymmetry,0.2585,-0.0389
+E,telluric,kurtosis,0.0126,-0.4231
+E,telluric,veil,0.0333,-0.1580
+E,telluric,all,0.5211,-0.3968
+Ld,telluric,shift,0.0844,-0.2397
+Ld,telluric,width,0.0236,-0.2687
+Ld,telluric,asymmetry,0.1761,-0.1189
+Ld,telluric,kurtosis,0.0143,-0.1575
+Ld,telluric,veil,0.0456,-0.0775
+Ld,telluric,all,0.2684,-0.5269

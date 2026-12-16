@@ -1,0 +1,239 @@
+cal,variable,dims,shape,dtype,units,long_name,srf_like
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(7, 1540)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(7, 1540)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(7, 1540)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(7, 1540)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(7, 1540, 1540)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(7, 1540, 1540)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(4, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(2, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,wavelength,wavelength,"(1540,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,calibrationdates,calibrationdates,"(7,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,nonlineardates,nonlineardates,"(2,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,wavdates,wavdates,"(4,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_120242_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(7, 1539)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(7, 1539)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(7, 1539)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(7, 1539)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(7, 1539, 1539)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(7, 1539, 1539)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(4, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(2, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,wavelength,wavelength,"(1539,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,calibrationdates,calibrationdates,"(7,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,nonlineardates,nonlineardates,"(2,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,wavdates,wavdates,"(4,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_120242_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_121222_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_121222_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_121231_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_121231_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1539)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1539)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1539)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1539)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1539, 1539)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1539, 1539)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,wavelength,wavelength,"(1539,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122302_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122302_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122303_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1537)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1537)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1537)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1537)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1537, 1537)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1537, 1537)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,wavelength,wavelength,"(1537,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122303_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1538)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1538)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1538)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1538, 1538)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,wavelength,wavelength,"(1538,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122304_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1536)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1536)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1536)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1536)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1536, 1536)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1536, 1536)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,wavelength,wavelength,"(1536,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122304_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1536)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1536)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1536)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1536)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1536, 1536)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1536, 1536)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,wavelength,wavelength,"(1536,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122305_RAD_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,wavpix,"calibrationdates,wavelength","(1, 1535)",uint16,,Wavelength pixel in L0 data that corresponds to the given wavelength,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,gains,"calibrationdates,wavelength","(1, 1535)",float32,mW m^-2 nm^-1 sr^-1,gains (calibration coefficients),False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,u_rel_systematic_indep_gains,"calibrationdates,wavelength","(1, 1535)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is not correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,u_rel_systematic_corr_rad_irr_gains,"calibrationdates,wavelength","(1, 1535)",float64,%,"the systematic relative uncertainty component on gains (calibration coefficients) that is correlated between radiance and irradiance, in percent of the gains",False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,err_corr_systematic_indep_gains,"calibrationdates,wavelength,wavelength'","(1, 1535, 1535)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is not correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,err_corr_systematic_corr_rad_irr_gains,"calibrationdates,wavelength,wavelength'","(1, 1535, 1535)",float64,-,Error-correlation matrix between wavelengths for the systematic error component on gains (calibration coefficients) that is correlated between radiance and irradiance,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,wavelength_coefficients,"wavdates,wavcoef","(1, 5)",float32,-,Polynomial coefficients for wavelength scale,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,non_linearity_coefficients,"nonlineardates,nonlinearcoef","(1, 13)",float64,-,non linearity coefficients,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,wavelength,wavelength,"(1535,)",float64,,,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,nonlinearcoef,nonlinearcoef,"(13,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,wavcoef,wavcoef,"(5,)",int32,,,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,calibrationdates,calibrationdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,nonlineardates,nonlineardates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,wavdates,wavdates,"(1,)",<U13,,,False
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,attribute rad_vis_head_description,,,,,custom 25 μm slit width for the VNIR spectral region,True
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,attribute rad_vis_head_radiometric_resolution,,,,,16,True
+HYPERNETS_CAL_HYPSTAR_122305_IRR_v2.1.nc,attribute rad_vis_head_spectral_resolution,,,,,3,True

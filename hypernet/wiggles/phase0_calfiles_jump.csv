@@ -1,0 +1,23 @@
+test,case,d_fwhm,sd_windows,n,sd_dlam,note
+gains,"120242 E, 2020-07-29 12h -> 2020-09-04 12h",-0.0080812,0.04441,27,0.030439,"gain ratio 0.993, fine structure rms 9.7e-04"
+gains,"120242 E, 2020-09-04 12h -> 2022-05-26 00h",0.00021908,0.045224,27,0.03737,"gain ratio 1.067, fine structure rms 1.1e-03"
+gains,"120242 E, 2022-05-26 00h -> 2022-05-26 23h",-0.00656,0.040649,27,0.022212,"gain ratio 0.962, fine structure rms 1.0e-03"
+gains,"120242 E, 2022-05-26 23h -> 2022-06-24 12h",0.002684,0.10077,27,0.062404,"gain ratio 0.945, fine structure rms 2.3e-03"
+gains,"120242 E, 2022-06-24 12h -> 2024-05-14 00h",0.00065748,0.053803,27,0.035788,"gain ratio 1.019, fine structure rms 8.9e-04"
+gains,"120242 E, 2024-05-14 00h -> 2024-05-14 12h",-0.0013009,0.037094,27,0.019936,"gain ratio 1.017, fine structure rms 9.4e-04"
+nonlinearity omitted,"122304 E, peak 20000 counts",0.0036191,0.0049816,27,0.0017757,correction 0.9973-1.0003
+nonlinearity omitted,"122304 E, peak 40000 counts",0.02534,0.042899,27,0.014552,correction 0.9786-1.0003
+nonlinearity omitted,"121222 E, peak 20000 counts",0.00099243,0.0020276,27,0.00075163,correction 0.9994-1.0002
+nonlinearity omitted,"121222 E, peak 40000 counts",0.020323,0.028978,27,0.012429,correction 0.9857-1.0002
+dispersion,"122304 E, lab 2023_01 -> 2024_09",-0.00013547,8.5142e-05,999,,nm per pixel
+lab SRF,"122304 E, lab_fwhm, 2023_01 -> 2024_09",0.0022845,0.010817,4,,"Hg lines below 550 nm: 436: +0.007, 546: +0.004"
+lab SRF,"122304 E, fwhm_sg, 2023_01 -> 2024_09",0.004717,0.012631,4,,"Hg lines below 550 nm: 436: +0.004, 546: +0.006"
+dispersion,"122304 L, lab 2023_01 -> 2024_09",-0.00013359,0.0002764,1000,,nm per pixel
+lab SRF,"122304 L, lab_fwhm, 2023_01 -> 2024_09",-0.0006275,0.0034031,4,,"Hg lines below 550 nm: 436: +0.001, 546: -0.004"
+lab SRF,"122304 L, fwhm_sg, 2023_01 -> 2024_09",-0.000356,0.0046088,4,,"Hg lines below 550 nm: 436: +0.003, 546: -0.008"
+MEASURED (task 4),"122304 recalibration, E",0.0242,,61,,+- 0.009
+MEASURED (task 4),"122304 recalibration, Ld",-0.0191,,61,,+- 0.012
+MEASURED (task 4),"122304 recalibration, Lu",-0.0178,,61,,+- 0.017
+MEASURED (task 4),"121222 recalibration, E",-0.0452,,20,,+- 0.015
+MEASURED (task 4),"121222 recalibration, Ld",-0.0006,,20,,+- 0.015
+MEASURED (task 4),"121222 recalibration, Lu",-0.0119,,20,,+- 0.019

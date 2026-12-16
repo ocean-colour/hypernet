@@ -819,6 +819,24 @@ off.  I will do that refit in task 10, on the `cal` half.
 
 >A. Yes, keep S/N 100 and raise the error limit from 0.05 to 0.07 nm.
 
+### Task 7 -- 2026-12-15 (Opus 5.5)
+
+1. **Should the wavelength-scale fit include water vapour in its reference?**
+   Part of the window pattern is water vapour absorption that bare HSRS lacks,
+   so that part changes from day to day and a fixed pattern cannot follow it.
+   - With each spectrum's own water vapour (and O₂, O₃) in the reference, the
+     scatter left after removing the matching pattern falls from 0.130 to
+     0.111 nm (E) and from 0.156 to 0.132 nm (Ld), about 15 %.
+   - It makes the scale fit depend on the water-vapour fit of task 9.
+   - Both patterns are in `wavescale_window_pattern_cal.csv` (`pattern` and
+     `pattern_telluric`), so nothing needs refitting to switch.
+
+   *Default: keep bare HSRS with `pattern` in Part B.  The scale error (H3)
+   changes what is left of the wiggles by ≤ 1 % (task 5), so the gain is not
+   worth the dependence.*
+
+>A.
+
 ## Logs
 
 ### 2026-12-15 -- Doc created (Fable)
@@ -1266,3 +1284,98 @@ off.  I will do that refit in task 10, on the `cal` half.
   - the gains needed to settle the jump are those of the 2024-11 files, which
     are not in the public v2.1 set.
 - Next: task 7.
+
+### 2026-12-15 -- Task 7: the common window pattern (Opus 5.5)
+
+**Verdict: the pattern is fixed in wavelength, not in pixel.  Water vapour lines
+explain a third of its variance in E and half in Ld.  The rest is a common
+0.2-0.5 % residual, the size of the HSRS's own stated uncertainty.  That is
+the leading candidate, not a proven cause: an open item for the technical
+note.**
+
+`hypernet/wiggles/l1a_window_pattern.py`: the 113 `cal` sequences, refitted on
+their native grids (within 0.0004 nm of task 3's offsets, median).  Patterns
+are medians over the 83 clear ones, about an equal-weight straight line.
+"Strong" windows are the 15 of 27 whose solar lines fix a centroid well.
+
+- **Native E shows it on its own, and in every scan.**
+  - E alone: 0.111 nm rms; Ld: 0.136; correlation between the two 0.92.
+  - Between instruments and channels the correlation is 0.67, and 0.88 over
+    the strong windows.
+  - A single scan correlates with it at 0.80 (E; 5th percentile 0.55) over
+    the strong windows.  Scans of one sequence differ by 0.07 nm.
+  - So the L2 resampling did not make it.
+- **Wavelength, not pixel.**  The same pixel lies up to ~1.6 nm apart on two
+  grids.  I aligned the residual spectra of each pair and compared the lag with
+  that of fixed pixels: slope 0 means wavelength, 1 means pixel.  The slope is
+  **0.04** (390-570 nm) and **0.02** (580-690 nm) over 149 pairs.  The test can
+  see pixels: with the gains undone the slope is 0.39 and 0.54.
+- **Water vapour: yes.  Air mass and sky class: no.**
+  - At 505 and 605 nm the E offset follows the slant water vapour, by
+    −0.057 ± 0.005 and +0.048 ± 0.007 nm per 10 mm (the spectra hold 9-82 mm).
+  - Water vapour, O₂ and O₃ in the reference remove both trends and 33 %
+    (E) and 48 % (Ld) of the variance.  E falls to 0.091 nm rms.  Water does
+    nearly all of it.
+  - After that no window of E follows water, air mass or the sky index at 4σ.
+    One window each of Ld and Lu follows air mass.
+- **What is left** (E, strong windows 0.091 nm) is led by 415 nm (−0.21), 555
+  (+0.23), 585 (+0.13) and 865 (−0.13).  As a spectrum it is 0.35 % rms, shared
+  by all instruments, and E and Ld agree at 0.71.  The rms is 0.5 % at
+  390-460 nm and 0.2 % at 460-690 nm; the HSRS file states 0.5 % and 0.3 %.
+- **Ruled out, or not supported:**
+
+  | candidate | evidence |
+  |---|---|
+  | L2 resampling | present on native E and Ld |
+  | detector, or gain structure fixed in pixel (the task 6 lead) | fixed in wavelength; undoing the gains doubles it (0.12 to 0.25 nm) |
+  | Ring effect, cloud | no window follows the sky index; as strong in E as in Ld |
+  | an SRF shape error common to all (width, asymmetry, kurtosis) or a veil | explains nothing in windows left out of the regression (R² < 0); Phase 2 agrees |
+  | line positions in HSRS | Kurucz (2005) is no better: 0.124 nm in the strong windows, much worse in the weak ones |
+  | a smooth curvature within windows | partly: a quadratic baseline gives 0.078 nm in the strong windows but 0.129 in the weak ones |
+
+- **Remains possible:**
+  - the HSRS's fine-scale level.  Its uncertainty is the right size, but the
+    file does not say how it varies with wavelength.  Kurucz differs from HSRS
+    by 0.1-0.3 % below 690 nm without matching the residual; only at
+    850-870 nm do the two agree in part (correlation 0.5-0.6, few pixels);
+  - a fine structure in the calibration lamp's assumed spectrum.  It would be
+    fixed in wavelength and shared by every instrument and channel.  The gains
+    cannot test it, because detector structure dominates them;
+  - the smooth lab-polynomial part (about 20 %, lab data task 4).
+- **The rebuilt pattern**, `hypernet/data/wavescale_window_pattern_cal.csv`:
+  E and Ld, 14 groups, rms 0.117 nm against 0.119 from L2.
+  - Correlation 0.90; rms difference 0.012 nm in the strong windows and 0.078
+    in the weak ones.  The largest are 565 (+0.16), 595 (+0.13), 585 (−0.12)
+    and 545 nm (−0.11).
+  - Fitted scales change by −0.004 nm (shift) and −0.017 nm (stretch) in the
+    median.
+  - Lu is left out, as before.  Its pattern differs (0.20 nm rms, correlation
+    with Ld 0.04), presumably from the water's own spectrum.
+  - The file in use, `wavescale_window_pattern.csv`, is unchanged.
+- **Correction to task 4: the Ld − E offset hardly moves with cloud.**  Task 4
+  gave −0.024 ± 0.003 nm per 0.1 of the sky index.  That offset is a mean over
+  windows weighted by their fit errors.  The weights change with cloud and
+  slide along the pattern.  On the `cal` half, with the sign of the scale
+  error (opposite to task 4's):
+
+  | average over the windows | slope |
+  |---|---:|
+  | weighted, as in task 4 | +0.021 ± 0.004 |
+  | weighted, pattern removed first | +0.008 ± 0.003 |
+  | median | +0.005 ± 0.004 |
+
+  So at most ~0.03 nm from clear to overcast, and no cloud term is needed in
+  the scale.
+- Outputs: `l1a_window_pattern{,_groups,_variants,_drivers,_lags,_shape}.csv`,
+  `figs/l1a/window_pattern.png`; `window_pattern_{fits,resid}.parquet` outside
+  the repo (the second holds residual spectra).  New
+  `test_l1a_window_pattern.py` (3 tests).  `pytest -q`: 173 passed.
+- Learned:
+  - the pattern must come off before any average over windows, or the weights
+    turn it into a false shift;
+  - 505, 595, 605 and 665 nm are not clean of water vapour, which matters for
+    task 9 and for windows used on humid days;
+  - `SRFModel.offset` carries this bias.  Task 10 should use the scale fit;
+  - a simple water-vapour fit to 805-845 nm works on 338 of 339 spectra
+    (one Lu fails): a starting point for task 9.
+- Next: task 8.  Q&A "Task 7" asks one question; its default needs no change.

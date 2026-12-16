@@ -43,6 +43,12 @@ Outputs:
 
 Run from the repository root:
 ``python -m hypernet.wiggles.phase2_wavescale [--workers 12] [--limit N]``.
+
+**L1A** (``--l1a``; L1A prompts task 10).  The same straight-line step on the window offsets
+that task 3 fitted to the delivered L1A scan means (``$OS_COLOR/hypernet/wiggles/phase0/
+scale_windows.parquet``), with the pattern of task 7
+(``hypernet/data/wavescale_window_pattern_cal.csv``) removed; no spectrum is refitted.
+``cal`` half only, all skies.  Writes ``phase2/wavescale_l1a_cal.parquet`` and nothing else.
 """
 import argparse
 import os
@@ -58,6 +64,8 @@ from hypernet.wiggles import DATA_DIR, OUT, REPO, WIGGLES_DIR
 ROOT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase2')
 REQUEST = os.path.join(REPO, 'docs', 'wiggles_data_request.csv')
 VEIT = dict(site='VEIT', seq_time='20260604T0845')
+PATTERN_CAL = os.path.join(DATA_DIR, 'wavescale_window_pattern_cal.csv')
+L1A_SCALES = os.path.join(ROOT, 'wavescale_l1a_cal.parquet')
 KEYS = ('shift', 'stretch', 'shift_err', 'stretch_err', 'max_err', 'slope_per100nm',
         'chi2_nu', 'n_windows', 'ok')
 
@@ -185,11 +193,42 @@ def window_pattern():
     return pat, wide.corr()
 
 
+def l1a():
+    """Per-sequence shift and stretch of E and Ld from the L1A window offsets (``cal``
+    half): with the task 7 pattern, with the L2 pattern (``*_l2pat``) and without one
+    (``*_raw``)."""
+    t = pd.read_parquet(os.path.join(OUT, 'scale_windows.parquet'))
+    t = t[(t['split'] == 'cal') & t['channel'].isin(['E', 'Ld'])]
+    new, old = srfcal.load_window_pattern(PATTERN_CAL), srfcal.load_window_pattern()
+    meta = ['system_id', 'cal_period', 'channel', 'row', 'site_code', 'sequence_time', 'sky',
+            'in_table']
+    rows = []
+    for k, g in t.groupby(meta):
+        r, o, raw = (srfcal.scale_from_windows(g, p) for p in (new, old, None))
+        rows.append(dict(_row(r, raw, source='L1A cal', **dict(zip(meta, k))),
+                         shift_l2pat=o['shift'], stretch_l2pat=o['stretch']))
+    df = pd.DataFrame(rows).rename(columns={'system_id': 'instrument'})
+    df.to_parquet(L1A_SCALES)
+    print('%d sequences, %d clear; |max_err| <= %.2f nm: E %.2f, Ld %.2f of the clear ones' % (
+        df['sequence_time'].size / 2, df['in_table'].sum() / 2, srfcal.MAX_SCALE_ERR,
+        *[df[df['in_table'] & (df['channel'] == c)]['ok'].mean() for c in ('E', 'Ld')]))
+    c = df[df['in_table']].groupby(['instrument', 'cal_period', 'channel'])[
+        ['shift', 'stretch', 'max_err', 'ok', 'shift_l2pat', 'stretch_l2pat', 'shift_raw',
+         'stretch_raw', 'ok_raw']]
+    print(c.agg(lambda v: v.astype(float).mean() if v.name.startswith('ok') else v.median())
+          .round(3).to_string())
+    return df
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Phase 2 task 4b: wavelength-scale fits')
     ap.add_argument('--workers', type=int, default=12)
     ap.add_argument('--limit', type=int, default=None, help='first N Release 2 rows')
+    ap.add_argument('--l1a', action='store_true', help='L1A window offsets, cal half')
     a = ap.parse_args(argv)
+    pd.set_option('display.width', 250)
+    if a.l1a:
+        return l1a()
     t0 = time.time()
     pat, corr = window_pattern()
     pattern = write_pattern(pat)

@@ -269,6 +269,14 @@ def fit_wavelength_scale(wav, spectrum, srf=None, ref=None, err=None, windows=No
             r = _fit_window_shift(wav, spectrum, ref, lo, hi, sig, err=err, via_grid=via_grid)
         rows.append(r)
     fits = pd.DataFrame(rows)
+    out = scale_from_windows(fits, pattern)
+    return (out, fits) if return_fits else out
+
+
+def scale_from_windows(fits, pattern=None):
+    """The straight-line step of :func:`fit_wavelength_scale` on a table of window offsets
+    (``lam_center``, ``dlam``, ``dlam_err``, ``ok``), so that a new ``pattern`` needs no
+    refit of the spectra.  Returns the same dict."""
     good = fits['ok'].astype(bool) & np.isfinite(fits['dlam_err']) & (fits['dlam_err'] > 0)
     out = dict(shift=np.nan, stretch=np.nan, cov=np.full((2, 2), np.nan), shift_err=np.nan,
                stretch_err=np.nan, max_err=np.nan, slope_per100nm=np.nan, chi2_nu=np.nan,
@@ -300,7 +308,7 @@ def fit_wavelength_scale(wav, spectrum, srf=None, ref=None, err=None, windows=No
     if not np.isfinite(out['max_err']) or out['max_err'] > MAX_SCALE_ERR:
         flags.append('uncertain')
     out.update(flags=flags, ok=not flags)
-    return (out, fits) if return_fits else out
+    return out
 
 
 def load_window_pattern(path=None):

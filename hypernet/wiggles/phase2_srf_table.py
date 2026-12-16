@@ -63,7 +63,29 @@ Per row:
   4b), with errors 1.2533 sd / sqrt(n); the VEIT rows use its one sequence.
 
 Run from the repository root: ``python -m hypernet.wiggles.phase2_srf_table``.
+
+**The table from L1A** (``--l1a``; L1A prompts task 10) is written to
+``hypernet/data/srf_table_cal.csv``; ``srf_table.csv`` is not touched.  ``source`` is
+``phase0b_l1a``, still ``provisional``: it uses the clear sequences of the ``cal`` half only.
+Differences from the above:
+
+- widths: the median over the sequences in each 10 nm window of task 3's fits
+  (``template_fits.parquet``, the windows behind ``srf_models.parquet``), then the quadratic
+  with **equal window weights** and the covariance scaled by the residuals (JXP, Q&A Task 3).
+  The windows stop at 865 nm: beyond, FWHM(lambda) is an extrapolation;
+- E's shape is task 8's: the lab p on 120242 and 122302, p = 2.46 from the field
+  (``shape_source = field``) for 122304 in both periods, Gaussian elsewhere;
+- ``delta_fwhm_err``: bootstrap over the sequences (E and Ld drawn together).  It does not
+  contain what all sequences share;
+- scales from ``phase2_wavescale --l1a``, clear sequences; ``scale_shift_err`` as above;
+- no ``delta_fwhm_l1a_est``, ``method_l1a_est`` or ``method_sensitive``.
+
+``hypernet/wiggles/l1a_srf_table_compare.csv`` sets each row against the rows of
+``srf_table.csv`` for the same period (``l2_source``), the lab, the old window weights
+(``*_mad``: 1.25 MAD / sqrt(n)) and the median of ``srf_models.parquet`` (``fwhm_550_seq``).
+``gauss`` columns are Gaussian(-equivalent) widths, comparable whatever the shape p.
 """
+import argparse
 import json
 import os
 
@@ -71,7 +93,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import edinterp, labcal, srf
-from hypernet.wiggles import DATA_DIR, WIGGLES_DIR
+from hypernet.wiggles import DATA_DIR, OUT, WIGGLES_DIR
 
 ROOT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase2')
 VEIT_CAL = '2024-11-08/2024-11-12'
@@ -92,10 +114,13 @@ def l2_bias():
     return float(np.median(d['E'] - d['Ld']))
 
 
-def _row(m, source, cal_period, provisional, e_grid, n_seq, note='', gauss=None):
+def _row(m, source, cal_period, provisional, e_grid, n_seq, note='', gauss=None, shape=None):
+    """One row.  ``shape``: (p, source) if E's exponent is not the lab's (task 8)."""
     rad, irr = cal_period.split('/')
     cov = np.asarray(m.cov, float)
     sh = labcal.srf_shape_for(m.instrument, m.channel, irr if m.channel == 'E' else rad)
+    if shape is not None:
+        sh = dict(sh, shape='supergauss', shape_p=shape[0], shape_source=shape[1])
     if sh['shape'] != m.shape or (m.shape != 'gauss' and abs(sh['shape_p'] - m.shape_par) > 1e-9):
         raise ValueError('%s %s %s: model shape %s %s, lab says %s %s' % (
             m.instrument, m.channel, cal_period, m.shape, m.shape_par, sh['shape'],
@@ -195,7 +220,8 @@ def add_lab_method(t):
             t.loc[fix, 'method'] + ')'
         t.loc[fix, 'method'] = t.loc[fix, 'method_lab']
         t.loc[fix, 'method_from'] = 'lab'
-        t['method_sensitive'] = t['method'] != t['method_l1a_est']
+        if 'method_l1a_est' in t:
+            t['method_sensitive'] = t['method'] != t['method_l1a_est']
     return t
 
 
@@ -235,7 +261,171 @@ def add_scale(t):
     return t.merge(s, on=['instrument', 'channel', 'cal_period', 'source'], how='left')
 
 
-def main():
+L1A_SOURCE = 'phase0b_l1a'
+TABLE_CAL = os.path.join(DATA_DIR, 'srf_table_cal.csv')
+COMPARE = os.path.join(WIGGLES_DIR, 'l1a_srf_table_compare.csv')
+N_BOOT = 1000
+
+
+def _equal(a):
+    """Window medians with one weight for every window (0.05 nm: only a scale)."""
+    return a.assign(fwhm_err=0.05, mu_err=0.05)
+
+
+def _boot_dfwhm(e, ld, rng):
+    """Bootstrap sd of delta_fwhm over the sequences, E and Ld drawn together."""
+    E, L = (t.pivot_table(index='sequence_time', columns='lam_center', values='fwhm')
+            for t in (e, ld))
+    L = L.reindex(E.index)
+    E, L = (w.loc[:, w.notna().all()] if len(w) < 5 else w for w in (E, L))
+    lam = np.arange(edinterp.DFWHM_BAND[0], edinterp.DFWHM_BAND[1] + 0.5)
+
+    def curve(w, i):
+        y = np.nanmedian(w.values[i], axis=0)
+        k = np.isfinite(y)
+        return np.polyval(np.polyfit(w.columns.values[k] - 630.0, y[k], 2), lam - 630.0)
+    d = []
+    for _ in range(N_BOOT):
+        i = rng.integers(0, len(E), len(E))
+        d.append(np.median(curve(L, i) - curve(E, i)))
+    return float(np.std(d))
+
+
+def l1a_rows():
+    """(rows, models) per instrument x period, and the comparison columns of each row."""
+    from hypernet.wiggles import l1a_shape
+    from hypernet.wiggles.l1a_pwv import P_FIELD_122304
+    from hypernet.wiggles.phase1_instrument import _aggregate
+    f = pd.read_parquet(os.path.join(OUT, 'template_fits.parquet'))
+    f = f[f['in_table'].astype(bool) & (f['split'] == 'cal') & f['ok'].astype(bool) &
+          (f['fit'] == 'gauss')]
+    prof = pd.read_parquet(l1a_shape.PROFILES)
+    seqm = pd.read_parquet(os.path.join(OUT, 'srf_models.parquet'))
+    seqm = seqm[seqm['in_table'].astype(bool) & (seqm['method'] == 'template')]
+    sh = pd.read_csv(os.path.join(WIGGLES_DIR, 'l1a_shape.csv'))
+    sh = sh[(sh['test'] == 'rule') & (sh['channel'] == 'E')].set_index(['system_id', 'cal_period'])
+    rng = np.random.default_rng(10)
+    rows, extra = [], []
+    for (inst, cal), g in f.groupby(['system_id', 'cal_period']):
+        x = {c: g[g['channel'] == c] for c in ('E', 'Ld')}
+        n = x['E']['sequence_time'].nunique()
+        agg = {c: _aggregate(v) for c, v in x.items()}
+        kw = dict(scale_cov=True, instrument=inst)
+        gm = {c: srf.SRFModel.from_lines(c, _equal(a), **kw) for c, a in agg.items()}
+        mad = {c: srf.SRFModel.from_lines(c, a, **kw) for c, a in agg.items()}
+        E, shape = gm['E'], None
+        if inst in l1a_shape.NARROW:
+            field = inst.endswith('122304')
+            p = P_FIELD_122304 if field else labcal.srf_shape_for(
+                inst, 'E', cal.split('/')[1])['shape_p']
+            E = l1a_shape.width_model(prof, inst, cal, 'E', p)
+            E.offset, E.offset_err = gm['E'].offset, gm['E'].offset_err
+            E.meta = dict(shape_p_field=float(sh.loc[(inst, cal), 'p']))
+            shape = (p, 'field' if field else 'lab')
+        ms = {'E': E, 'Ld': gm['Ld'], 'E_gauss': gm['E']}
+        note = 'clear cal-half L1A sequences, equal window weights'
+        pair = [_row(ms[c], L1A_SOURCE, cal, True, 'own', n, gauss=gm['E'] if c == 'E' else None,
+                     shape=shape if c == 'E' else None,
+                     note=note + (', super-Gaussian E with p from the %s' % shape[1]
+                                  if c == 'E' and shape else '')) for c in ('E', 'Ld')]
+        err = _boot_dfwhm(x['E'], x['Ld'], rng)
+        for c, r in zip(('E', 'Ld'), pair):
+            r['delta_fwhm_err'] = err
+            q = seqm[(seqm['system_id'] == inst) & (seqm['cal_period'] == cal) &
+                     (seqm['channel'] == c)]
+            q = [srf.fwhm_at(550.0, z[['c0', 'c1', 'c2']].values.astype(float), z['lam_ref'],
+                             z['lam_scale']) for _, z in q.iterrows() if z['shape'] == 'gauss']
+            lab = labcal.load_lab_srf()
+            lab = lab[(lab['sn'] == inst[-6:]) & (lab['epoch'] == r['lab_epoch']) &
+                      (lab['channel'] == ('E' if c == 'E' else 'L'))].set_index('lam_ref')
+            extra.append(dict(
+                instrument=inst, cal_period=cal, channel=c, n_windows=len(agg[c]),
+                fwhm_gauss_550=float(gm[c].fwhm(550.0)), fwhm_gauss_550_err=float(gm[c].fwhm_err(550.0)),
+                fwhm_gauss_550_mad=float(mad[c].fwhm(550.0)), fwhm_550_seq=float(np.median(q)),
+                delta_fwhm_mad=edinterp.delta_fwhm(mad['E'], mad['Ld']),
+                **{'lab_minus_gauss_' + k: float(lab.loc[v, 'lab_fwhm'] - gm[c].fwhm(v))
+                   for k, v in LAB_LINES.items()}))
+        rows.append((pair, ms))
+    return rows, pd.DataFrame(extra)
+
+
+def l1a_scale(t):
+    """The scale fallbacks: medians over the clear ``cal`` sequences."""
+    from hypernet.wiggles.phase2_wavescale import L1A_SCALES
+    p = pd.read_parquet(L1A_SCALES)
+    p = p[p['in_table'].astype(bool) & np.isfinite(p['shift'])]
+    sem = lambda v: 1.2533 * v.std() / np.sqrt(len(v))  # noqa: E731
+    s = p.groupby(['instrument', 'channel', 'cal_period']).agg(
+        scale_shift=('shift', 'median'), scale_stretch=('stretch', 'median'),
+        scale_shift_err=('shift', sem), scale_stretch_err=('stretch', sem),
+        scale_n=('shift', 'size'), scale_frac_ok=('ok', 'mean')).reset_index()
+    return t.merge(s, on=['instrument', 'channel', 'cal_period'], how='left', validate='1:1')
+
+
+def l1a_compare(t, extra):
+    k = ['instrument', 'cal_period', 'channel']
+    old = pd.read_csv(os.path.join(DATA_DIR, 'srf_table.csv'))
+    both = ['source', 'n_sequences', 'shape_p', 'fwhm_400', 'fwhm_550', 'fwhm_700', 'fwhm_gauss_550',
+            'fwhm_err_550', 'delta_fwhm', 'method', 'method_from', 'scale_shift', 'scale_stretch']
+    c = t[k + both + ['delta_fwhm_err', 'lab_dfwhm', 'method_lab', 'lab_minus_table_436',
+                      'lab_minus_table_546']].drop(columns=['source', 'fwhm_gauss_550'])
+    c = c.merge(extra, on=k, validate='1:1').merge(
+        old[k + both].rename(columns={b: 'l2_' + b for b in both}), on=k, how='left')
+    c['d_gauss_550'] = c['fwhm_gauss_550'] - c['l2_fwhm_gauss_550']
+    c['d_delta_fwhm'] = c['delta_fwhm'] - c['l2_delta_fwhm']
+    c['d_shift'] = c['scale_shift'] - c['l2_scale_shift']
+    c['d_stretch'] = c['scale_stretch'] - c['l2_scale_stretch']
+    c['class_flip'] = c['method'] != c['l2_method']
+    return c.sort_values(['instrument', 'cal_period', 'l2_source', 'channel']).reset_index(drop=True)
+
+
+def l1a_main():
+    rows, extra = l1a_rows()
+    for pair, ms in rows:
+        d = edinterp.delta_fwhm(ms['E_gauss'], ms['Ld'])          # Gaussian-equivalent
+        for r in pair:
+            r.update(delta_fwhm=d, delta_fwhm_shaped=edinterp.delta_fwhm(ms['E'], ms['Ld']),
+                     method=edinterp.choose_method(ms['E_gauss'], ms['Ld']))
+    t = add_lab_method(l1a_scale(pd.DataFrame([r for pair, _ in rows for r in pair])))
+    t = t.sort_values(['instrument', 'valid_from', 'channel']).reset_index(drop=True)
+    t.to_csv(TABLE_CAL, index=False, float_format='%.6g')
+    c = l1a_compare(t, extra)
+    c.to_csv(COMPARE, index=False, float_format='%.4g')
+    pd.set_option('display.width', 250, 'display.max_columns', 60)
+    print(t[['instrument', 'channel', 'cal_period', 'n_sequences', 'shape_p', 'shape_source',
+             'fwhm_400', 'fwhm_550', 'fwhm_700', 'fwhm_err_550', 'fwhm_gauss_550', 'delta_fwhm',
+             'delta_fwhm_err', 'delta_fwhm_shaped', 'method', 'method_from', 'scale_shift',
+             'scale_shift_err', 'scale_stretch', 'scale_stretch_err', 'scale_frac_ok']]
+          .round(3).to_string())
+    print('\nagainst srf_table.csv')
+    print(c[['instrument', 'channel', 'cal_period', 'l2_source', 'fwhm_gauss_550',
+             'l2_fwhm_gauss_550', 'd_gauss_550', 'fwhm_550', 'l2_fwhm_550', 'd_shift', 'd_stretch',
+             'fwhm_gauss_550_mad', 'fwhm_550_seq', 'n_windows', 'lab_minus_gauss_405',
+             'lab_minus_gauss_436', 'lab_minus_gauss_546']].round(3).to_string())
+    print(c[c['channel'] == 'E'][['instrument', 'cal_period', 'l2_source', 'n_sequences', 'delta_fwhm',
+                                  'delta_fwhm_err', 'delta_fwhm_mad', 'l2_delta_fwhm', 'lab_dfwhm',
+                                  'method', 'l2_method', 'l2_method_from', 'method_lab',
+                                  'class_flip']].round(3).to_string())
+    print('class flips: %d' % c['class_flip'].sum())
+    e = c[(c['channel'] == 'E') & (c['l2_source'] == 'release2_l2b')]
+    print('|delta_fwhm - lab|, mean of %d pairs: L1A %.3f, L2 %.3f nm' % (
+        len(e), (e['delta_fwhm'] - e['lab_dfwhm']).abs().mean(),
+        (e['l2_delta_fwhm'] - e['lab_dfwhm']).abs().mean()))
+    u = c[c['l2_source'] == 'release2_l2b']
+    print('L1A - L2 at 550 nm (Gaussian): median %.3f, largest %.3f nm' % (
+        u['d_gauss_550'].median(), u['d_gauss_550'].abs().max()))
+    for k in LAB_LINES:
+        v = u.groupby('channel')['lab_minus_gauss_' + k]
+        print('lab - L1A (Gaussian) at %s nm: E %.3f (%.3f to %.3f), Ld %.3f (%.3f to %.3f)' % (
+            (k,) + tuple(x for h in ('E', 'Ld') for x in v.agg(['median', 'min', 'max']).loc[h])))
+    return t
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='The SRF table')
+    ap.add_argument('--l1a', action='store_true', help='srf_table_cal.csv from L1A, cal half')
+    if ap.parse_args(argv).l1a:
+        return l1a_main()
     bias = l2_bias()
     t = add_lab_method(add_scale(add_method(srf_rows(), bias)))
     t = t.sort_values(['instrument', 'valid_from', 'channel', 'source']).reset_index(drop=True)

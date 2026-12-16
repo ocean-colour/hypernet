@@ -497,9 +497,13 @@ def clear_memory_cache():
 PWV_BANDS = ((715.0, 735.0), (810.0, 840.0), (925.0, 965.0))
 #: Columns at which the model is computed, mm.
 PWV_NODES = (2.5, 5.0, 8.0, 12.0, 17.0, 23.0, 31.0, 43.0, 60.0)
-#: A fit fails above this relative error, or if the 820 and 936 nm bands alone differ
-#: by more than this factor.
+#: A fit fails above this relative error, or if the 936 / 820 nm ratio of the columns from
+#: each band alone is off PWV_BAND_RATIO by more than this factor.
 PWV_MAX_ERR, PWV_MAX_BAND_RATIO = 0.15, 1.30
+#: The usual 936 / 820 nm ratio: the median of the clear calibration-half sequences
+#: (``hypernet.wiggles.l1a_pwv``; JXP, Q&A Task 9).  936 nm asks for more water than 820 nm
+#: everywhere, so a test against 1 rejected the humid days.
+PWV_BAND_RATIO = 1.24
 #: Where the product uses linear interpolation if there is no fitted column, nm.
 WATER_REGIONS = ((700.0, 745.0), (785.0, 845.0), (890.0, 1000.0))
 #: Floor of the per-pixel error, as a fraction of the band's highest level: the single-
@@ -573,8 +577,8 @@ def fit_pwv(wav, irradiance, sza, srf, err=None, bands=PWV_BANDS, max_shift=0.5,
         ``rms`` (relative residual), ``shifts`` (nm per band), ``pwv_bands`` (each band
         alone, NaN if not fitted), ``ok`` and ``flags``: ``no_data``, ``fit_failed``,
         ``uncertain`` (rel_err > :data:`PWV_MAX_ERR`), ``at_limit`` (an end of
-        :data:`PWV_NODES`), ``bands_disagree`` (820 against 936 nm beyond
-        :data:`PWV_MAX_BAND_RATIO`).
+        :data:`PWV_NODES`), ``bands_disagree`` (936 / 820 nm further from
+        :data:`PWV_BAND_RATIO` than a factor :data:`PWV_MAX_BAND_RATIO`).
     """
     from scipy.optimize import least_squares
     wav, E = np.asarray(wav, float), np.asarray(irradiance, float)
@@ -636,6 +640,7 @@ def fit_pwv(wav, irradiance, sza, srf, err=None, bands=PWV_BANDS, max_shift=0.5,
         flags.append('at_limit')
     if len(bands) == 3:
         a, b = out['pwv_bands'][1:]
-        if np.isfinite(a) and np.isfinite(b) and abs(np.log(a / b)) > np.log(PWV_MAX_BAND_RATIO):
+        if (np.isfinite(a) and np.isfinite(b) and
+                abs(np.log(b / a / PWV_BAND_RATIO)) > np.log(PWV_MAX_BAND_RATIO)):
             flags.append('bands_disagree')
     return dict(out, ok=not flags, flags=flags)

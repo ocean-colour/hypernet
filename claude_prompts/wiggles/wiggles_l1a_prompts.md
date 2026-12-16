@@ -1606,3 +1606,83 @@ medians):
   - Part B should report 720 and 820 nm apart from 936 nm;
   - task 10 should note that its widths stop at 865 nm.
 - Next: task 10.  It does not need the answer above.
+
+### 2026-12-16 -- Task 10: the SRF table from L1A, `cal` half (Opus 5.5)
+
+**Verdict: no instrument changes class.  122303 is now `linear` from its own
+data (ΔFWHM 0.05 ± 0.03 nm; L2 gave 0.17), so the lab override is no longer
+needed there.**
+
+**First, the Task 9 answer.**  `emod.fit_pwv` now compares the 936 / 820 nm
+ratio with 1.24 (`emod.PWV_BAND_RATIO`), same 30 %.  Failures: 0 of 224
+(before, 46).  The fitted columns are identical.
+
+**Code.**
+- `phase2_wavescale --l1a`: shift and stretch per sequence from task 3's window
+  offsets, with the task 7 pattern removed.  Nothing is refitted: the straight-
+  line step of `srfcal.fit_wavelength_scale` is now its own function,
+  `scale_from_windows`.
+- `phase2_srf_table --l1a`: writes `hypernet/data/srf_table_cal.csv` (18 rows,
+  83 clear `cal` sequences).  The pattern beside it,
+  `wavescale_window_pattern_cal.csv`, was written in task 7.
+- `srf_table.csv` is unchanged (same checksum), and the default mode still
+  reproduces it exactly.
+
+**Choices.**
+- Widths come from the per-window fits behind `srf_models.parquet`, not from
+  its per-sequence curves: equal window weights (Q&A Task 3) need the windows.
+- E shapes as in task 8: lab p on 120242 (2.53) and 122302 (2.93), 2.46 from
+  the field on 122304, Gaussian elsewhere.
+- My addition: `delta_fwhm_err`, a bootstrap over the sequences.  It misses
+  what all sequences share, such as the window weights.
+- Rows stay `provisional`: half the data, and G0 is open.
+
+**ΔFWHM (Ld − E, Gaussian-equivalent, nm) and class:**
+
+| | n | L1A `cal` | old weights | L2 row | lab | class (L1A / L2) |
+|---|---:|---:|---:|---:|---:|---|
+| 120242 | 3 | 0.38 ± 0.03 | 0.56 | 0.35 | 0.44 | srf / srf |
+| 121222, 2021 | 3 | −0.10 ± 0.07 | −0.02 | −0.06 | −0.04 | linear / linear |
+| 121222, 2025 | 4 | 0.00 ± 0.08 | −0.06 | −0.05 | −0.04 | linear / linear |
+| 121231 | 13 | −0.03 ± 0.03 | 0.04 | 0.04 | 0.02 | linear / linear |
+| 122302 | 24 | 0.39 ± 0.02 | 0.39 | 0.44 | 0.47 | srf / srf |
+| **122303** | 6 | **0.05 ± 0.03** | −0.02 | **0.17** | −0.02 | linear / linear (L2: set from the lab) |
+| 122304, 2023 | 8 | 0.54 ± 0.03 | 0.49 | 0.49 | 0.40 | srf / srf |
+| 122304, 2024 | 12 | 0.45 ± 0.04 | 0.42 | 0.39; VEIT 0.48 | 0.39 | srf / srf |
+| 122305 | 10 | 0.05 ± 0.03 | −0.01 | 0.03 | −0.06 | linear / linear |
+
+- The classes are well apart: the largest `linear` value is 0.05 and the
+  smallest `srf` value 0.38, against the threshold of 0.15.  Neither window
+  weighting changes a class.
+- **L1A is not closer to the lab overall**: mean |ΔFWHM − lab| 0.074 nm, L2
+  0.060.  122303 improves by 0.12; 122304 in 2023 is 0.14 above the lab.
+
+**Widths (Gaussian, 550 nm).**
+- L1A − L2: median −0.04 nm, largest −0.11 (121231 Ld), then −0.10 (121222 E,
+  2025, 4 sequences).
+- 122304's E row drops from 2.52 / 2.61 to 2.42 / 2.46 nm.  That is mostly the
+  change of p (2.76 / 2.80 to 2.46); the Gaussian widths move by −0.04 and
+  −0.06.
+- Lab − L1A, medians: 546 nm, E +0.06 and Ld +0.01; 436 nm, E +0.02 and Ld
+  −0.06; 405 nm (a blend), +0.16 in both.
+
+**Scale fallbacks.**
+- Shifts move by at most 0.03 nm from the L2 rows, stretches by at most 0.05
+  (120242 Ld, ± 0.04, 3 sequences).
+- **The fallback will do most of the work.**  The 0.03 nm limit on a single
+  sequence's scale is met by 37 % of the clear E spectra and by 1 of the 83
+  clear Ld spectra.
+
+- Outputs: `hypernet/data/srf_table_cal.csv`;
+  `hypernet/wiggles/l1a_srf_table_compare.csv` (each row against L2, the lab,
+  the old weights and the per-sequence curves); outside the repo,
+  `phase2/wavescale_l1a_cal.parquet`; `l1a_pwv*.csv` refreshed.  Three new
+  tests.  `pytest -q`: 181 passed.
+- Learned:
+  - the windows stop at 865 nm, so every width beyond that, the 936 nm band
+    included, is an extrapolation;
+  - with 3 sequences the window weights matter more than the bootstrap error
+    (120242: 0.38 or 0.56).
+- For G0 (task 11): the class of 122303; 120242 resting on 3 sequences; Ld's
+  scale resting on the period median.
+- Next: task 11.

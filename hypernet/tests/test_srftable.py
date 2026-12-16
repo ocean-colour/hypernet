@@ -117,3 +117,47 @@ def test_scale_for():
 
 def test_g0_switches():
     assert srftable.TABLE_IS_DEFAULT and not srftable.APPLY_CENTROID_OFFSET
+
+
+def _cal():
+    import os
+    return srftable.load_srf_table(os.path.join(os.path.dirname(srftable.table_path()),
+                                                'srf_table_cal.csv'))
+
+
+def test_l1a_cal_table():
+    """L1A prompts task 10: the cal-half table, beside an unchanged srf_table.csv."""
+    from hypernet import labcal
+    t = _cal()
+    assert len(t) == 18 and set(t['instrument']) == set(INSTRUMENTS)
+    assert (t['source'] == 'phase0b_l1a').all() and t['provisional'].all()
+    assert not {'method_sensitive', 'delta_fwhm_l1a_est', 'method_l1a_est'} & set(t.columns)
+    assert t['fwhm_550'].between(1.8, 3.2).all() and (t['lam_max'] == 865.0).all()
+    e = t[t['channel'] == 'E'].set_index(['instrument', 'cal_period'])
+    ld = t[t['channel'] == 'Ld'].set_index(['instrument', 'cal_period'])
+    assert e['n_sequences'].sum() == 83 and (ld['shape'] == 'gauss').all()
+    # the method follows the Gaussian-equivalent delta_fwhm, on one value per pair
+    assert (e['delta_fwhm'] == ld['delta_fwhm']).all() and (e['method_from'] == 'data').all()
+    assert ((e['delta_fwhm'] >= edinterp.SRF_THRESHOLD) == (e['method'] == 'srf')).all()
+    assert (ld['method'] == e['method']).all()
+    for (inst, cal), r in e.iterrows():
+        sn = inst[-6:]
+        if sn == '122304':
+            assert r['shape_source'] == 'field' and r['shape_p'] == 2.46
+        elif sn in ('120242', '122302'):
+            p = labcal.srf_shape_for(inst, 'E', r['cal_date_irr'])['shape_p']
+            assert r['shape_source'] == 'lab' and r['shape_p'] == pytest.approx(p, abs=1e-5)
+        else:
+            assert r['shape'] == 'gauss'
+        assert (r['method'] == 'srf') == (sn in ('120242', '122302', '122304'))
+
+
+def test_l1a_cal_table_lookups():
+    t = _cal()
+    m = srftable.srf_for('HYPSTAR_122304', 'E', '2025-06-01', t)
+    assert (m.shape, m.shape_par) == ('supergauss', 2.46) and m.fwhm(550.0) < 2.6
+    s = srftable.scale_for('HYPSTAR_122304', 'E', '2025-06-01', t)
+    assert s['ok'] and s['n'] == 12 and s['shift_err'] < 0.01
+    assert srftable.method_for('HYPSTAR_122303', '2025-06-01', t) == 'linear'
+    for _, r in t.iterrows():
+        assert np.all(np.linalg.eigvalsh(srftable.model_from_row(r).cov) > -1e-12)

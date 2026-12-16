@@ -178,3 +178,16 @@ def test_shipped_window_pattern():
     assert len(pat) >= 20 and set(pat) <= wins
     v = np.array(list(pat.values()))
     assert 0.05 < np.sqrt(np.mean(v ** 2)) < 0.3          # ~0.13 nm rms (task 4b)
+
+
+def test_scale_from_windows_removes_a_pattern():
+    import pandas as pd
+    lam = np.arange(395.0, 870.0, 20.0)
+    pat = 0.1 * np.sin(lam)
+    true = 0.03 - 0.05 * (lam - srfcal.LAM0) / srfcal.HALF
+    f = pd.DataFrame(dict(lam_center=lam, dlam=-(true + pat), dlam_err=0.01, ok=True))
+    r = srfcal.scale_from_windows(f, dict(zip(lam, pat)))
+    assert r['ok'] and r['shift'] == pytest.approx(0.03) and r['stretch'] == pytest.approx(-0.05)
+    assert srfcal.scale_from_windows(f)['chi2_nu'] > 10
+    f.loc[5:, 'ok'] = False
+    assert 'few_windows' in srfcal.scale_from_windows(f)['flags']

@@ -14,8 +14,15 @@ Files (paths as in the repository):
   hypernets_processor/interpolation/measurement_functions/interpolate_wav_clearsky.py
   hypernets_processor/interpolation/measurement_functions/interpolate_time_linear.py
   hypernets_processor/interpolation/measurement_functions/interpolate_time_linear_coscorrected.py
+  hypernets_processor/data_utils/average.py                                        (added 2026-12-16)
+  hypernets_processor/data_utils/quality_checks.py                                 (added 2026-12-16)
+  hypernets_processor/surface_reflectance/surface_reflectance.py                   (added 2026-12-16)
+  hypernets_processor/surface_reflectance/measurement_functions/water_network_protocol.py   (same)
+  hypernets_processor/surface_reflectance/measurement_functions/water_network_protocol_water_leaving_radiance.py   (same)
   hypernets_processor/etc/processor_water_defaults.config
   hypernets_processor/etc/processor_land_defaults.config
   docs/sphinx/content/atbd/processing/interpolate.rst
 
 Reference copies for writing the drop-in snippet; not imported by hypernet.
+The files added on 2026-12-16 (same commit; git blob hashes checked against the repository's
+tree) are what hypernet/wiggles/phase3_recompute.py follows.

@@ -25,6 +25,8 @@ Repository layout:
   - `whn_l1a.py` — L1A/L1C/L2A readers (vza is from nadir: < 90 = water/Lu,
     ≥ 90 = sky/Ld) and delivery indexing against the data request.
   - `whn_srf.py` — per-sequence SRF fits (E, Ld, Lu; empirical + template).
+  - `wiggle_metrics.py` — ρw'' metrics near and away from spectral lines, and
+    the pixels gate G3 scores.
   - `refspec.py` — TSIS-1 HSRS fetch/load (file in `$OS_COLOR/hypernet/ref`).
   - `data/` — small committed products, e.g. `veit_srf_model.json`.
   - `wiggles/` — the wiggles effort's Phase 0 scripts, as a subpackage:

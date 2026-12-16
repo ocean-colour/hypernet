@@ -76,12 +76,23 @@ def line_depths(grid, ed):
     return out
 
 
-def run_scene(args):
-    i_case, seed = args
+def narrower_e(sL, told):
+    """The E SRFs of task 11: [(dFWHM, true E SRF, the one the correction is told)]."""
+    return [(d, lambda l, d=d: sL.fwhm(l) - d, lambda l, d=d: sL.fwhm(l) - d + told)
+            for d in DFWHM]
+
+
+def retrievals(i_case, seed, sL=None, e_srfs=narrower_e):
+    """The twin of one scene: (meta, L grid, true rho_w, Ed_L true, generator).
+
+    The generator yields (scenario, dFWHM, {method: rho_w}).  ``sL``: the L SRF (default
+    122304's of Phase 1); ``e_srfs(sL, told)``: the E SRFs, as :func:`narrower_e`, whose first
+    entry replaces dFWHM as the label.
+    """
     fields = twin.load_fields()
     lib = twin.rhow_library(fields)
     grids = twin.load_grids()
-    sL = twin.load_instrument_srfs()[INSTRUMENT]['Ld']
+    sL = twin.load_instrument_srfs()[INSTRUMENT]['Ld'] if sL is None else sL
     sza = float(fields['sza'][i_case])
     scene = twin.compose_scene(emod.build_emod(sza), fields, i_case, lib=lib)
     lam = scene['lam']
@@ -96,48 +107,55 @@ def run_scene(args):
     nLd = np.interp(gL, grids['grid_L_122304'], grids['noise_Ld_scan']) / np.sqrt(6)
     truth = twin.rhow_true(scene, sL, gL)
     rho_eff = np.interp(gL, lam, scene['rho_eff'])
-    near, away, per = masks(gL)
-    depth = line_depths(gL, twin.observe(lam, scene['Ed'], gL, sL))
     Lu0 = twin.observe(lam, scene['Lu'], gL, sL)
     Ld0 = twin.observe(lam, scene['Ld'], gL, sL)
     mdl = (lam, scene['Ed'])
     meta = dict(scene=name, sza=sza, aot550=float(fields['aot550'][i_case]),
                 water=str(np.asarray(fields['water'])[i_case]))
+
+    def gen():
+        for k_s, (sc, p) in enumerate(SCENARIOS.items()):
+            s0 = seed * 1000 + 10 * k_s
+            Lu = (twin.observe(lam, scene['Lu'], gL, sL, noise=nLu, seed=s0 + 1)
+                  if p['noise'] else Lu0)
+            Ld = (twin.observe(lam, scene['Ld'], gL, sL, noise=nLd, seed=s0 + 2)
+                  if p['noise'] else Ld0)
+            for d, sE, sE_told in e_srfs(sL, p['told']):
+                Eobs = twin.observe(lam, scene['Ed'], gE, sE, true_grid=gE + p['shift'],
+                                    noise=nE if p['noise'] else None, seed=s0)
+                yield sc, d, {m: np.pi * (Lu - rho_eff * Ld) / edinterp.interpolate_ed_to_l(
+                    gE, Eobs, gL, emod=mdl, srf_irr=sE_told, srf_rad=sL.fwhm, method=m)
+                    for m in METHODS}
+    return meta, gL, truth, twin.observe(lam, scene['Ed'], gL, sL), gen()
+
+
+def run_scene(args):
+    meta, gL, truth, ed, gen = retrievals(*args)
+    near, away, per = masks(gL)
+    depth = line_depths(gL, ed)
     rows = []
-    for k_s, (sc, p) in enumerate(SCENARIOS.items()):
-        s0 = seed * 1000 + 10 * k_s
-        Lu = twin.observe(lam, scene['Lu'], gL, sL, noise=nLu, seed=s0 + 1) if p['noise'] else Lu0
-        Ld = twin.observe(lam, scene['Ld'], gL, sL, noise=nLd, seed=s0 + 2) if p['noise'] else Ld0
-        for d in DFWHM:
-            sE = (lambda l, d=d: sL.fwhm(l) - d)
-            sE_told = (lambda l, d=d, t=p['told']: sL.fwhm(l) - d + t)
-            Eobs = twin.observe(lam, scene['Ed'], gE, sE, true_grid=gE + p['shift'],
-                                noise=nE if p['noise'] else None, seed=s0)
-            for h in HS:
-                t2 = second_diff(gL, truth, h)
-                tr_away = _rms(t2[away])
-                base = dict(**meta, scenario=sc, dfwhm=d, h=h)
-                lin = {}
-                for m in METHODS:
-                    EdL = edinterp.interpolate_ed_to_l(gE, Eobs, gL, emod=mdl, srf_irr=sE_told,
-                                                       srf_rad=sL.fwhm, method=m)
-                    r2 = second_diff(gL, np.pi * (Lu - rho_eff * Ld) / EdL, h)
-                    err, r_away = r2 - t2, _rms(r2[away])
-                    for n, msk in [('all', near)] + list(per.items()):
-                        r = dict(base, method=m, line=n,
-                                 depth=depth.get(n, np.nan),
-                                 rms_err=_rms(err[msk]),
-                                 excess_obs=_excess(_rms(r2[msk]), r_away),
-                                 excess_true=_excess(_rms(t2[msk]), tr_away))
-                        if m == 'linear':
-                            lin[n] = r
-                        L = lin[n]
-                        r['reduction'] = 1 - r['rms_err'] / L['rms_err']
-                        r['reduction_obs'] = (1 - r['excess_obs'] / L['excess_obs']
+    for sc, d, rho in gen:
+        for h in HS:
+            t2 = second_diff(gL, truth, h)
+            tr_away = _rms(t2[away])
+            base = dict(**meta, scenario=sc, dfwhm=d, h=h)
+            lin = {}
+            for m in METHODS:
+                r2 = second_diff(gL, rho[m], h)
+                err, r_away = r2 - t2, _rms(r2[away])
+                for n, msk in [('all', near)] + list(per.items()):
+                    r = dict(base, method=m, line=n, depth=depth.get(n, np.nan),
+                             rms_err=_rms(err[msk]), excess_obs=_excess(_rms(r2[msk]), r_away),
+                             excess_true=_excess(_rms(t2[msk]), tr_away))
+                    if m == 'linear':
+                        lin[n] = r
+                    L = lin[n]
+                    r['reduction'] = 1 - r['rms_err'] / L['rms_err']
+                    r['reduction_obs'] = (1 - r['excess_obs'] / L['excess_obs']
+                                          if L['excess_obs'] > 0 else np.nan)
+                    r['reduction_obs_max'] = (1 - r['excess_true'] / L['excess_obs']
                                               if L['excess_obs'] > 0 else np.nan)
-                        r['reduction_obs_max'] = (1 - r['excess_true'] / L['excess_obs']
-                                                  if L['excess_obs'] > 0 else np.nan)
-                        rows.append(r)
+                    rows.append(r)
     return rows
 
 

@@ -1,0 +1,8 @@
+system_id,judged,n,away_ratio,min_away,max_away,away,measured,lo,hi,predicted,minimum,improved,n_defined,reachable,gain,most,passed,excess_ratio,excess_lo,excess_hi,rms_ratio,no_harm
+HYPSTAR_120242,False,4,0.8489,0.8338,1.05,True,0.5577,0.4364,1,0.6418,0.4814,1,4,0.7675,True,True,True,,,,,
+HYPSTAR_121222,True,10,1.01,0.95,1.05,True,,,,,,,,,,,True,1.001,0.9808,3.848,1.011,True
+HYPSTAR_121231,True,16,0.9921,0.95,1.05,True,,,,,,,,,,,False,1.193,0.9656,2.221,1.005,False
+HYPSTAR_122302,True,30,0.8544,0.8313,1.05,True,0.6436,0.6004,0.7152,0.6465,0.4849,1,29,,True,True,True,,,,,
+HYPSTAR_122303,False,6,1.007,0.95,1.05,True,,,,,,,,,,,True,1.02,1.019,1.055,1.015,True
+HYPSTAR_122304,True,30,0.872,0.7616,1.05,True,0.5082,0.4596,0.554,0.7166,0.5374,1,30,0.5939,False,True,False,,,,,
+HYPSTAR_122305,True,15,1.003,0.95,1.05,True,,,,,,,,,,,True,0.9996,0.9663,1.011,1.001,True

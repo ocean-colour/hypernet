@@ -189,6 +189,11 @@ Those are marked deprecated there.  Scope and decisions are in
 - **Water vapour** is fitted per sequence from E.  In the snippet the fit is
   **off by default**.  With it off, or when it fails, the water bands (720,
   820 and 936 nm) use linear interpolation.  The analysis runs both ways.
+- **Gate G3 (2026-12-16).**  `srf` is accepted on 120242, 122302 and 122304,
+  with 122304's miss (51 % against a minimum of 54 %) stated in the report and
+  the technical note.  The limits are not changed.  121222, 121231, 122303 and
+  122305 keep the processor's linear interpolation with **no** wavelength-scale
+  correction.
 - **Scan by scan.**  ρw is recomputed per water scan, as the processor does
   (E interpolated in time to each scan), not from the mean E.
 - **Cal files:** the public v2.1 `.nc` files.
@@ -477,6 +482,11 @@ Those are marked deprecated there.  Scope and decisions are in
       `wavescale_window_pattern.csv` from all clear sequences, keeping the
       previous files as `_pre_l1a`.  Rows are no longer `provisional`.  Each
       row carries its provenance (which sequences, which cal period).
+    - Switch the wavelength-scale correction off for `linear` instruments,
+      in the snippet and in `product` (gate G3).  A test shows that they
+      reproduce `InterpolationWavLinear` exactly.
+    - Remove the step where `srf` meets linear interpolation, worst at 684 nm:
+      blend over a few nm or move the edges (Q&A "Task 12", question 3).
     - Rerun task 13's metrics with the final table on all sequences,
       labelled in-sample, and report the difference from the hold-out
       scores.
@@ -896,6 +906,258 @@ uses ρw.  Both affect task 10 or Part B, not task 9.
    code.*
 
 >A. Use your default
+
+### Task 11 -- 2026-12-16 (Opus 5.5)
+
+The final gate G0 (`gate_G0.md`) passes.  Part B waits for these three answers.
+
+1. **The E shape of each narrow-E instrument.**  A Gaussian is excluded on all
+   three.  p is the flatness (2 is a Gaussian).
+
+   | instrument | field p (95 %) | lab p | proposed |
+   |---|---|---:|---|
+   | 120242 | 2.49 (2.33-2.69), 3 sequences | 2.53 | lab, 2.53 |
+   | 122302 | 2.80 (2.62-2.98), 24 sequences | 2.93 | lab, 2.93 |
+   | 122304, both periods | 2.46 (2.25-2.71), 20 sequences | 2.76, 2.80 | field, 2.46 |
+
+   *Default: as proposed.  This is what `srf_table_cal.csv` holds.*
+
+>A.  Go with as proposed
+
+2. **The class of 122303: `linear`, from its own data?**  L1A gives ΔFWHM
+   0.05 ± 0.03 nm, the lab −0.02, and the threshold is 0.15.  It stays below
+   0.09 whichever sequence is left out.  The old L2 value of 0.17 came from
+   noisy window weights.
+
+   *Default: `linear`, and no lab override in the L1A tables.*
+
+>A. Go with your default
+
+3. **Edits to `docs/wiggles_planning.md` §4** (a published page).  Not applied.
+
+   a. *Phase 0, first bullet.*  Replace "its exponent from the lab and checked
+      against the field" with:
+
+      > its exponent from the lab, or from the field where the field fit
+      > excludes the lab value
+
+   b. *Gate G0 (b).*  Say what "spread" means.  Replace "spread across SZA, sky
+      and season below ~0.2 nm" with:
+
+      > standard deviation across SZA, sky and season below ~0.2 nm
+
+   c. *Gate G0 (c).*  After "on some instrument", add:
+
+      > (after removing the window pattern common to all instruments)
+
+   d. *Gate G0, last sentence* ("A provisional evaluation ... waits for the
+      L1A.").  Replace with:
+
+      > The final evaluation from the L1A (`claude_prompts/wiggles/gate_G0.md`,
+      > 2026-12-16) passes (a) per instrument, with `srf` on 120242, 122302 and
+      > 122304 and `linear` on the other four, and passes (b). It triggers (c)
+      > on 121231; the wavelength-scale correction handles it and is applied to
+      > every instrument.
+
+   Edits b and c are made after seeing the results.  The numbers behind b:
+   the standard deviations pass (≤ 0.195 nm), while the full range of single-
+   sequence curves does not (up to 0.96 nm), because of fit noise.  For c:
+   with the pattern left in, 8 of the 9 Ld groups and 2 of the 9 E groups
+   exceed 0.1 nm, not only 121231.  The action would be the same.
+
+   *Default: apply all four.*
+
+>A.  Apply all four
+
+### Task 12 -- 2026-12-16 (Opus 5.5)
+
+Three choices about what gate G3 scores.  Please settle them before task 13
+computes any ρw'' comparison.  I have compared no ρw'' between methods so far.
+
+1. **Two sequences miss the reproduction limit by a hair.**  The limit on Ed is
+   1e-4 over 400-900 nm (Setup #0, question 1).  I read it as an rms.  Then
+   222 of 224 pass; THFR 2026-01-28 09:15 (`test`) and VEIT 122305 2025-04-28
+   06:00 (`cal`) give 1.02e-4 and 1.04e-4.  Read as the largest single pixel,
+   25 sequences fail.
+   - Nearly all of it is one flat factor per sequence, which does not affect the
+     wiggles.  The rest is at most 2.3e-5.
+   - ρw'' is reproduced to 0.3 % or better on all 224, against a limit of 1 %.
+
+   *Default: apply the 1e-4 to Ed after removing the flat factor.  All 224 are
+   then scored.*
+
+>A. Yes, the default is fine
+
+2. **Which wavelength scale is scored?**
+   - *Per sequence:* the sequence's own fit where its error is ≤ 0.03 nm, else the
+     period median.  This is what task 12 asks for.
+   - *Period median only:* what the snippet does when the processor calls it,
+     since nothing fits a scale there.
+
+   On the narrow-E instruments (`cal` half) the two differ by 0.01 % of Ed in
+   the median and 0.12 % at most, against a correction of 0.43-0.50 %.  So I
+   expect little difference.
+
+   *Default: score the first, as written, and report the second beside it.*
+
+>A. Yes, score the first, as written, and report the second beside it.
+
+3. **Switching to linear interpolation leaves steps in the spectrum.**  In the
+   agreed product, the water bands and O₂-A/B use linear interpolation and the
+   rest uses `srf`.  Where the two meet, Ed jumps: by 0.38 % at 684 nm, 0.15 %
+   at 890 and 0.09 % at 700 nm (medians, narrow-E, `cal`), and by ≤ 0.06 % at
+   the other edges.
+   - A jump like that makes a false spike in ρw''.  The one at 684 nm falls on
+     the chlorophyll fluorescence peak, which task 14 must show unchanged.
+   - This comes from our rule, not from `srf`, which is smooth there.
+
+   *Default:*
+   - *G3 scores `srf` without any switching, and leaves the water and O₂
+     regions (with 2 nm on each side) out of both the line and the
+     away-from-lines pixels.  The score then does not depend on how those
+     bands are treated.  The Phase 1 prediction is rerun with the same pixels;*
+   - *the switching itself is fixed in task 19, by blending over a few nm or by
+     moving the edges to where the two methods agree.*
+
+>A. Ok, use the default
+
+### Task 13 -- 2026-12-16 (Opus 5.5)
+
+One question.  It does not hold up tasks 14-16, but I need it for task 17.
+
+1. **The "no harm" test does not work on 121231.**  The rule says the median
+   excess under `linear_scaled` may be at most 5 % above `linear`.  In turbid
+   water (MAFR) the solar lines hardly stand out: the rms of ρw'' near them is
+   1.03 times the level away from them, and 4 of the 16 `test` sequences have
+   no excess at all.  The excess is then a small difference of two large
+   numbers.
+   - *As the rule is written, 121231 fails:* +19 %, with a 95 % interval from
+     −3 % to +122 %.
+   - *The rms near the lines itself does not change:* a ratio of 1.000, with
+     an interval from 1.00 to 1.01.
+
+   *Default: the gate report gives the fail first, as the rule stands.  Beside
+   it, it gives the change of the rms near the lines, labelled as chosen after
+   seeing the data.  You decide at the gate which one counts.*
+
+>A. Ok, the default is fine
+
+### Task 15 -- 2026-12-16 (Opus 5.5)
+
+One question, on wording for the gate report (task 18).  Tasks 16 and 17 do not
+need it.
+
+1. **The Ring test comes out positive, but I do not think it is the Ring effect.**
+   The task says that a significant positive slope means the Ring effect is in
+   the residual.  The slope is significant at three of six lines (Ca H/K, the
+   G band and Mg b).  Two things speak against that reading:
+   - *The slope is far too large.*  Reflected sky can leave at most the
+     line-filling that the sky itself has, and Ld shows less than about 2 % more
+     than Ed.  The slopes are 0.22 to 0.70.
+   - *It disappears when a rival is allowed for.*  A small additive light in Lu
+     that is a fixed share of Ed, such as Raman scattering in the water or stray
+     light, gives the same pattern.  With such a term in the fit, no line is
+     significant.
+
+   *Default: the gate report gives the positive test as written, and says that it
+   does not show the Ring effect, for these two reasons.  Nothing is modelled.*
+
+>A. Ok, the default is fine
+
+### Task 18 -- 2026-12-16 (Opus 5.5)
+
+The report is `gate_G3.md`.  **As the rule was fixed, G3 is not passed.**  Two of
+the checks fail: 122304 loses 51 % of its line excess against a minimum of 54 %, and
+the scale correction alone raises the excess of 121231 by 19 % against a limit of
+5 %.  Everything else passes.  Four questions; Part C waits for the first three.
+
+1. **122304: is `srf` accepted?**  All 30 `test` sequences improve and nothing else
+   is harmed, but the gain is 3 points short.  Looked at afterwards, at most 59 %
+   was possible, because 122305 at the same site keeps an excess with no SRF
+   mismatch at all.
+   - *A. Accept it, with the miss on record.*
+   - *B. Revisit its E shape first.*  This could gain about 8 points at most, and
+     tuning the shape on ρw'' would use up the `test` half.
+   - *C. Leave 122304 on `linear`.*
+
+   *Default: A.  The fixed minimum is not changed; the report and the technical
+   note both say that it was missed.*
+
+>A. Accept it, with the miss on record
+
+2. **The four E ≈ L instruments: drop the scale correction?**  You were to decide
+   which measure counts for 121231: the excess (+19 %, fail) or the rms near the
+   lines (+0.5 %).  I now suggest a third way.  The scale correction raises that
+   rms in 70 of their 95 sequences, by 0.2-1.3 % in the median, and gains nothing.
+   Without it these instruments keep the current product exactly, and no harm is
+   possible.
+   - This changes a decision of gate G0, which applies the scale to every
+     instrument.  On the narrow-E instruments it stays, since `srf` needs it.
+   - I had given the rms change as 1.000 in "Task 13".  The table says 1.005.
+
+   *Default: drop it on 121222, 121231, 122303 and 122305, in task 19.*
+
+>A. Drop it on 121222, 121231, 122303 and 122305, in task 19
+
+3. **Water vapour stays off by default?**  The fit changes the water bands by −2 to
+   +4 % in single sequences, with no net gain.
+
+   *Default: yes.  Task 19 still adds it as an option, with a note that it did not
+   help here.*
+
+>A. Yes, water vapour stays off by default
+
+4. **Edits to `docs/wiggles_planning.md` §4.**  This page is public.  Not applied.
+   They assume the defaults above.
+
+   *(a) Gate G3, first sentence.*  Replace "(the noise row of
+   `hypernet/wiggles/phase1_prediction.csv`, observable excess √(rms²_line −
+   rms²_away) of ρw'' at h = 1 nm; e.g. 60–75 % at ΔFWHM 0.5 nm, ≈ 0 below
+   0.1 nm)" with:
+
+   > (the `realistic` rows of `hypernet/wiggles/phase3_prediction.csv`, observable
+   > excess √(rms²_line − rms²_away) of ρw'' at h = 1 nm over five solar lines;
+   > 66 % at ΔFWHM 0.4 nm, 73 % at 0.5 nm, 8 % at 0.1 nm; the gate asks for three
+   > quarters of it)
+
+   *(b) Metrics.*  Replace "corr(ρw'', Ed''/Ed), which should go to ~0" with:
+
+   > corr(ρw'', Ed''/Ed) against the model irradiance, which should go to ~0
+   > (against the measured Ed it stays near −0.2 even without an SRF mismatch)
+
+   *(c) Metrics.*  Replace "the spectrum must not become smoother than the
+   away-from-lines floor" with:
+
+   > away from the lines the spectrum must not become smoother than the twin
+   > experiment predicts, within 5 %
+
+   *(d) Metrics, after the PANTHYR sentence.*  Add:
+
+   > At 10 nm it cannot resolve the wiggles, so it can show harm but cannot confirm
+   > the correction.
+
+   *(e) After the Gate G3 paragraph.*  Add:
+
+   > **Phase 3 outcome (2026-12-16):** G3 was not fully met. On the hold-out half,
+   > `srf` removes 64 % of the line excess on 122302 (predicted 65 %), 56 % on
+   > 120242 (4 sequences) and 51 % on 122304, where the minimum was 54 %.
+   > Every sequence with an excess improves on these three. `ruddick2023` removes
+   > none of it. The fluorescence peak and the water shoulders do not change. A
+   > structure common to both instruments at VEIT, of unknown origin, limits what
+   > 122304 can gain to about 59 %. `srf` is accepted for the three instruments
+   > with this miss on record. On the other four the wavelength-scale correction
+   > brought no gain (and failed the no-harm limit on 121231), so they keep linear
+   > interpolation unchanged. Water vapour is not fitted by default.
+
+   *(f) Gate G0, last sentence.*  Replace "the wavelength-scale correction handles
+   it and is applied to every instrument" with:
+
+   > the wavelength-scale correction handles it. After Phase 3 it is applied only
+   > where `srf` is used
+
+   *Default: apply (a) to (f).*
+
+>A. Apply (a) to (f)
 
 ## Logs
 
@@ -1686,3 +1948,521 @@ ratio with 1.24 (`emod.PWV_BAND_RATIO`), same 30 %.  Failures: 0 of 224
 - For G0 (task 11): the class of 122303; 120242 resting on 3 sequences; Ld's
   scale resting on the period median.
 - Next: task 11.
+
+### 2026-12-16 -- Task 11: the final gate G0 (Opus 5.5)
+
+**Verdict: G0 passes.  Stopped here: Part B waits for JXP's answers to Q&A
+"Task 11".**
+
+- Rewrote `gate_G0.md` as the final report.  The provisional one is kept as
+  `gate_G0_provisional.md`, with a line saying it is superseded.
+- New `hypernet/wiggles/l1a_g0_numbers.py` → `l1a_g0_numbers.csv`: one row per
+  instrument and calibration period, with the numbers of tasks 3-10 and three
+  new checks (`cal` half only).
+- **(a) Pass, per instrument.**  The classes hold when any one sequence is left
+  out, with the old window weights, and without the fitted curve.  122303:
+  0.02 to 0.09 nm with one left out.
+- **(b) Pass.**  Standard deviations ≤ 0.195 nm, recalibration jumps ≤ 0.045 nm.
+- **(c) Triggered on 121231 only,** at 870 nm: E +0.13, Ld +0.21 nm.  The others
+  are ≤ 0.092 nm once the window pattern is removed.  With the
+  pattern left in, 8 of 9 Ld groups and 2 of 9 E groups exceed 0.1 nm.
+- **Is the period-median scale good enough?**  Mostly.  Single sequences
+  scatter about it by 0.02 nm at 390 and 0.04-0.05 nm at 870 nm (typical
+  group), against the 0.05 nm gate G1 allows.  This includes the noise of the
+  single fits.
+- Of the seven items the delivery had to confirm, six are ticked.  The cal
+  files stay open: v2.1 cannot explain the 122304 jump.
+- `pytest -q`: 181 passed.
+- No switch changes value: `TABLE_IS_DEFAULT` True, `APPLY_CENTROID_OFFSET`
+  False.  No package code or plan text was changed.
+- Once answered: apply the approved plan edits, and update "G0 is not closed" in
+  `hypernet/srftable.py`.
+- For Part B: the snippet applies the scale on `linear` instruments too, so
+  its `linear` differs from the processor's.  Task 12 should keep both.
+- Next: task 12, after the answers.
+
+### 2026-12-16 -- Task 11, closed: JXP's answers applied (Opus 5.5)
+
+- **Gate G0 is closed.**  JXP accepted all three defaults in Q&A "Task 11".
+- E shapes: lab p on 120242 (2.53) and 122302 (2.93), field p 2.46 on 122304.
+  122303 is `linear` from its own data.  `srf_table_cal.csv` already holds
+  both, so nothing was recomputed.
+- Applied the four edits to `docs/wiggles_planning.md` §4, as worded in the Q&A.
+- `gate_G0.md` is marked closed, and the docstring of `hypernet/srftable.py`
+  now says so.  No switch or number changed.
+- Not changed, as it was not in the approved edits: the plan's "Phase 2 outcome
+  (2026-10-12)" still says the table is provisional until G0.  It is a dated
+  record, and `srf_table.csv` does stay provisional until task 19.
+- Next: Part B, task 12.
+
+### 2026-12-16 -- Task 12: recomputing ρw (Opus 5.5)
+
+**Verdict: the recomputation works on all 224 sequences, and with the
+processor's own method it gives the delivered product back.  No method has been
+scored yet.**
+
+`hypernet/wiggles/phase3_recompute.py`; outputs in
+`$OS_COLOR/hypernet/wiggles/phase3/` (`rhow/`, one parquet per sequence,
+356 MB, and `manifest.parquet`).
+
+**Reproduction of L1C and L2A with `linear`:**
+
+| | largest difference, 224 sequences | limit |
+|---|---:|---:|
+| Ed on the L grid, rms over 400-900 nm | 1.04e-4 | 1e-4 |
+| Ed, single pixel | 1.6e-4 | |
+| ρw'' (L2A), relative to its own rms | 0.30 % | 1 % |
+| reflectance (L2A), absolute | 8e-6 | |
+| ε, absolute | 8e-6 | |
+
+- 222 pass and 2 miss by ≤ 4 %, because of a flat factor.  Q&A "Task 12",
+  question 1.
+- **The public code is the delivered code here.**  Fed with the delivered
+  irradiance, its formulas give ε, both reflectances and the L2A average to
+  float precision, in spite of the extra `epsilon_*` variables.  So ε is
+  recomputed for each method.
+- Dividing by cos(SZA) in the time interpolation halves the worst Ed difference
+  (3.1e-4 to 1.6e-4).  What is left is flat; whole-second time stamps could
+  cause it (not tested).
+- The delivered water scans of a sequence all carry the same time, so Ed is the
+  same for all six.  No scan of the 224 carries a quality flag.
+
+**What was run**, all through the snippet's own class: `linear` (processor),
+`linear_scaled`, `ruddick2023` and `srf`; the last two also with the fitted
+water vapour; `linear_scaled` and `srf` with the period-median scale; and
+`product`, the table's method with water and O₂ on linear.  `srf` ran on every
+instrument.
+
+**How far each method moves Ed** (sd of Ed / Ed_linear over 400-700 nm, median,
+`cal` half only):
+
+| | `linear_scaled` | `ruddick2023` | `srf` |
+|---|---:|---:|---:|
+| narrow-E instruments | 0.05-0.10 % | 0.07-0.11 % | 0.43-0.50 % |
+| E ≈ L instruments | 0.01-0.04 % | 0.03-0.05 % | 0.05-0.12 % |
+
+- `srf` is 4 to 7 times larger than `ruddick2023` on the narrow-E instruments,
+  as expected if the SRF mismatch dominates.
+- On 121222 before its recalibration `srf` moves Ed by 0.12 %, the most of the
+  E ≈ L group.  Its width difference rests on 3 sequences.
+- The fitted water vapour changes nothing at 400-700 nm (≤ 0.013 %).
+
+**Scale used.**  E has its own fit in 6-67 % of the sequences of a row, Ld in
+0-30 %; the rest use the period median.
+
+- **A flaw in the agreed product:** steps in Ed where it switches to linear, up
+  to 0.38 % at 684 nm.  Q&A "Task 12", question 3.
+- Added the processor files this follows to `context/hypernets_processor/`
+  (`average.py`, `quality_checks.py`, `surface_reflectance.py` and the two water
+  protocol functions), same commit, hashes checked.
+- Committed outputs: `phase3_recompute.csv` (per request row).  New
+  `test_phase3_recompute.py` (4 tests).  `pytest -q`: 185 passed.
+- Learned:
+  - one run takes under half a minute, so a changed rule is cheap to rerun;
+  - before task 13 scores any `test` sequence, the Phase 1 prediction must be
+    rerun for the agreed lines (Setup #0b, question 1).  It is not done yet.
+- Next: task 13, after the answers to Q&A "Task 12".
+
+### 2026-12-16 -- Task 13: metrics (Opus 5.5)
+
+**Verdict: on the narrow-E instruments `srf` removes 51-64 % of the
+line-region excess on the `test` half, and `ruddick2023` removes none.  On the
+E ≈ L instruments no method helps.  Against the limits of G3, 122302 is above
+and 122304 just below.**  The gate itself is task 18.
+
+JXP accepted the three defaults of Q&A "Task 12".  Applied:
+- `reproduced` now tests Ed after removing one flat factor per scan.  All 224
+  sequences pass and are scored.
+- The scored method is `srf` with each sequence's own scale; `srf_period` is
+  beside it and differs by ≤ 1 point on the narrow-E instruments (`test`).
+- Water and O₂ regions, with 2 nm on each side, are out of all scored pixels.
+  No solar line loses a pixel.
+
+**The prediction came first.**  `phase3_prediction.py` reruns the Phase 1 twin,
+unchanged, for the agreed pixels.  It was written to disk before any metric was
+computed on the data.  It is stricter than the old one (all ten lines), which
+gave 53 % at 0.4 nm and 62 % at 0.5 nm:
+
+| ΔFWHM | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
+|---|---:|---:|---:|---:|---:|
+| `realistic` reduction, five solar lines | 8 % | 36 % | 55 % | 66 % | 73 % |
+
+**Measured, five solar lines, `test` half** (median reduction of the excess
+relative to `linear`, h = 1 nm, 95 % bootstrap interval; the minimum is ¾ of the
+prediction at the table's ΔFWHM):
+
+| instrument | n | `srf` | minimum | improved | `ruddick2023` | `srf`, `cal` half |
+|---|---:|---:|---:|---:|---:|---:|
+| 122302 | 30 | 64 % (60-72) | 49 % | all 29 with an excess | −5 % | 67 % |
+| 122304 | 30 | **51 %** (46-55) | **54 %** | all 30 | −4 % | 49 % |
+| 120242 (low statistics) | 4 | 56 % (44-100) | 48 % | all 4 | −3 % | 69 % |
+
+- **122304 misses in both calibration periods:** 49 % against 56 % (2023) and
+  51 % against 52 % (2024).  54 % is the mean of the two minima.  The interval
+  reaches the limit.  Task 5 had forecast 41 %.
+- **Away from the lines** `srf` lowers the rms by 15 % (122302) and 13 %
+  (122304).  Both are within the limits, which allow 17 % and 24 %.
+- **Ca H/K:** `srf` removes 67 % (122302), 61 % (122304) and 71 % (120242).
+- **E ≈ L instruments:** `linear_scaled` changes the excess on 121222, 122303
+  and 122305 by ≤ 3 %.  121231 fails the rule as written.  Q&A "Task 13".
+- With `srf`, Ca H/K and Hβ on the narrow-E instruments come down to the level
+  of the E ≈ L instruments.  The G band and Mg b do not (1.55 and 1.34 times the
+  away level, against 1.2).
+
+**Correlation with the irradiance structure** (400-700 nm, `test`):
+
+| | `linear` | `ruddick2023` | `srf` |
+|---|---:|---:|---:|
+| with the method's own Ed''/Ed, narrow-E | −0.58 to −0.60 | −0.60 to −0.63 | −0.23 to −0.27 |
+| same, E ≈ L | −0.16 to −0.29 | −0.19 to −0.34 | −0.21 to −0.32 |
+| with the model's Ed''/Ed, narrow-E | −0.35 to −0.42 | −0.37 to −0.44 | −0.09 to 0.01 |
+| same, E ≈ L | −0.02 to 0.04 | −0.06 to 0.00 | −0.02 to 0.02 |
+
+- Against its own Ed, ρw'' keeps about −0.2 even where there is no SRF mismatch.
+  Ed's noise and calibration structure enter both sides, so this number does not
+  reach 0 with a perfect correction.
+- The model irradiance (through the L SRF, at the corrected wavelengths) has no
+  such noise.  Against it `srf` brings the correlation to about 0.
+
+**Sky class.**  The gain near the lines does not depend on it: 57 % in clear
+and 59 % in other skies (p = 0.98), rank correlation with `ld_ed_750` 0.06
+(p = 0.5); narrow-E, both halves.  The reduction *away* from the lines does: 15 %
+in clear and 11 % in other skies, rank correlation −0.45.  I expect that from
+the higher noise under cloud, but did not test it.  Both are plotted against
+`ld_ed_750`.
+
+**Not scored** (rms relative to `linear`, narrow-E, both halves): `srf` gives
+0.90 in O₂-A and 0.86 in O₂-B, `ruddick2023` 1.18 and 1.12.  The water regions
+change by < 1 % with any method, and the fitted water vapour changes nothing.
+Hα as a single line: 0.88.
+
+**h = 5 nm** (`test`): 122302 loses its whole excess; 122304 39 % (19-100 %,
+quartiles).  The excess is small there, so this is a weak check.
+
+- The helpers are in `hypernet/wiggle_metrics.py`; `phase1_twin` now uses them.
+  `phase1_prediction` was split so that both predictions share one twin.  It gives
+  the same output as the committed code.  Rerunning either moves the old Phase 1
+  table by ≤ 0.004, from later changes to `edinterp`; I kept the committed table.
+- Committed outputs: `phase3_prediction.csv`, `phase3_prediction_gate.csv` (the
+  limits per table row), `phase3_metrics.csv` (by instrument, water type, sky
+  class and split), `phase3_metrics_periods.csv` (intervals),
+  `phase3_metrics_sky.csv`, `figs/phase3/metrics.png`.  Per sequence:
+  `$OS_COLOR/hypernet/wiggles/phase3/metrics.parquet`.  New
+  `test_wiggle_metrics.py` (9 tests).  `pytest -q`: 194 passed.
+- Learned:
+  - the excess is a poor measure where the lines hardly stand out: 121231, and
+    121222 before its recalibration;
+  - the hold-out costs little: `test` and `cal` agree to 3 points on 122302 and
+    122304.
+- Next: task 14.
+
+### 2026-12-16 -- Task 14: feature preservation (Opus 5.5)
+
+**Verdict: the correction leaves the real features alone.**  The fluorescence
+peak and the water shoulders change by far less than the scans of one sequence
+differ.  The smoothness floor holds on the `test` half for every instrument.
+
+JXP accepted the default of Q&A "Task 13" (121231: the fail first, the rms ratio
+beside it).  It applies from task 17.
+
+`hypernet/wiggles/phase3_features.py`.  The rule was written before the run:
+unchanged means a median |change| below 1 % and below the standard error over
+the water scans of the sequence.  Every method, instrument, site and half meets
+it, for the peak and for all four shoulders.
+
+**The 683 nm peak** (mean over 677-683 nm above a line from 664 to 708 nm),
+`srf`, `test` half:
+
+| instrument, site | n | height, `linear` | median abs. change | over scan error |
+|---|---:|---:|---:|---:|
+| 122304, VEIT | 30 | 8.8e-4 | 0.11 % | 0.05 |
+| 122305, VEIT | 15 | 7.8e-4 | 0.02 % | 0.01 |
+| 120242, GAIT | 4 | 4.7e-4 | 0.11 % | 0.07 |
+| 121222, GAIT | 10 | 5.2e-4 | 0.03 % | 0.02 |
+| 121231, MAFR | 16 | 2.9e-3 | 0.27 % | 0.13 |
+| 122303, MAFR | 6 | 3.2e-3 | 0.07 % | 0.08 |
+
+- The peak stands above twice its scan error in every sequence.  The largest
+  change in any single one is 0.39 of the scan error.
+- MAFR is turbid, so its peak may be more than fluorescence.  The check does not
+  depend on that.
+- The rms of ρw'' on the side of the peak without a line (670-684 nm, h = 1 nm)
+  stays within 3 % of `linear` (`test`).
+- On the O₂-B side (684-700 nm) `srf` lowers it: to 0.70 on 122302, 0.89 on
+  120242 and 0.99 on 122304 (`test`).  The twin gives 0.83 at ΔFWHM 0.4 nm and
+  0.70 at 0.5 nm.  So 122304 gains less in O₂-B than predicted, and 122302 more.
+  I did not look for the reason.
+
+**The water shoulders** near 600, 660, 740 and 830 nm: the ratio of the blue to
+the red side changes by ≤ 0.22 % in the median and ≤ 0.5 % in any sequence
+(`srf`).  The largest is at 740 nm on the narrow-E instruments, about +0.19 % on
+122302 and 122304; the twin gives +0.14 to +0.18 %.
+
+**The smoothness floor** (rms of ρw'' away from the lines, relative to `linear`;
+limits of Setup #0b, question 1; `test`):
+
+| instrument | method | measured | predicted | allowed from |
+|---|---|---:|---:|---:|
+| 122302 | `srf` | 0.854 | 0.881 | 0.831 |
+| 122304 | `srf` | 0.872 | 0.812 | 0.762 |
+| 120242 | `srf` | 0.849 | 0.884 | 0.834 |
+| the other four | `linear_scaled` | 0.992-1.010 | 1 | 0.95 |
+
+- The limit applies to the median.  Single sequences of 122302 fall below it in
+  9 of 30.
+- **One exception, in-sample:** 120242 on the `cal` half, 0.827 against 0.834,
+  with 5 sequences.
+- Why smoothing is unlikely: the correction multiplies ρw by a ratio of two Ed
+  spectra.  That ratio contains nothing about the water.
+
+**The step at 684 nm** (Q&A "Task 12", question 3) does less harm than I feared.
+Over 682-686 nm the rms of ρw'' in `product` equals that of `linear` (0.99-1.02).
+The step adds no visible wiggle, but `product` also misses most of what `srf`
+gains there on 122302 (0.49-0.65).  It is still worth fixing in task 19.
+
+- Committed outputs: `phase3_features.csv`, `phase3_features_twin.csv`,
+  `phase3_features_floor.csv`, `figs/phase3/features.png`.  Per sequence:
+  `$OS_COLOR/hypernet/wiggles/phase3/features.parquet`.  New
+  `test_phase3_features.py` (3 tests; one checks that a 20 nm smoothing of the
+  peak would be seen).  `pytest -q`: 197 passed.
+- Next: task 15.
+
+### 2026-12-16 -- Task 15: the Ring check (Opus 5.5)
+
+**Verdict: the test as written is positive at three lines, but the Ring effect in
+reflected skylight cannot be the cause.  The slope is at least ten times too
+large.  A small additive light in Lu fits better.  `srf` does not create it: the
+uncorrected product has the same slopes.**
+
+`hypernet/wiggles/phase3_ring.py`, all 224 sequences.
+
+- *Residual:* the filling-in `a` of ρw at a line, fitted with the model line
+  profile.  `a` = 0.01 means that 1 % of the line depth is filled in.
+- *Regression:* `a` on x = ρf·Ld/Lu and `ld_ed_750`, with a constant per
+  instrument and calibration period.  Errors are HC3; p is one-sided and
+  Holm-corrected for six lines.
+
+| line | slope on x | p (Holm) | slope per unit of reflected sky | filling-in of Ld itself (95 %) |
+|---|---:|---:|---:|---:|
+| Ca H/K | **0.70 ± 0.24** | 0.009 | 0.07 ± 0.03 | −1.2 % (−1.8 to −0.5) |
+| G band | **0.32 ± 0.06** | 2e-7 | 0.05 ± 0.06 | −1.1 % (−2.0 to −0.1) |
+| Hβ | 0.11 ± 0.05 | 0.054 | 0.00 ± 0.09 | −1.5 % (−2.3 to 0.0) |
+| Mg b | **0.22 ± 0.08** | 0.012 | 0.18 ± 0.22 | 0.7 % (−0.9 to 2.2) |
+| Na D | 0.00 ± 0.07 | 0.5 | −0.14 ± 0.27 | −2.5 % (−5.2 to −0.3) |
+| Hα | 0.14 ± 0.10 | 0.15 | −0.44 ± 0.20 | −0.7 % (−2.0 to 0.5) |
+
+- **The size argument.**  Reflected sky can leave at most the filling-in of the
+  sky itself, even if none of it were subtracted.  Measured on Ld/Ed (E ≈ L
+  instruments, where no SRF mismatch enters), that is below about 2 %.  It is
+  mostly slightly negative, so calibration errors of 1-2 % are in there too.
+- **The rival.**  A filling light that is a fixed share of Ed weighs most where
+  ρw is small, and there x is large.
+  - With a term in 1/ρw, all six slopes lose their significance (p ≥ 0.78).  At
+    Ca H/K the term itself is clear: 6.3e-4 ± 0.6e-4 in units of ρw.
+  - In absolute units (`a`·ρw against ρf·π·Ld/Ed, third column) no line is
+    significant; the lowest p is 0.13, at Ca H/K.
+  - I added both after the first run showed positive slopes, so they are
+    explanations after the fact, not a planned test.
+  - Away from Ca H/K the two explanations are hard to separate, because x and
+    1/ρw vary together.  Raman scattering in the water and stray light both fit;
+    this test cannot tell them apart.
+- **Robustness of the slope:** it changes little with a constant per site or with
+  log(`ld_ed_750`); with the latter Hβ becomes significant too (p = 0.02).  On the `test` half alone only the G band stays significant.
+  With D' and D'' in the fit, the G band and Mg b do.  Much of the Ca H/K slope
+  comes from 122302 at the dark sites, with x above 80 %.
+- **`srf` against `linear`:** the slopes agree to 0.02.  The levels do not: on the
+  narrow-E instruments the filling-in falls from 16-62 % (`linear`) to within
+  ±9 % (`srf`).
+- Not tested: the Ring effect in the light that enters the water and comes back.
+  It does not scale with x.
+- Committed outputs: `phase3_ring.csv` (all variants, and each instrument),
+  `phase3_ring_levels.csv`, `phase3_ring_sky.csv`, `figs/phase3/ring.png`.  Per
+  sequence: `$OS_COLOR/hypernet/wiggles/phase3/ring.parquet`.  New
+  `test_phase3_ring.py` (4 tests; one shows that a fixed share of Ed imitates the
+  slope).  `pytest -q`: 201 passed.
+- Learned: at the dark sites, where reflected sky is most of Lu, a tiny additive
+  light matters.  It limits how far any Ed correction can go there.
+- Next: task 16.
+
+### 2026-12-16 -- Task 16: the PANTHYR control (Opus 5.5)
+
+**Verdict: PANTHYR cannot confirm or refute the correction.  It is too coarse to
+see the lines, and it has fixed structure of its own that depends on which
+PANTHYR radiometers were mounted.  What it does show is that the correction does
+no harm at 10 nm resolution.**
+
+JXP accepted the default of Q&A "Task 15" (wording for the gate report).
+
+`hypernet/wiggles/phase3_panthyr.py`, VEIT_P Release 2 L2 (3502 spectra).
+- **Pairs:** 45 of the 90 VEIT_H sequences have a PANTHYR spectrum on the same
+  day, 31 within one hour (122304: 20, 122305: 11; 14 of them `test`).  The
+  medians use the 31.
+- **The same metric needs the same resolution.**  PANTHYR is ~10 nm wide and
+  reported every 2.5 nm, so h = 1 nm means nothing there.  I smoothed HYPSTAR's
+  Lw and Ed to 10 nm, put them on the PANTHYR grid and used h = 5 nm.  The
+  release leaves `bandwidth` empty; 10 nm is the nominal value, and 8 and 12 nm
+  give the same signs.
+
+**What the control shows** (h = 5 nm, rms of ρw'' near the five solar lines,
+10⁻⁵ nm⁻², medians):
+
+| | PANTHYR | HYPSTAR at 10 nm, `linear` | same, `srf` | HYPSTAR as measured, `linear` | same, `srf` |
+|---|---:|---:|---:|---:|---:|
+| 122304 | 1.16 | 1.29 | 1.28 | 3.14 | 2.50 |
+| 122305 | 0.67 | 0.77 | 0.77 | 1.39 | 1.37 |
+
+- **At 10 nm the wiggles are gone with every method.**  Neither instrument then
+  has an excess near the lines in the median, and neither has PANTHYR.  The
+  median changes by 1 % or less, so `srf` leaves the broad shape alone.
+- This fits wiggles that are narrow.  It does not prove that the water has no
+  narrow structure, since 10 nm would hide that too.
+
+**Distance to PANTHYR** (rms of the ρw'' difference near the lines, `srf`
+relative to `linear`):
+
+| HYPSTAR | PANTHYR E/L sensors | pairs | `srf` / `linear` |
+|---|---|---:|---:|
+| 122304 | 8697/8699 | 15 | 0.90 (0.89-0.92), closer in all 15 |
+| 122304 | 8533/8534 | 5 | 1.15 (1.11-1.21), farther in all 5 |
+| 122305 | 8533/8534 | 11 | 1.00 |
+
+- **Pooled, 122304 would read "9 % closer to PANTHYR with `srf`".  That would be
+  misleading:** the sign depends only on the PANTHYR sensors.
+- PANTHYR repeats itself within the hour to about a tenth of its difference from
+  HYPSTAR, so the difference is fixed structure, not noise.
+- PANTHYR's own corr(ρw'', Ed''/Ed) is −0.23 with sensors 8533/8534 and +0.09
+  with 8697/8699.  So it has Ed-related structure as well, at least with the
+  first pair.  Its SRF or wavelength mismatch is the likely cause; I did not
+  test it.
+
+- Committed outputs: `phase3_panthyr.csv`, `phase3_panthyr_ratios.csv`,
+  `phase3_panthyr_pairs.csv`, `figs/phase3/panthyr.png`.  New
+  `test_phase3_panthyr.py` (2 tests).  `pytest -q`: 203 passed.
+- Learned: any HYPSTAR-PANTHYR comparison at VEIT must be split by PANTHYR
+  sensor pair.  The pairs alternate: 8697/8699 until May 2024, 8533/8534 to
+  early April 2026, then 8697/8699 again (dates from the paired spectra only).
+- Next: task 17.  For its figure set, the PANTHYR panel is done here.
+
+### 2026-12-16 -- Task 17: measured against predicted (Opus 5.5)
+
+**Verdict: 122302 gains exactly what Phase 1 predicts.  122304 gains 71 % of it,
+just under the ¾ the gate asks for.  Most of that shortfall is line structure
+that the other VEIT instrument shows too, and that no Ed correction removes.**
+
+`hypernet/wiggles/phase3_vs_prediction.py`.  The gate's verdict is task 18.
+
+**Five solar lines, `srf`** (median reduction of the excess, 95 % interval;
+prediction: `realistic` twin at the instrument's ΔFWHM):
+
+| instrument | `test` | predicted | measured / predicted | minimum | `test`, days apart from `cal` | `cal` (in-sample) |
+|---|---:|---:|---:|---:|---:|---:|
+| 122302 | 64 % (60-72) | 65 % | 1.00 | 49 % | 61 % | 67 % |
+| 122304 | 51 % (46-55) | 72 % | **0.71** | 54 % | 51 % | 49 % |
+| 120242 (4 sequences) | 56 % (44-100) | 64 % | 0.87 | 48 % | 59 % | 69 % |
+
+- **The hold-out costs nothing clear:** 3 points on 122302, −1 on 122304.
+  Leaving out the 10 `test` sequences that share a day with `cal` does not change
+  the picture either.
+- **`ruddick2023`** makes the excess 3-5 % larger.  Phase 1 predicted 5-6 %.
+- The `noise` row of the twin predicts 100 %, because the lines drop below the
+  away-from-lines level there.  No instrument reaches that.
+
+**By line** (`test`, measured against predicted):
+
+| | Ca H/K | G band | Hβ | Mg b |
+|---|---:|---:|---:|---:|
+| 122302 | 67 / 57 % | 60 / 54 % | 78 / 52 % | 51 / 57 % |
+| 122304 | 61 / 66 % | 49 / 62 % | 50 / 63 % | 42 / 66 % |
+
+Na D and Hα barely stand above the away level, so their values mean little.  On
+122304 the shortfall is at the G band, Hβ and Mg b, not at Ca H/K.
+
+**Why 122304 falls short.**  All of this was done after seeing the result, so it
+explains; it does not change the verdict.
+- **A floor at VEIT.**  Per unit of ρw, 122305 at the same site keeps an excess of
+  6.8e-3 nm⁻² with no SRF mismatch to correct.  The twin has much less.  If
+  122304 cannot go below that, the most it can gain is 59 % (53-65), not 72 %.
+  - It gets to within a factor 1.27 (1.06-1.49) of that floor, both halves
+    together.  On `test` alone it reaches it (1.01), on `cal` it does not (1.5), so
+    the floor does not clearly explain everything.
+  - The remainder is the same structure on both instruments: their median ρw''
+    near the lines correlates at 0.70 after `srf` (0.36 before).  It repeats
+    within each instrument at 0.94 and 0.88.  So it is fixed, not noise.
+  - Between sites the correlations of the remainder are lower (−0.12 to 0.62).
+    Whether it is the water, the sky or a shared calibration feature is open.
+- **The E shape.**  With the table's super-Gaussian E, the twin predicts 73 % for
+  122304.  If its E were really Gaussian, 59-61 %.  A partly wrong shape could
+  therefore account for some of it.  On 122302 the same test supports the
+  super-Gaussian: measured 64 %, against 75 % if the shape is right, 45 % if it
+  had been ignored and 36 % if E were Gaussian.
+
+**Correlation with Ed''/Ed after correction** (400-700 nm, against the model
+irradiance): −0.09 on 122302, 0.01 on 122304.  Plan §4's trigger for revisiting the
+SRF model is not met.  As task 9b of Phase 2 found |r| < 0.2 even for a wrong
+shape, this does not clear the shape, and the paragraph above is the better test.
+
+**The window pattern.**  The remainder is *not* larger at 415, 505, 565, 605 and
+665 nm: 0.96-1.01 of the neighbouring windows on every instrument, p ≥ 0.4.  The
+rank correlation with the size of the pattern has no consistent sign.
+
+**Figures.**
+- `figs/phase3/vs_prediction.png`: by instrument, by line, and the VEIT and GAIT
+  comparison.  The 683 nm control is `features.png` (task 14) and the PANTHYR
+  comparison `panthyr.png` (task 16).
+- **For JXP to look at; I have not opened them.**  ρw and ρw'' before and after,
+  in `$OS_COLOR/hypernet/wiggles/phase3/figs_spectra/`:
+  - `rhow_clear_VEIT_20230601T1000.png` (122304, `srf`);
+  - `rhow_dark_THFR_20250906T1230.png` (122302, `srf`);
+  - `rhow_turbid_MAFR_20250616T1145.png` (121231, `linear_scaled`).
+
+  Each is the clear-sky `test` sequence nearest the instrument's median excess at
+  that site.  The script checked that all curves are drawn and finite.
+
+- `phase1_prediction.retrievals` now takes other SRFs; the frozen prediction
+  files are unchanged (same hashes).
+- Committed outputs: `phase3_vs_prediction.csv` and
+  `_shape`, `_floor`, `_common`, `_windows`.  New `test_phase3_vs_prediction.py`
+  (4 tests).  `pytest -q`: 207 passed.
+- Learned: the twin's predictions are too high wherever real ρw has fixed line
+  structure of its own.  Any future threshold should include a measured floor.
+- Next: task 18, gate G3, which stops for JXP.
+
+### 2026-12-16 -- Task 18: gate G3 (Opus 5.5)
+
+**Verdict: G3 is not passed as fixed.  122304 misses the gain (51 % against 54 %) and
+121231 the no-harm limit (+19 % against 5 %).  The other three judged instruments
+and all control regions pass.  Waiting for JXP (Q&A "Task 18").**
+
+- Report: `gate_G3.md`.  Its checks come from `hypernet/wiggles/phase3_g3_numbers.py`,
+  which applies the fixed rule to the committed tables and measures no new metric.
+- **New, and found after the fact:** on the E ≈ L instruments the wavelength scale
+  correction raises the rms near the lines in 70 of 95 sequences (medians 0.2-1.3 %)
+  and gains nothing.  I recommend dropping it there, which returns the current
+  product and removes the 121231 failure.  It would change a decision of gate G0.
+- **Water vapour:** fitting it changes the rms in the water regions by 0.0-0.2 % in
+  the median and helps 36-42 % of the `test` sequences.  Recommended off.
+- **Correction:** Q&A "Task 13" gave the rms ratio of 121231 as 1.000.  The committed
+  table has 1.005 (1.001-1.009).
+- Plan edits are proposed in the Q&A, not applied.
+- Committed outputs: `phase3_g3_numbers.csv`, `phase3_g3_pwv.csv`,
+  `phase3_g3_scale.csv`, `phase3_g3_corr.csv`.  New `test_phase3_g3_numbers.py`
+  (1 test).  `pytest -q`: 208 passed.
+- Learned: a check on a near-zero quantity needs a fallback measure fixed in advance.
+- Next: JXP's answers, then task 19.
+
+### 2026-12-16 -- Task 18, closed: JXP's answers applied (Opus 5.5)
+
+**Gate G3 is closed with option A.**  JXP accepted all four defaults of Q&A
+"Task 18".
+
+- `docs/wiggles_planning.md` §4: edits (a) to (f) applied as approved, with the
+  paragraphs rewrapped.
+- `gate_G3.md`: marked closed.  The verdict against the fixed limits is unchanged.
+- `gate_G0.md`: a dated note that the scale correction now applies only to the `srf`
+  instruments.
+- This doc: the G3 decisions are under "Decisions already made".  Task 19 now lists
+  the two code changes already agreed: no scale correction on the `linear`
+  instruments, and the fix of the step at 684 nm.
+- No code changed, so the snippet and the `product` method still apply the scale
+  correction everywhere until task 19.
+- Next: task 19 (Part C), when JXP asks.

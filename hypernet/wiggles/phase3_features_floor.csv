@@ -1,0 +1,15 @@
+system_id,split,method,n,away_ratio,predicted,min_away,max_away,n_below,n_above,ok
+HYPSTAR_120242,cal,srf,5,0.8271,0.8838,0.8338,1.05,3,0,False
+HYPSTAR_120242,test,srf,4,0.8489,0.8838,0.8338,1.05,1,0,True
+HYPSTAR_121222,cal,linear_scaled,10,1.006,1,0.95,1.05,0,0,True
+HYPSTAR_121222,test,linear_scaled,10,1.01,1,0.95,1.05,0,0,True
+HYPSTAR_121231,cal,linear_scaled,17,0.992,1,0.95,1.05,0,0,True
+HYPSTAR_121231,test,linear_scaled,16,0.9921,1,0.95,1.05,0,0,True
+HYPSTAR_122302,cal,srf,30,0.8557,0.8813,0.8313,1.05,9,0,True
+HYPSTAR_122302,test,srf,30,0.8544,0.8813,0.8313,1.05,9,0,True
+HYPSTAR_122303,cal,linear_scaled,6,1.006,1,0.95,1.05,0,0,True
+HYPSTAR_122303,test,linear_scaled,6,1.007,1,0.95,1.05,0,0,True
+HYPSTAR_122304,cal,srf,30,0.8673,0.8117,0.7616,1.05,0,0,True
+HYPSTAR_122304,test,srf,30,0.872,0.8117,0.7616,1.05,0,0,True
+HYPSTAR_122305,cal,linear_scaled,15,1.003,1,0.95,1.05,0,0,True
+HYPSTAR_122305,test,linear_scaled,15,1.003,1,0.95,1.05,0,0,True

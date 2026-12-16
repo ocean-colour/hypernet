@@ -11,20 +11,21 @@ Lookups pick the row in force at a date: the latest ``valid_from`` (the
 channel's own calibration date: IRR for E, RAD for Ld) on or before it, and
 among sources the ``preferred`` one (L1A over Release 2 L2B).
 
-**G0 is not closed** (Phase 0 task 14 waits on the L1A delivery).  Until it
-is, the table follows the preliminary G0 findings, recorded here so that the
-snippet can switch when G0 closes:
+**Gate G0 is closed** (2026-12-16, from the L1A delivery;
+``claude_prompts/wiggles/gate_G0.md``).  Its findings set the two switches:
 
-- :data:`TABLE_IS_DEFAULT` (G0(b), SRFs stable: preliminary pass): the table
+- :data:`TABLE_IS_DEFAULT` (G0(b), SRFs stable: pass): the table
   is the default SRF source; per-sequence :func:`hypernet.srfcal.calibrate_srf`
-  is the alternative.  If G0(b) fails, flip it: self-calibration first, the
-  table as fallback.
-- :data:`APPLY_CENTROID_OFFSET` (G0(c), relative offset: preliminary pass):
+  is the alternative.
+- :data:`APPLY_CENTROID_OFFSET` (G0(c), wavelength scale):
   the SRF centroid offset is *not* applied as a recalibration.  The
   wavelength-scale shift + stretch of task 4b is applied instead
   (:func:`scale_for`, :func:`hypernet.srfcal.correct_wavelengths`).
 
-Every row is ``provisional`` until the table is rebuilt from the delivery.
+``srf_table.csv`` still holds the Release 2 rows, all ``provisional``, until the
+table is rebuilt from the whole delivery (L1A prompts task 19).  The table from
+the calibration half of the delivery is ``srf_table_cal.csv`` (pass it as
+``table``).
 """
 import os
 

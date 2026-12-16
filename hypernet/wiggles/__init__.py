@@ -17,6 +17,15 @@ Phase 0 scripts, run as modules from the repository root::
     python -m hypernet.wiggles.l1a_pwv --refit             # water vapour from E
     python -m hypernet.wiggles.phase2_wavescale --l1a      # scales, then the cal-half
     python -m hypernet.wiggles.phase2_srf_table --l1a      # table srf_table_cal.csv
+    python -m hypernet.wiggles.l1a_g0_numbers              # the numbers of gate G0
+    python -m hypernet.wiggles.phase3_recompute            # rho_w with each method
+    python -m hypernet.wiggles.phase3_prediction           # the twin, for G3's pixels
+    python -m hypernet.wiggles.phase3_metrics              # rho_w'' near and away from lines
+    python -m hypernet.wiggles.phase3_features             # are real features left alone?
+    python -m hypernet.wiggles.phase3_ring                 # sky line-filling in the residual?
+    python -m hypernet.wiggles.phase3_panthyr              # the PANTHYR control at VEIT
+    python -m hypernet.wiggles.phase3_vs_prediction        # measured against predicted
+    python -m hypernet.wiggles.phase3_g3_numbers           # the numbers of gate G3
 
 Committed products (small CSV tables, figures) are written next to the code,
 in this directory and ``figs/phase0/``; data intermediates (parquet) go to

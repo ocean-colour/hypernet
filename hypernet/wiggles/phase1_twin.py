@@ -67,6 +67,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import edinterp, emod, twin
+from hypernet.wiggle_metrics import LINES10, second_difference
 from hypernet.wiggles import FIGDIR, WIGGLES_DIR
 
 ROOT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase1')
@@ -74,16 +75,13 @@ FIG1 = FIGDIR.replace('phase0', 'phase1')
 INSTRUMENTS = ('HYPSTAR_122304', 'HYPSTAR_122305')
 METHODS = ('linear', 'cubic', 'sinc', 'ruddick2023', 'srf')
 HS = (1.0, 5.0)
-#: The ten lines of plan §2.3 (nm, air).
-LINES10 = {'Ca K': 393.37, 'Ca H': 396.85, 'G band': 430.79, 'H beta': 486.13, 'Mg b': 517.27,
-           'Na D': 589.29, 'H alpha': 656.28, 'O2 B': 687.0, 'O2 A': 760.6, 'H2O': 936.5}
 WIN = 5.0
 L_RANGE = (392.0, 988.0)          # L pixels used (SRF fully inside the 380-1000 scene)
 
 
 def second_diff(grid, y, h):
     """[y(l + h) - 2 y(l) + y(l - h)] / h^2 on ``grid`` (linear interpolation)."""
-    return (np.interp(grid + h, grid, y) - 2 * y + np.interp(grid - h, grid, y)) / h ** 2
+    return second_difference(grid, y, h, edges='hold')
 
 
 def masks(grid):

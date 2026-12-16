@@ -1,243 +1,192 @@
 # Gate G0 -- SRFs, stability and wavelength scale
 
-**provisional: Release 2 L2 + lab data, no L1A**
+**Final report, from the L1A delivery.  Closed 2026-12-16:** JXP confirmed the E
+shapes, the class of 122303 and the plan edits (Q&A "Task 11" of
+`wiggles_l1a_prompts.md`).
 
-*2026-10-18, lab data prompts task 6 (Opus 5.5).  Not part of the published
-docs.*
+*2026-12-16, L1A prompts task 11 (Opus 5.5).  Not part of the published docs.
+It replaces the provisional report, kept as `gate_G0_provisional.md`.*
 
-*Inputs:*
-- *Builds #2-#5 of `wiggles_lab_data_prompts.md`;*
-- *Phase 0 tasks 8c-8f (`wiggles_phase0_prompts.md`);*
-- *`phase2_exit.md`;*
-- *the committed tables `hypernet/data/srf_table.csv`,
-  `hypernet/wiggles/lab_fwhm_compare_summary.csv`,
-  `lab_window_pattern_summary.csv`, `lab_inversion_summary.csv` and
-  `phase0c_stability*.csv`.*
-
-*The numbers not in the Logs come from
-`python -m hypernet.wiggles.lab_g0_numbers`.  The criteria are those of
-`docs/wiggles_planning.md` §4.*
+*Criteria: `docs/wiggles_planning.md` §4.  Data: the 224 delivered sequences.
+The SRF table, shapes and scales use only the 83 clear sequences of the `cal`
+half; the stability tests use all sequences.  Numbers: tasks 1-10 (Logs of
+`wiggles_l1a_prompts.md`) and `python -m hypernet.wiggles.l1a_g0_numbers`
+(`l1a_g0_numbers.csv`).  Widths are in nm; ΔFWHM = FWHM_L − FWHM_E, with
+Gaussian-equivalent widths.*
 
 ## Verdict
 
-**Provisional pass, with conditions.  G0 stays open until Phase 0b fits the
-L1A delivery.**
+**G0 passes.  Part B can start.**
 
-- **G0(a), the SRF mismatch (H2): pass, per instrument.**
-  - H2 is real and large on three instruments (120242, 122302, 122304:
-    ΔFWHM 0.35-0.49 nm field, 0.39-0.47 nm lab).  It is absent on four
-    (121222, 121231, 122303, 122305).
-  - Field and lab agree on every class.  For 122303 that holds only once the
-    method is set from the lab.
-  - The criterion as written ("on most instruments") would drop H2, because
-    4 of 7 are E ≈ L.  §4 now has a per-instrument wording (edit 1, applied
-    2026-10-18).
-- **G0(b), stability: pass.**  The field spread is ≤ 0.06 nm.  Recalibration
-  jumps are ≤ 0.03 nm and the lab epochs agree to ≤ 0.12 nm, all against
-  0.2 nm.  **Phase 2 ships the per-instrument SRF table**, so
-  `TABLE_IS_DEFAULT` stays True.
-- **G0(c), the wavelength scale: triggered, and already handled.**
-  - The centroid offsets are ≤ 0.10 nm, on the air scale.
-  - The dispersion is not: shift + stretch reaches 0.1-0.24 nm at the ends
-    of 390-870 nm, systematically on every Ld channel.  The lab polynomial
-    also misses its own lines by ±0.09 nm.
-  - The wavelength correction §4 calls for is Phase 2's per-sequence shift
-    + stretch, with the common window pattern removed.  It stays in front
-    of everything else.  `APPLY_CENTROID_OFFSET` stays False.
-- **What would change it:** an L1A E SRF that differs from the table by
-  > 0.07 nm, or a class flip on any instrument.  Also an E grid that is not
-  the inferred lab epoch, which is testable only with the L1A: this would
-  break the E grids and the inversion route.  Or a stability failure at the
-  scan level (low sun, broken cloud), which L2 cannot see.
+- **(a) SRF mismatch: pass, per instrument.**  `srf` on 120242, 122302 and
+  122304 (ΔFWHM 0.38-0.54); `linear` on 121222, 121231, 122303 and 122305
+  (−0.10 to +0.05).  Every class agrees with the lab, now without an override.
+- **(b) Stability: pass.**  An instrument keeps its SRF across sun angle, sky
+  and season.  A per-instrument table is the right product.
+- **(c) Wavelength scale: triggered, on 121231 only,** at the red end.  The
+  shift and stretch correction stays on for every instrument.
+  *Changed at gate G3 (2026-12-16): it is applied only on the three `srf`
+  instruments.  On the others, 121231 included, it brought no gain.*
 
-## Criteria
+**The weakest points:**
+- 120242 and 121222 (2021) rest on 3 sequences each, 121222 (2025) on 4;
+- widths are measured from 395 to 865 nm only.  Beyond that, the 936 nm water
+  band included, they are extrapolated;
+- the common window pattern is removed but only partly explained.
 
-| # | Criterion (plan §4) | Result | Status |
+## The criteria
+
+| | Criterion (plan §4, shortened) | Result | Status |
 |---|---|---|---|
-| (a) | FWHM_E(λ) = FWHM_L(λ) within the fit uncertainty on most instruments → drop H2 | ΔFWHM = L − E, median 400-680 nm (Gaussian-equivalent): field 0.35 / 0.44 / 0.39-0.49 nm and lab 0.44 / 0.47 / 0.39 nm on 120242 / 122302 / 122304.  On the other four: field −0.06 to +0.04 (122303 +0.17), lab −0.06 to +0.02.  Two classes: in the lab there is a 0.37 nm gap (0.02 → 0.39 nm) around the G1 threshold of 0.15 nm | **Pass per instrument** (H2 needed on 3/7).  The wording is ambiguous |
-| (b) | SRFs stable: spread across SZA, sky and season < ~0.2 nm, no jump at recalibration that the cal files do not explain → ship a per-instrument table | Field (224 L2B sequences, own E grids): largest FWHM std 0.021-0.059 nm in every group; over each group's SZA range ≤ 0.08 nm; over its sky-index range ≤ 0.09 nm (Ld only, 2-4σ, Ring-like; E ≤ 0.03, n.s.); season slopes ≤ 0.05 nm/unit.  Recalibration: 122304 E +0.025-0.029 nm (5-7σ), Ld ≤ 0.02; 121222 E −0.028 nm at 400, Ld n.s.  Site (122302 BEFR/THFR) ≤ 0.012 nm.  Lab epochs: FWHM ≤ 0.012 nm (122302, 122304, 2023→2024) and ≤ 0.12 nm (120242 E, 2020→2024); polynomial ≤ 0.04 nm, and ≤ 0.10 nm on 120242, which is mostly a lamp/line-set change (task 4) | **Pass** (no cal files to "explain" jumps, but every jump is < 0.03 nm) |
-| (c) | Centroid offsets > ~0.1 nm systematically on some instrument → wavelength recalibration first | Table offsets vs HSRS (air): −0.05 to +0.10 nm (largest: 122304 Ld, 0.09-0.10).  Scale: shift +0.00 to +0.05 nm at 630 nm, stretch +0.03 to +0.11 nm per 240 nm (Ld 121231 0.11); the Phase 0d trend is 0.12-0.24 nm across 390-870 nm on Ld, 0.03-0.12 on E.  The lab polynomial misses its own lines by +0.09 (405) / −0.09 (546) / ~±0.1 nm (NIR) on every instrument | **Triggered** (the dispersion, not the centroid).  Handled by Phase 2's scale correction |
+| (a) | ΔFWHM below 0.15: `linear`; above: `srf`.  The lab cross-checks; L1A decides a disagreement | Largest `linear` value 0.05, smallest `srf` value 0.38.  No class changes when any one sequence is left out, with the old window weights, or without a fitted curve | **Pass** |
+| (b) | Spread below ~0.2; recalibration jumps below ~0.1; lab epochs agree to ~0.2 | Standard deviation ≤ 0.114 (E), 0.169 (Ld), 0.195 (Lu).  Jumps ≤ 0.045.  Lab epochs ≤ 0.12 (provisional report) | **Pass** |
+| (c) | Offset or scale error beyond ~0.1 anywhere in 390-870 nm on some instrument: correct the wavelengths first | 121231 at 870 nm: E +0.13 ± 0.02, Ld +0.21 ± 0.02.  All others ≤ 0.092.  Centroid offsets ≤ 0.064 | **Triggered; handled** |
 
-### G0(a) in detail: two classes, one definition issue
+### (a) The classes
 
-- **The lab confirms the field split.**  Lab minus table FWHM at 436/546
-  nm, comparing like with like (task 3, `srf_table.csv`
-  `lab_minus_table_*`):
-  - Gaussian E rows: −0.05 to +0.13 nm;
-  - Ld rows: −0.08 to +0.05 nm;
-  - super-Gaussian E rows: −0.13 to +0.02 nm.
+| instrument, RAD cal | n | ΔFWHM | one sequence left out | old weights | no curve | L2 | lab | class |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| 120242, 2024-11 | 3 | 0.38 ± 0.03 | 0.38 to 0.45 | 0.56 | 0.46 | 0.35 | 0.44 | srf |
+| 121222, 2021-10 | 3 | −0.10 ± 0.07 | −0.18 to −0.06 | −0.02 | −0.04 | −0.06 | −0.04 | linear |
+| 121222, 2025-03 | 4 | 0.00 ± 0.08 | −0.04 to 0.02 | −0.06 | 0.00 | −0.05 | −0.04 | linear |
+| 121231, 2021-10 | 13 | −0.03 ± 0.03 | −0.05 to −0.01 | 0.04 | −0.03 | 0.04 | 0.02 | linear |
+| 122302, 2023-01 | 24 | 0.39 ± 0.02 | 0.38 to 0.41 | 0.39 | 0.43 | 0.44 | 0.47 | srf |
+| **122303, 2023-01** | 6 | **0.05 ± 0.03** | 0.02 to 0.09 | −0.02 | 0.02 | **0.17** | −0.02 | linear |
+| 122304, 2023-01 | 8 | 0.54 ± 0.03 | 0.52 to 0.58 | 0.49 | 0.47 | 0.49 | 0.40 | srf |
+| 122304, 2024-11 | 12 | 0.45 ± 0.04 | 0.41 to 0.47 | 0.42 | 0.44 | 0.39 | 0.39 | srf |
+| 122305, 2023-01 | 10 | 0.05 ± 0.03 | 0.03 to 0.07 | −0.01 | 0.06 | 0.03 | −0.06 | linear |
 
-  Lab and table give the same G1 method on every row, once 122303 is set
-  from the lab.
-- **122303 is the exception in the data.**
-  - With its own E grid, its Gaussian E narrows by 0.02-0.04 nm, and the
-    field ΔFWHM rises from 0.138 to 0.173 nm, over the 0.15 nm threshold.
-  - The lab ΔFWHM is −0.024, and E ≈ L on every lamp line.
-  - The table sets `linear` from the lab (`method_from = lab`, with a
-    note).  This is the only data-lab disagreement.
-- **The flat-topped E.**
-  - On 120242, 122302 and 122304, the lab E lines are super-Gaussian:
-    p = 2.53 / 2.93 / 2.76-2.81, with χ²_sg / χ²_g = 0.49 / 0.09 / 0.50
-    against Setup Q7's threshold of 0.5.  The L lines are Gaussian on every
-    unit.
-  - The FWHM of a flat-topped SRF is 0.25-0.30 nm larger than its
-    Gaussian-equivalent width.  G1's threshold was set with Gaussian SRFs,
-    and the lab's quoted FWHMs behave like Gaussian-fit widths.
-  - So the table's ΔFWHM and `method` use the Gaussian-equivalent E width,
-    while the convolution uses the shaped SRF.  On shaped widths,
-    `delta_fwhm_shaped` would give 0.12-0.24 nm, and would flip 122304 @
-    2024-11 to `linear`.
-- **The "E from L2 reads 0.06-0.09 nm wide" bias is withdrawn.**  Against
-  the lamp, with own E grids, the E-specific excess has a median of
-  −0.055 nm over the 9 Release 2 models.  The lab's FWHM definition alone
-  explains −0.048 of that.  The +0.064 nm L2-vs-L1A difference is one VEIT
-  sequence.
+- "No curve" is the median over the windows of the measured Ld − E difference,
+  without the quadratic.  "Old weights" are those of the L2 table.
+- The errors are bootstraps over the sequences.  For 3 or 4 sequences they are
+  too small; the choice of window weights moves 120242 by 0.18.
+- **122303 is settled.**  Its L2 value of 0.17 came from the noisy window
+  weights: with equal weights L2 gives 0.02 as well (task 3).
+- L1A is not closer to the lab overall: the mean |ΔFWHM − lab| is 0.074,
+  against 0.060 for L2.  122304 in 2023 is 0.14 above the lab.
+- H2 (the SRF mismatch) predicts 52-85 % of the measured wiggle on the narrow-E
+  instruments, H1 (the grid offset) 2-11 %.  On the others H1 and H2 together
+  are 6-18 %, so their line structure has another cause (task 5).
+
+### (b) Stability
+
+- **Sun angle:** E +0.002 and Ld +0.004 per 10°, negligible.
+- **Sky:** E does not change.  Ld appears about 0.03 narrower from clear to
+  overcast; this goes away when line in-filling is fitted, so it is not the
+  SRF.  Only 3 sequences are overcast.
+- **Same instrument at two sites** (122302): E agrees to 0.002 ± 0.007,
+  Ld differs by 0.027 ± 0.010.
+- **Recalibrations:** 122304 E +0.024 ± 0.009; 121222 E −0.045 ± 0.015.  Both
+  unexplained, both below 0.1.  Read from the fitted curves at single
+  wavelengths the jumps are up to 0.09 ± 0.05 (121222 E, 700 nm).  The table has one row per calibration period,
+  so they are followed anyway.
+- **Single sequences** look noisier than they are.  Window by window the spread
+  is 0.014-0.033; the rest is noise of the fitted curve.  The full *range* of
+  single-sequence curves does exceed 0.2 (up to 0.96), for the same reason.
+- **Ld and Lu agree** in the blue once in-filling is fitted.  Above 600 nm Lu is
+  0.04-0.05 narrower, which is not explained.
+
+### (c) The wavelength scale
+
+Scale error after removing the common window pattern, period medians:
+
+| | at 390 nm | at 870 nm | spread of single sequences, 390 / 870 nm |
+|---|---|---|---|
+| E | −0.075 to +0.043 | −0.011 to +0.127 | 0.02 / 0.04 |
+| Ld | −0.092 to −0.002 | −0.040 to +0.205 | 0.02 / 0.05 |
+
+- With the window pattern left in, 8 of the 9 Ld groups exceed 0.1 (up to 0.35)
+  and 2 of the 9 E groups.  That is where the provisional report's 0.1-0.24 on
+  every Ld channel came from.
+- **The period median will do most of the work.**  A single sequence meets the
+  0.03 error limit in 37 % of the clear E spectra and in 1 of 83 for Ld.
+- That is acceptable.  The spread of single sequences about the median is a
+  ceiling on what the median misses, and it is typically at or below the 0.05
+  that gate G1 allows.  It exceeds 0.05 at 870 nm for E on 121222 (2021) and
+  122305 (0.06), both `linear`, and for Ld on four groups (up to 0.08, 120242).
+- The scale affects what is left of the wiggles by ≤ 1 % (task 5).
 
 ## Per-instrument SRF summary
 
-| instrument | class | ΔFWHM field (Gaussian-equivalent) | ΔFWHM lab | E shape (p) | method | method_from | processor epoch (L / E status) | E epoch testable from L2? |
-|---|---|---|---|---|---|---|---|---|
-| 120242 | narrow-E | 0.353 (2024-11) | +0.436 (2024_05) | super-Gaussian 2.527 | srf | data | 2024_05, pixel window of 2020_09 (`CROP_EPOCH`) (verified / inferred_L) | no: consistent at the gross level only |
-| 121222 | E ≈ L | −0.057 (2021-10), −0.047 (2025-03) | −0.039 (2021_07) | Gaussian | linear | data | 2021_07 for both periods; no lab epoch for 2025-03 (verified / inferred_L) | no |
-| 121231 | E ≈ L | 0.035 | +0.018 | Gaussian | linear | data | 2021_07 (verified / inferred_L) | no |
-| 122302 | narrow-E | 0.438 | +0.469 | super-Gaussian 2.934 | srf | data | 2023_01; the 2024_09 lab epoch is unused (verified / inferred_L) | no |
-| 122303 | E ≈ L | 0.173 | −0.024 | Gaussian | **linear** | **lab** | 2023_01 (verified / inferred_L) | no |
-| 122304 | narrow-E | 0.491 (2023-01), 0.390 (2024-11 R2), 0.477 (VEIT L1A) | +0.395 / +0.389 | super-Gaussian 2.757 / 2.805 | srf | data | 2023_01 for both periods, after the 2024-11 recalibration too (verified / **verified**) | **yes** (VEIT L1A) |
-| 122305 | E ≈ L | 0.026 | −0.062 | Gaussian | linear | data | 2023_01 (verified / inferred_L) | no |
+From `hypernet/data/srf_table_cal.csv`.  E at 550 nm is the width of the SRF as
+used; in brackets, its Gaussian equivalent.
 
-Every row is `provisional`; `e_grid` = `own` everywhere.  The grids come from
-`labcal.grid_for`.  They reproduce VEIT's L1A E and L to ≤ 2.5e-5 nm, and
-every Release 2 L grid to ≤ 3.9e-5 nm.
+| instrument, RAD cal | E shape | E at 550 nm | Ld at 550 nm | method | E grid |
+|---|---|---:|---:|---|---|
+| 120242, 2024-11 | flat-topped, p 2.53 (lab) | 2.36 (2.18) | 2.56 | srf | verified |
+| 121222, 2021-10 | Gaussian | 2.69 | 2.58 | linear | verified |
+| 121222, 2025-03 | Gaussian | 2.63 | 2.63 | linear | verified |
+| 121231, 2021-10 | Gaussian | 2.80 | 2.77 | linear | verified |
+| 122302, 2023-01 | flat-topped, p 2.93 (lab) | 2.44 (2.19) | 2.57 | srf | verified |
+| 122303, 2023-01 | Gaussian | 2.64 | 2.69 | linear | verified |
+| 122304, 2023-01 | flat-topped, p 2.46 (field) | 2.42 (2.24) | 2.80 | srf | verified |
+| 122304, 2024-11 | flat-topped, p 2.46 (field) | 2.46 (2.29) | 2.73 | srf | verified |
+| 122305, 2023-01 | Gaussian | 2.61 | 2.67 | linear | verified |
 
-"Testable from L2" (task 5): inverting the L2 irradiance with a grid that is
-off by ≤ 0.05 nm is self-consistent.  It returns the same spectrum, resampled
-at that grid's positions, with no ringing and no scale signature.  So only
-gross grid errors are excluded: the 122304 proxy rings 1.4-2.6× more on 5 of
-6 instruments.
+- A Gaussian E is excluded on all three narrow-E instruments.  The shape was
+  chosen from the solar lines in E, by a rule fixed beforehand, without looking
+  at ρw.
+- On 122304 the rule gave the lab shape for 2023 (by 0.004 in p) and the field
+  shape for 2024.  JXP chose one field shape for both (Q&A Task 8).
 
-## Supporting findings
+## What the delivery had to confirm
 
-- **The scale is air**, settled by the lab: all 19 lamp reference lines are
-  NIST air wavelengths.
-- **Processor grids.**  There is one lab polynomial per instrument, not one
-  per calibration period, cropped to 350 ≤ λ < 1100 nm.  On 120242 the
-  pixel window is the one its 2020_09 polynomial selects, with 2024_05
-  wavelengths (`labcal.CROP_EPOCH`), so its E has 1539 px.
-- **The old 122304 proxy E grid hardly mattered.**  Re-fitting with own E
-  grids moved the E widths by ≤ 0.055 nm and the E scale by ≤ 0.003 nm, and
-  the common window pattern by ≤ 0.0025 nm.  `via_grid` uses the grid only
-  as sampling positions.
-- **The common polynomial residual** (task 4) is a fitting artefact of
-  4th-order polynomials over 297-1084 nm that include the Xe lines.
-  - Without Xe, the rms falls from 0.061-0.071 to 0.026-0.029 nm.  120242
-    2020_09, which has Kr and no Xe, has σ 0.03.
-  - It is still a real error of the processor grid.
-  - It explains a smooth part of the field window pattern: 21 % of its
-    variance with the no-Xe variant, 2.5 % with Q13's default.
-  - It does not explain the ±0.2 nm window-to-window structure, nor the
-    405 nm sign or the 435 nm size.
-- **Native-grid E from L2**, by inversion, matches VEIT's L1A E to 1.5e-5
-  (5e-5 max) over 400-900 nm with the right grid.  Its widths equal the
-  `via_grid` route's to ≤ 0.011 nm.
+From the provisional report:
 
-## What it means for Phase 2
+- [x] **E widths on native grids.**  All 7 instruments fitted.  The width of
+      a sequence agrees between L1A and L2 to 0.011.  With the old window
+      weights, 8 of 9 E curves meet 0.07; 121222 (2021) missed by 0.003.  With
+      equal weights all do, within 0.027.
+- [x] **The class of 122303:** `linear`.  *Confirmed by JXP.*
+- [x] **The E wavelength grids:** all six inferred epochs verified, to
+      2.5e-5 nm.  This includes 121222 after 2025-03, 122302 and 122304 (the
+      2024-09 lab epoch is indeed unused), and 120242's 1539-pixel window.
+- [x] **The E shape in sunlight:** flat-topped.  *Shapes confirmed by JXP,
+      per instrument.*
+- [x] **Scan-level stability:** broken cloud changes E by −0.009 ± 0.005, and
+      low sun by +0.013 ± 0.004.  The S/N limit of `calibrate_srf` is sound;
+      its error limit is now 0.07.
+- [x] **Ld = Lu**, in the blue, with in-filling fitted.  The red difference
+      (0.04-0.05) is open.
+- [ ] **The cal files: reopened as "cannot be settled".**  We have the public
+      v2.1 set, not v2.3.  Its wavelengths match ours.  It holds no SRF, and
+      nothing after January 2023 for 122304, so it cannot explain that
+      instrument's +0.024 jump.  The jump is too small to hold up the gate.
 
-- **SRF source: the table.**  G0(b) passes, so `TABLE_IS_DEFAULT = True`
-  stays (current value in `hypernet/srftable.py`: True).
-  `srfcal.calibrate_srf` stays the alternative.  All rows stay
-  `provisional`; `SOURCE_RANK` puts Phase 0b L1A rows first when they
-  exist.
-- **Wavelength correction: keep it, first.**
-  - The per-sequence shift + stretch, with the period median as fallback
-    (`scale_or_fallback`) and the empirical common pattern removed
-    (`load_window_pattern`).
-  - Task 4 found no case for a lab-derived pattern option, so none was
-    added.
-  - The processor grids are now the lab polynomials (`grid_for`).  No grid
-    recalibration beyond the scale fit is supported by the evidence.
-- **Centroid offset: not applied.**  `APPLY_CENTROID_OFFSET = False` stays
-  (current value: False).  The offsets (≤ 0.10 nm) are the shift term of the
-  scale fit, which is applied instead.
-- **The method** is G1's rule on the Gaussian-equivalent ΔFWHM:
-  - `srf` on 120242, 122302, 122304;
-  - `linear` on 121222, 121231, 122305, and on 122303 (from the lab).
-- **The SRF shape** is in the table: super-Gaussian E with the lab p on the
-  three narrow-E units.  `srf_for` returns it, and `interpolate_ed_to_l`
-  convolves with it.  See open issue 1 before treating that as the default.
+Also settled since: the fault in O₂-A and O₂-B on VEIT is in the model
+irradiance, not the E shape (task 8); and the L2 width bias columns are gone
+from the table.
 
-## Open issues G0 inherits
+## What it means for the code
 
-1. **The lab E shape costs O₂-A on VEIT** (task 3).
-   - `srf` with the lab super-Gaussian E (p 2.805) improves the solar lines
-     beyond the Gaussian `srf`: Ca K 0.0090→0.0087, G band 0.0088→0.0075,
-     Mg b 0.0037→0.0025, Hα 0.0033→0.0029.
-   - But it worsens O₂-A (0.0076→0.0198) and O₂-B (0.0028→0.0048).  The
-     overall line/away ratio goes from 1.60 to 2.54, and linear is 2.45.
-   - The free-p field fit prefers p ≈ 2.4-2.5, against the lab's 2.8.
-   - In the twin, a shape-aware correction recovers 100 %, and a Gaussian
-     one 49-63 %.
-   - The table now carries the lab shape, so the snippet's default
-     convolution is shaped.  **Recommend a decision** before Phase 3:
-     Gaussian rows until L1A E shapes exist, or a per-band rule.
-2. **The G1 threshold for shaped rows.**  It is applied to
-   Gaussian-equivalent widths, a choice made in task 3 that JXP should
-   confirm.  The threshold was never derived for a shaped E.
-3. **122303: data vs lab.**  The field (own grid) gives ΔFWHM 0.173, the lab
-   −0.024.  The table follows the lab.  The L1A E width decides.
-4. **The common window pattern: about 80 % unexplained** (task 4: partly
-   resolved).  The ±0.2 nm per-window structure at 415, 505, 605 and 665 nm
-   is not the SRF shape, HSRS line positions, the E grid or the lab
-   polynomial.  It stays removed empirically.
-5. **The withdrawn L2 bias.**  `delta_fwhm_l1a_est` and so
-   `method_sensitive` still use the one-sequence VEIT +0.064 nm.  The lamp
-   says the bias is ≈ 0, so whether to drop that column is JXP's call.
-6. **The E epoch on six instruments is inferred from L only** (task 5): the
-   L2 inversion cannot check it at ≤ 0.05 nm.  This matters most for:
-   - 121222 2025-03 (no lab epoch for that recalibration);
-   - 122302, and 122304 after 2024 (lab epochs 2024_09 exist but are
-     unused);
-   - 120242's E crop (1539 px).
-7. **From Phase 2 (carried):**
-   - H₂O 936 nm with a fixed PWV;
-   - Emod's 380-1000 nm range;
-   - shape errors invisible to G3's trigger;
-   - the processor's `mcsteps = 0`.
+| | now | after G0 |
+|---|---|---|
+| `TABLE_IS_DEFAULT` | True | **True.**  `calibrate_srf` stays the alternative |
+| `APPLY_CENTROID_OFFSET` | False | **False.**  The scale fit contains the offset.  The offsets are also biased by the window pattern (task 7) |
+| `srf_table.csv` | from L2, `provisional` | unchanged until task 19.  Part B uses `srf_table_cal.csv` |
+| lab override for 122303 | active in `srf_table.csv` | not needed in the L1A tables |
 
-## What the L1A delivery must still confirm
+The docstring of `hypernet/srftable.py` now says that G0 is closed.  No switch
+changed value.
 
-- [ ] **E SRF widths on native grids** for all 7 instruments (Phase 0b,
-      `srf_models.parquet`), replacing the L2-derived rows (`SOURCE_RANK`
-      `phase0b_l1a`).  The L2-derived widths must agree to ≲ 0.07 nm, the
-      G1 tolerance on FWHM_E.
-- [ ] **The class of 122303** from its L1A E: ΔFWHM < 0.15 nm (lab) or
-      0.17 nm (field, L2).
-- [ ] **The E wavelength grids** the processor used, on the six instruments
-      other than 122304:
-  - [ ] 121222 after its 2025-03 recalibration;
-  - [ ] 122302 and 122304 after 2024-09 (lab 2024_09 unused?);
-  - [ ] 120242's E pixel window (1539 px under `CROP_EPOCH`).
-- [ ] **The E SRF shape in sunlight**: free-p fits on L1A E against the lab
-      p.  Then whether the table uses the lab p, the field p or a Gaussian,
-      which bears on the O₂-A result.
-- [ ] **Scan-level stability**: per-scan fits, `ed_cv_750` (broken cloud),
-      and low-sun E in the blue (`calibrate_srf`'s low-blue thresholds,
-      untested on real data).
-- [ ] **Ld = Lu**, the internal check of the L channel, and the Lu/Ld scan
-      split.
-- [ ] **The cal `.nc` files** (`HYPERNETS_CAL_HYPSTAR_*_{RAD,IRR}_v2.3.nc`):
-      what they hold (wavelength coefficients, `bandwidth`), and whether
-      they explain the recalibration jumps (122304 E +0.03 nm).
-- [ ] **Then** Phase 0 task 14 (the final G0), with Phase 0b's tables
-      outranking these.
+## Open issues, none blocking
 
-## Edits to `docs/wiggles_planning.md` §4 (applied 2026-10-18)
+1. **G3 is a close call on 122304.**  The forecast reduction is 41 %, at the
+   threshold of about 40-46 % for its ΔFWHM.  122302: 54 %; 120242: 46 %.  These
+   are predictions on the `cal` half; `srf` itself was not run.
+2. **Half or more of the wiggle remains** after the predicted part is removed,
+   and part of that is shared with the E ≈ L instruments.  Cause not tested.
+3. **The window pattern** (0.12 rms).  It is fixed in wavelength.  Water vapour
+   explains 33 % of its variance in E and 48 % in Ld.  The rest is the size of
+   the HSRS reference's own uncertainty, which is the leading candidate.
+4. **936 nm.**  `srf` is no better than `linear` there, probably because the
+   widths are extrapolated.  The water bands stay linear by default.
+5. **O₂-A and O₂-B** are run both ways in Part B and not scored.
+6. **121231** is `linear` but has the largest scale error.  E and Ld differ
+   by 0.08 at 870 nm.  The snippet applies the scale there too, so its
+   `linear` is not the processor's.  Part B should report both.
 
-The five edits proposed in the Q&A entry "Gate #6" of
-`wiggles_lab_data_prompts.md` were approved by JXP and applied on
-2026-10-18:
+## Edits to the plan
 
-1. G0(a) per instrument;
-2. G0(b) with lab epochs and a ~0.1 nm bound on recalibration jumps;
-3. G0(c) with the shift/stretch dispersion and the `labcal` grids;
-4. the super-Gaussian clause in Phase 0's first bullet;
-5. the provisional-G0 status line under *Gate G0*.
+The four edits to `docs/wiggles_planning.md` §4 in Q&A "Task 11", question 3,
+were approved by JXP and applied on 2026-12-16.

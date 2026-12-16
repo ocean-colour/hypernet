@@ -200,9 +200,9 @@ stability, from the data themselves.
 
 - Parameterise each channel's SRF as a Gaussian whose FWHM is a quadratic in
   λ (with a super-Gaussian shape where laboratory line-spread data show one,
-  its exponent from the lab and checked against the field), fitted to ~10
-  clean solar/telluric lines per spectrum (the lines in the
-  table above plus Ca H/K as a blended pair). Fit E from L1A_IRR and L from the
+  its exponent from the lab, or from the field where the field fit excludes the
+  lab value), fitted to ~10 clean solar/telluric lines per spectrum (the lines
+  in the table above plus Ca H/K as a blended pair). Fit E from L1A_IRR and L from the
   Ld and Lu scans of L1A_RAD separately; Ld = Lu is the internal check.
 - Line depths in Ld are affected by rotational-Raman filling-in (the Ring
   effect); widths much less so. We fit widths and centroids and treat depths
@@ -219,24 +219,25 @@ stability, from the data themselves.
 
 *Gate G0:* (a) Per instrument: where ΔFWHM = FWHM_L − FWHM_E (median over
 400–680 nm, Gaussian-equivalent widths) is below 0.15 nm (gate G1), H2 is not
-needed and the processor's linear interpolation is kept; where it is above,
-the `srf` method applies. Lab line-spread data, where they exist, cross-check
-the class; a disagreement is resolved from the L1A E, not silently. (b) If the
-SRFs are stable per instrument (spread across SZA, sky and season below
-~0.2 nm; any jump at recalibration below ~0.1 nm or explained by the cal
-files; lab calibration epochs, where available, agreeing to ~0.2 nm), Phase 2
-ships a per-instrument SRF table. If not, Phase 2 must self-calibrate the SRF
-from each sequence's own Fraunhofer lines, and the plan's cost rises. (c) If
-centroid offsets, or the wavelength-scale shift and stretch, exceed ~0.1 nm
-systematically anywhere in 390–870 nm on some instrument, a wavelength
-correction (per-sequence shift + stretch against the model irradiance, with a
-calibration-period fallback) goes into the function before anything else. The
-processor's grids are the lab wavelength polynomials
-(`hypernet.labcal.grid_for`); the correction is relative to them. A
-provisional evaluation from Release 2 L2 and the laboratory data
-(`claude_prompts/wiggles/gate_G0.md`, 2026-10-18) passes (a) per instrument
-and (b), and triggers (c), handled by the wavelength-scale correction; the
-final G0 waits for the L1A.
+needed and the processor's linear interpolation is kept; where it is above, the
+`srf` method applies. Lab line-spread data, where they exist, cross-check the
+class; a disagreement is resolved from the L1A E, not silently. (b) If the SRFs
+are stable per instrument (standard deviation across SZA, sky and season below
+~0.2 nm; any jump at recalibration below ~0.1 nm or explained by the cal files;
+lab calibration epochs, where available, agreeing to ~0.2 nm), Phase 2 ships a
+per-instrument SRF table. If not, Phase 2 must self-calibrate the SRF from each
+sequence's own Fraunhofer lines, and the plan's cost rises. (c) If centroid
+offsets, or the wavelength-scale shift and stretch, exceed ~0.1 nm
+systematically anywhere in 390–870 nm on some instrument (after removing the
+window pattern common to all instruments), a wavelength correction (per-sequence
+shift + stretch against the model irradiance, with a calibration-period
+fallback) goes into the function before anything else. The processor's grids are
+the lab wavelength polynomials (`hypernet.labcal.grid_for`); the correction is
+relative to them. The final evaluation from the L1A
+(`claude_prompts/wiggles/gate_G0.md`, 2026-12-16) passes (a) per instrument,
+with `srf` on 120242, 122302 and 122304 and `linear` on the other four, and
+passes (b). It triggers (c) on 121231; the wavelength-scale correction handles
+it. After Phase 3 it is applied only where `srf` is used.
 
 ### Phase 1 — Twin experiment (no data dependency)
 
@@ -342,26 +343,40 @@ pattern of unknown origin. On VEIT, `srf` cuts the Ld/Ed line excess from
 On every requested sequence: recompute ρw with the three methods from L1A
 (using the L1C/L2A Lw and skyglint terms unchanged) and compare.
 
-*Metrics:* rms ρw'' within ±5 nm of the ten lines vs away from them, before
-and after; corr(ρw'', Ed''/Ed), which should go to ~0; the O2-A and Hα
-regions in particular. *Not erasing real features:* the 683 nm fluorescence
-peak at the clear and turbid sites and the pure-water absorption shoulders
-above 600 nm must be unchanged away from the lines; the spectrum must not
-become smoother than the away-from-lines floor. A cross-system control: at
-VEIT the PANTHYR system (VEIT_P, separate TriOS RAMSES E and L radiometers, ~10 nm FWHM)
-gives an L2 ρw'' with different wiggle physics; no data are requested for it.
+*Metrics:* rms ρw'' within ±5 nm of the ten lines vs away from them, before and
+after; corr(ρw'', Ed''/Ed) against the model irradiance, which should go to ~0
+(against the measured Ed it stays near −0.2 even without an SRF mismatch); the
+O2-A and Hα regions in particular. *Not erasing real features:* the 683 nm
+fluorescence peak at the clear and turbid sites and the pure-water absorption
+shoulders above 600 nm must be unchanged away from the lines; away from the
+lines the spectrum must not become smoother than the twin experiment predicts,
+within 5 %. A cross-system control: at VEIT the PANTHYR system (VEIT_P, separate
+TriOS RAMSES E and L radiometers, ~10 nm FWHM) gives an L2 ρw'' with different
+wiggle physics; no data are requested for it. At 10 nm it cannot resolve the
+wiggles, so it can show harm but cannot confirm the correction.
 
-*Gate G3:* the line-region ρw'' excess is reduced by the amount Phase 1
-predicts for the measured SRF difference (the noise row of
-`hypernet/wiggles/phase1_prediction.csv`, observable excess
-√(rms²_line − rms²_away) of ρw'' at h = 1 nm; e.g. 60–75 % at ΔFWHM 0.5 nm,
-≈ 0 below 0.1 nm), on most sequences and instruments,
-without a detectable change in the control regions. If the residual after
-correction still correlates with Ed''/Ed, the SRF model (Gaussian, quadratic
-FWHM) is revisited before the tech note is written. The Ed''/Ed correlation
-does not reveal an SRF-shape error (Phase 2 task 9b: |r| < 0.2), so the
-achieved reduction is also compared with the non-Gaussian rows of
+*Gate G3:* the line-region ρw'' excess is reduced by the amount Phase 1 predicts
+for the measured SRF difference (the `realistic` rows of
+`hypernet/wiggles/phase3_prediction.csv`, observable excess √(rms²_line −
+rms²_away) of ρw'' at h = 1 nm over five solar lines; 66 % at ΔFWHM 0.4 nm, 73 %
+at 0.5 nm, 8 % at 0.1 nm; the gate asks for three quarters of it), on most
+sequences and instruments, without a detectable change in the control regions.
+If the residual after correction still correlates with Ed''/Ed, the SRF model
+(Gaussian, quadratic FWHM) is revisited before the tech note is written. The
+Ed''/Ed correlation does not reveal an SRF-shape error (Phase 2 task 9b: |r| <
+0.2), so the achieved reduction is also compared with the non-Gaussian rows of
 `hypernet/wiggles/phase2_shape_check.csv`.
+
+**Phase 3 outcome (2026-12-16):** G3 was not fully met. On the hold-out half,
+`srf` removes 64 % of the line excess on 122302 (predicted 65 %), 56 % on 120242
+(4 sequences) and 51 % on 122304, where the minimum was 54 %. Every sequence
+with an excess improves on these three. `ruddick2023` removes none of it. The
+fluorescence peak and the water shoulders do not change. A structure common to
+both instruments at VEIT, of unknown origin, limits what 122304 can gain to
+about 59 %. `srf` is accepted for the three instruments with this miss on
+record. On the other four the wavelength-scale correction brought no gain (and
+failed the no-harm limit on 121231), so they keep linear interpolation
+unchanged. Water vapour is not fitted by default.
 
 ## 5. Data request
 

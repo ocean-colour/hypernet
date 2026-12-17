@@ -39,15 +39,15 @@ licence
 provenance
 ```
 
-<!-- Slot for the future package-API section. When `hypernet` grows its own
-     documentation, add a second toctree here, e.g.
-
 ```{toctree}
 :maxdepth: 2
 :caption: The hypernet package
 
-api/index
+wiggles_interpolate
 ```
+
+<!-- Slot for the future package-API section: when `hypernet` grows its own API
+     documentation, add `api/index` to the toctree above.
 
      Sphinx reads .rst and .md in one project, so those pages may be written in
      reStructuredText with autodoc + napoleon, as the sibling IOPtics docs are. -->

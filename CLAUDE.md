@@ -40,7 +40,10 @@ Repository layout:
   by Read the Docs (`.readthedocs.yaml` at the repo root, `docs/conf.py`,
   `docs/requirements.txt`).  The guide is Markdown parsed by MyST: `index.md`
   carries the byline and the toctree, and the eleven page files follow the
-  reading order set in `claude_prompts/howto_prompts.md`.
+  reading order set in `claude_prompts/howto_prompts.md`.  A second toctree,
+  "The hypernet package", holds `wiggles_interpolate.md`, the guide to
+  `hypernet/snippets/interpolate_wav_srf.py` (its example and tables are checked
+  by `hypernet/tests/test_snippet_docs.py`).
   - ⚠ **Every `.md` file in `docs/` becomes a published page.**  One left out of
     the toctree is still built and still served at a guessable URL, so anything
     not meant for the public site must go in `exclude_patterns` in `conf.py` or

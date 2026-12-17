@@ -516,7 +516,17 @@ Those are marked deprecated there.  Scope and decisions are in
 
     Log your work.
 
-21. **Hand-over and reply.**
+21. **Doc strings and docs**  Before I pass along the new snippet code, 
+I wish for us to improve the docs.  Please:
+   - Improve the docstrings in `hypernet/snippets/interpolate_wav_srf.py` to be more descriptive and informative.  In particular, define each input and output variables on their own line and indicate the expected data type.
+   Make sure to do so for every function in the module.
+   - Create a new doc file named `docs/wiggles_interpolate.md` and describe the purpose of the snippet, how it works, and how to use it.  Include a simple example of how to use the snippet.
+
+   Log your work.
+
+22. **Code/docs for new instruments**  Now add to the `docs/wiggles_interpolate.md` file a section describing how one would incorportate a new instrument so that it can be used with the snippet.
+
+23. **Hand-over and reply.**
     - Check that every deliverable of plan §7 is in `hypernet/` with tests,
       that `pytest -q` passes, and that the snippet's docstring tells a
       processor maintainer what to wire, without assuming anyone will.
@@ -1279,6 +1289,16 @@ becomes "the criterion we fixed before the test".
    decide in task 21.*
 
 >A.  The default is fine
+
+### Task 21 -- 2026-12-16 (Opus 5.5)
+
+Q1.  `docs/wiggles_interpolate.md` goes on the public website when it is pushed to the
+branch Read the Docs builds.  Its section "What to expect" gives the three held-out scores
+from the technical note (64, 51 and 56 %), which rest on Kevin's unreleased delivery.  May
+they be public before Kevin and Joel have seen them?  *Default*: the section stays in the
+page, and you push the page only after the reply of Task 22 is sent.
+
+>A.
 
 ## Logs
 
@@ -2750,3 +2770,35 @@ table.
 - Learned: with scan noise included, the correction is about three times its uncertainty near
   the lines.  The structure that remains after it is not in the budget.
 - Next: JXP reads the note and looks at Figure 6.  Then task 21.
+
+### 2026-12-16 -- Task 21: docstrings and the docs page (Opus 5.5)
+
+- **Docstrings** of `hypernet/snippets/interpolate_wav_srf.py`: the module, the class and all
+  10 functions, helpers included.  Every input and output is on its own line with its type,
+  shape and unit; also the attributes, errors and warnings.  References to our gates, tasks
+  and prompt files are gone, since RBINS cannot use them.  Only docstrings and one comment
+  changed: the syntax trees without docstrings are identical.
+- **Two errors in the old wiring instructions, now corrected:**
+  - The date was passed as `str(acquisition_time)`.  The processor holds that variable in
+    seconds since 1970, so the table lookup would have raised an error on every sequence.  It
+    is now `np.datetime64(int(...), "s")`.
+  - `srf_inputs=True` cannot go through the processor's factory, which passes the same keywords
+    to every class.  The class must be built directly.  Tested with the processor's arguments
+    for `punpy`, on simulated data.
+- **The page** `docs/wiggles_interpolate.md`: purpose, method, what happens per instrument,
+  installation, use, a complete example on simulated data, the processor changes, options,
+  uncertainties, error messages, held-out results.  It is in a second toctree of
+  `docs/index.md`, "The hypernet package".  It shows Figure 1 of the note (model only).
+- **Checked:** the example also runs from an empty data folder (about 1 min, 130 MB
+  downloaded).  The site builds; its one warning is old (below).  I looked at the rendered page.
+- `hypernet/tests/test_snippet_docs.py` (18 tests): each argument has a typed line, the page's
+  tables agree with `srf_table.csv` and the note, the example prints what the page says.
+- `CLAUDE.md` mentions the page.
+- Learned:
+  - `edinterp.choose_method` gives `linear` for 122302 if it is handed the table's own SRFs
+    (0.14 nm), while the table says `srf` (0.40 nm, from Gaussian fits).  The snippet uses the
+    table when it gets an instrument and a date, so results are not affected.  Docstring and page
+    say to pass `method` otherwise.
+  - The site does not render `$...$`; use the `{math}` role.
+  - `docs/wiggles_planning.md` is also served on the site, unlisted.  Not changed.
+- Next: JXP answers Q1 of Task 21.  Then task 22.

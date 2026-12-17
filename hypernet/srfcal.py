@@ -314,7 +314,7 @@ def scale_from_windows(fits, pattern=None):
 def load_window_pattern(path=None):
     """The common per-window offset pattern (window centre -> nm, in -dlam),
     ``hypernet/data/wavescale_window_pattern.csv`` (written by
-    ``hypernet/wiggles/phase2_wavescale.py``)."""
+    ``hypernet/wiggles/final_table.py``)."""
     import os
 
     import pandas as pd

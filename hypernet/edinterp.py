@@ -133,6 +133,29 @@ def _srf_on(srf, own_grid, target_grid):
 
 # --- interpolation kernels ----------------------------------------------------------
 
+#: Where a product that uses ``srf`` falls back on linear interpolation (nm): the water bands,
+#: whose depth needs the sequence's own water vapour, and O2-B and O2-A, where the model absorbs
+#: too much.  The edges at 681 and 888 nm are where ``srf`` and ``linear`` agree; the bands
+#: proper start at 684 and 890 nm (``emod.WATER_REGIONS``, ``hypernet.wiggles.final_seam``).
+LINEAR_WATER = ((700.0, 745.0), (785.0, 845.0), (888.0, np.inf))
+LINEAR_O2 = ((681.0, 700.0), (755.0, 775.0))
+#: Width of the change-over outside each region, nm.
+BLEND_NM = 3.0
+
+
+def linear_share(wave, regions, blend=BLEND_NM):
+    """The share of linear interpolation at each wavelength: 1 inside ``regions``, falling to 0
+    over ``blend`` nm outside them (half a cosine)."""
+    wave = np.asarray(wave, dtype=float)
+    out = np.zeros(wave.shape)
+    for lo, hi in regions:
+        d = np.maximum(np.maximum(lo - wave, wave - hi), 0.0)
+        s = (d == 0).astype(float) if blend <= 0 else np.where(
+            d < blend, 0.5 * (1.0 + np.cos(np.pi * np.minimum(d / max(blend, 1e-9), 1.0))), 0.0)
+        out = np.maximum(out, s)
+    return out
+
+
 def linear_weights(wav_irr, wav_rad):
     """Left neighbour index and weight of each L pixel on the E grid.
 

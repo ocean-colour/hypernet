@@ -1,8 +1,9 @@
 """The per-instrument SRF table (Phase 2 task 6).
 
 ``hypernet/data/srf_table.csv``, written by
-``hypernet/wiggles/phase2_srf_table.py``: one row per instrument x channel
-(``E``, ``Ld``) x calibration period x source, with the Gaussian FWHM(lambda)
+``hypernet/wiggles/final_table.py`` from the 165 clear sequences of the L1A
+delivery (L1A prompts task 19): one row per instrument x channel
+(``E``, ``Ld``) x calibration period, with the Gaussian FWHM(lambda)
 quadratic and its covariance, the centroid offset, the wavelength-scale
 correction (shift + stretch, calibration-period median, task 4b), the
 E-vs-L width difference and the method gate G1 selects.
@@ -20,12 +21,15 @@ among sources the ``preferred`` one (L1A over Release 2 L2B).
 - :data:`APPLY_CENTROID_OFFSET` (G0(c), wavelength scale):
   the SRF centroid offset is *not* applied as a recalibration.  The
   wavelength-scale shift + stretch of task 4b is applied instead
-  (:func:`scale_for`, :func:`hypernet.srfcal.correct_wavelengths`).
+  (:func:`scale_for`, :func:`hypernet.srfcal.correct_wavelengths`), with the
+  ``srf`` method only (gate G3).
 
-``srf_table.csv`` still holds the Release 2 rows, all ``provisional``, until the
-table is rebuilt from the whole delivery (L1A prompts task 19).  The table from
-the calibration half of the delivery is ``srf_table_cal.csv`` (pass it as
-``table``).
+``n_sequences``, ``n_cal``, ``n_test``, ``sites``, ``first_sequence`` and
+``last_sequence`` say what a row rests on; ``srf_table_sequences.csv`` lists the
+sequences.  Two other tables have the same columns and can be passed as
+``table``: ``srf_table_cal.csv``, from the calibration half only, with which gate
+G3 was scored on the other half, and ``srf_table_pre_l1a.csv``, the provisional
+one from Release 2 L2.
 """
 import os
 

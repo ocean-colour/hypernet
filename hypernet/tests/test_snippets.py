@@ -58,7 +58,7 @@ def test_srf_method_calls_interpolate_ed_to_l():
     E = _measured(em, 2.3)
     sE, sL = _models()
     mf = InterpolationWavSRF(prop=punpy.MCPropagation(10))
-    mf.setup(40.0, 'w', GE, srf_irr=sE, srf_rad=sL, emod=em)
+    mf.setup(40.0, 'w', GE, srf_irr=sE, srf_rad=sL, emod=em, water='srf', o2='srf')
     assert mf.method == 'srf'                                   # delta FWHM 0.5 nm
     gl = np.r_[GL[0] - 2.0, GL]
     out = mf.meas_function(gl, GE, E)
@@ -103,7 +103,8 @@ def test_dataset_route_agrees_with_propagate_ed_to_l():
     mf = InterpolationWavSRF(prop=punpy.MCPropagation(n), srf_inputs=True,
                              corr_dims='radiance_wavelength', yvariable='irradiance',
                              ydims=['radiance_wavelength', 'scan'])
-    mf.setup(40.0, 'w', GE, srf_irr=sE, srf_rad=sL, scale_irr=sc, scale_rad=sc, emod=em)
+    mf.setup(40.0, 'w', GE, srf_irr=sE, srf_rad=sL, scale_irr=sc, scale_rad=sc, emod=em,
+             water='srf', o2='srf')
     irr, rad = _datasets(E, GE, GL, 0.5, 1.0)
     irr = add_srf_variables(irr, mf)
     np.random.seed(21)
@@ -134,7 +135,8 @@ def test_dataset_route_agrees_with_propagate_ed_to_l():
     assert abs(np.median(r)) < 0.1, np.median(r)
     mf0 = InterpolationWavSRF(prop=punpy.MCPropagation(n), corr_dims='radiance_wavelength',
                               yvariable='irradiance', ydims=['radiance_wavelength', 'scan'])
-    mf0.setup(40.0, 'w', GE, srf_irr=sE, srf_rad=sL, scale_irr=sc, scale_rad=sc, emod=em)
+    mf0.setup(40.0, 'w', GE, srf_irr=sE, srf_rad=sL, scale_irr=sc, scale_rad=sc, emod=em,
+              water='srf', o2='srf')
     irr0, _ = _datasets(E, GE, GL, 0.5, 0.0)
     out0 = mf0.propagate_ds_specific(['systematic_indep'], rad, irr0, store_unc_percent=True)
     name = 'u_rel_systematic_indep_irradiance'
@@ -174,8 +176,9 @@ def test_phase1_scene_through_the_snippet():
     mf = InterpolationWavSRF(prop=punpy.MCPropagation(10))
     zero = dict(shift=0.0, stretch=0.0)                      # the twin has no scale error
     mf.setup(40.0, 'w', gE, system_id='HYPSTAR_122304', date='20260604T0845',
-             scale_irr=zero, scale_rad=zero, emod=(scene['lam'], scene['Ed']))
-    assert mf.method == 'srf' and mf.srf_irr.meta['source'] == 'veit_l1a'
+             scale_irr=zero, scale_rad=zero, emod=(scene['lam'], scene['Ed']),
+             water='srf', o2='srf')
+    assert mf.method == 'srf' and mf.srf_irr.meta['source'] == 'phase0b_l1a'
     Eobs = twin.observe(scene['lam'], scene['Ed'], gE, mf.srf_irr)
     truth = twin.observe(scene['lam'], scene['Ed'], gL, mf.srf_rad)
     ed = mf.meas_function(gL, gE, Eobs)
@@ -183,3 +186,130 @@ def test_phase1_scene_through_the_snippet():
     err_srf = np.std(ed / truth - 1)
     err_lin = np.std(lin / truth - 1)
     assert err_srf < 1e-6 < 0.01 * err_lin
+
+
+# --- the product rules of gate G3 and task 19 ----------------------------------------------
+
+LINEAR_INSTRUMENTS = ('HYPSTAR_121222', 'HYPSTAR_121231', 'HYPSTAR_122303', 'HYPSTAR_122305')
+WE = np.arange(380.0, 1005.0, 0.471) + 0.11
+WL = np.arange(378.0, 1003.0, 0.483)                    # reaches below the E grid
+
+
+def _broad_emod():
+    lam = np.arange(370.0, 1015.0, 0.02)
+    f = 1.5 - 0.001 * (lam - 550)
+    for mu in np.random.default_rng(4).uniform(375, 1010, 1500):
+        f = f * (1 - 0.4 * np.exp(-0.5 * ((lam - mu) / 0.04) ** 2))
+    return lam, f
+
+
+def _spectrum(em=None):
+    lam, f = em or _broad_emod()
+    return np.stack([srf.convolve_to_grid(lam, f, WE, 2.3)] * 2, axis=1)
+
+
+@pytest.mark.parametrize('inst', LINEAR_INSTRUMENTS)
+def test_linear_instruments_reproduce_the_processor_exactly(inst):
+    """Gate G3: no wavelength-scale correction on them, so bit for bit the same Ed."""
+    E = _spectrum()
+    mf = InterpolationWavSRF()
+    mf.setup(40.0, 'w', WE, system_id=inst, date='20250601T1000')
+    assert mf.method == 'linear' and mf.scale_irr is None and mf.scale_rad is None
+    np.testing.assert_array_equal(mf.meas_function(WL, WE, E), _processor_linear(WL, WE, E))
+    # a scale that is passed on purpose is still used
+    mf.setup(40.0, 'w', WE, system_id=inst, date='20250601T1000',
+             scale_irr=dict(shift=0.05, stretch=0.0))
+    assert not np.array_equal(mf.meas_function(WL, WE, E), _processor_linear(WL, WE, E))
+
+
+def test_linear_share_is_one_inside_and_smooth_outside():
+    w = np.arange(670.0, 760.0, 0.1)
+    s = edinterp.linear_share(w, edinterp.LINEAR_WATER + edinterp.LINEAR_O2)
+    assert (s[(w >= 681) & (w <= 745)] == 1).all()          # O2-B runs into the 720 nm band
+    assert (s[w < 677.9] == 0).all() and (s[(w > 748.1) & (w < 751.9)] == 0).all()
+    assert np.abs(np.diff(s)).max() < 0.06 and s.min() == 0
+    assert set(edinterp.linear_share(w, edinterp.LINEAR_O2, blend=0)) == {0.0, 1.0}
+
+
+def test_bands_are_linear_by_default_and_join_without_a_step():
+    em = _broad_emod()
+    E = _spectrum(em)
+    sE, sL = _models()
+    out = {}
+    for k, kw in dict(default={}, full=dict(water='srf', o2='srf'), o2=dict(o2='srf')).items():
+        mf = InterpolationWavSRF()
+        mf.setup(40.0, 'w', WE, srf_irr=sE, srf_rad=sL, emod=em, **kw)
+        out[k] = mf.meas_function(WL, WE, E)
+    lin = _processor_linear(WL, WE, E)
+    s = edinterp.linear_share(WL, edinterp.LINEAR_WATER + edinterp.LINEAR_O2)[:, None]
+    np.testing.assert_array_equal(out['default'][s[:, 0] == 1], lin[s[:, 0] == 1])
+    inside = WL >= WE[0]
+    np.testing.assert_allclose(out['default'][inside], (s * lin + (1 - s) * out['full'])[inside],
+                               rtol=1e-12)
+    m = (WL > 757) & (WL < 773)
+    np.testing.assert_array_equal(out['o2'][m], out['full'][m])
+
+
+def test_water_vapour_fit_is_optional_and_falls_back(monkeypatch):
+    from hypernet import emod as emodmod
+    em = _broad_emod()
+    E = _spectrum(em)
+    sE, sL = _models()
+    calls = []
+
+    def emod_for(sza, pwv_mm=15.0, pwv_exact=False):
+        calls.append((pwv_mm, pwv_exact))
+        return em
+    seen = []
+
+    def fit(ok):
+        def f(wav, y, sza, s, **kw):
+            seen.append(y)
+            return dict(pwv=22.2, ok=ok, flags=[] if ok else ['uncertain'])
+        return f
+    monkeypatch.setattr(emodmod, 'emod_for', emod_for)
+    kw = dict(srf_irr=sE, srf_rad=sL)
+    mf = InterpolationWavSRF()
+    mf.setup(40.0, 'w', WE, **kw)                                           # off
+    assert mf.pwv_fit is None and calls == [(15.0, False)]
+    off = mf.meas_function(WL, WE, E)
+    monkeypatch.setattr(emodmod, 'fit_pwv', fit(True))                      # on
+    mf.setup(40.0, 'w', WE, water='fit', irr=E, **kw)
+    assert calls[-1] == (22.2, True) and mf.linear_regions == edinterp.LINEAR_O2
+    np.testing.assert_allclose(seen[-1], E.mean(axis=1))
+    on = mf.meas_function(WL, WE, E)
+    band = (WL > 790) & (WL < 840)
+    assert not np.allclose(on[band], off[band], rtol=1e-6)
+    monkeypatch.setattr(emodmod, 'fit_pwv', fit(False))                     # on, but it fails
+    with pytest.warns(UserWarning, match='water-vapour fit failed'):
+        mf.setup(40.0, 'w', WE, water='fit', irr=E, **kw)
+    assert calls[-1] == (15.0, False)
+    np.testing.assert_array_equal(mf.meas_function(WL, WE, E), off)
+    with pytest.raises(ValueError):
+        mf.setup(40.0, 'w', WE, water='fit', **kw)
+    with pytest.raises(ValueError):
+        mf.setup(40.0, 'w', WE, water='yes', **kw)
+
+
+@needs_fields
+def test_water_vapour_fit_recovers_the_column_of_a_model_sky():
+    """End to end on the real 122304 grids: 25 mm in, the fit finds it, and the water bands
+    then match the truth better than with linear interpolation."""
+    from hypernet import emod as emodmod
+    from hypernet import twin
+    grids = twin.load_grids()
+    gE, gL = (grids['grid_%s_122304' % c] for c in 'EL')
+    gE, gL = gE[(gE > 389) & (gE < 991)], gL[(gL > 392) & (gL < 988)]
+    sky = emodmod.emod_for(40.0, 25.0, pwv_exact=True)
+    zero = dict(shift=0.0, stretch=0.0)
+    kw = dict(system_id='HYPSTAR_122304', date='20250601T1000', scale_irr=zero, scale_rad=zero)
+    mf = InterpolationWavSRF()
+    mf.setup(40.0, 'w', gE, **kw)
+    E = twin.observe(sky['lam'], sky['E'], gE, mf.srf_irr)
+    truth = twin.observe(sky['lam'], sky['E'], gL, mf.srf_rad)
+    off = mf.meas_function(gL, gE, E)
+    mf.setup(40.0, 'w', gE, water='fit', irr=E, **kw)
+    assert mf.pwv_fit['ok'] and mf.pwv_fit['pwv'] == pytest.approx(25.0, rel=0.03)
+    on = mf.meas_function(gL, gE, E)
+    b = (gL > 925) & (gL < 965)
+    assert np.std(on[b] / truth[b]) < 0.2 * np.std(off[b] / truth[b])

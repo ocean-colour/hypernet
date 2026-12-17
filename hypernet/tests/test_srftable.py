@@ -17,24 +17,35 @@ def test_table_contents():
             'n_sequences', 'delta_fwhm', 'method', 'scale_shift', 'scale_stretch'}
     assert need <= set(t.columns)
     assert set(t['instrument']) == set(INSTRUMENTS) and set(t['channel']) == {'E', 'Ld'}
-    assert t['provisional'].all()                     # until the L1A delivery is fitted
+    assert not t['provisional'].any() and (t['source'] == 'phase0b_l1a').all()
     assert set(t['source']) <= set(srftable.SOURCE_RANK)
     assert t['fwhm_550'].between(1.8, 3.2).all()
     assert t['method'].isin(edinterp.METHODS).all()
-    # the G1 rule on the Gaussian-equivalent delta_fwhm, row by row, except where the
-    # method was set from the lab (122303; lab data prompts task 3), and one method
-    # per E/Ld pair
+    # the G1 rule on the Gaussian-equivalent delta_fwhm, row by row, and one method per
+    # E/Ld pair; no row needs the lab to overrule it (122303 did in the L2 table)
     rule = np.where(t['delta_fwhm'] >= edinterp.SRF_THRESHOLD - 1e-9, 'srf', 'linear')
-    data = t['method_from'] == 'data'
-    assert (t.loc[data, 'method'] == rule[data.values]).all()
-    assert set(t.loc[~data, 'instrument']) == {'HYPSTAR_122303'}
-    assert (t.loc[~data, 'method'] == 'linear').all()
+    assert (t['method_from'] == 'data').all() and (t['method'] == rule).all()
     assert (t['method'] == t['method_lab']).all()           # lab and table now agree
     assert (t.groupby(['instrument', 'cal_period', 'source'])['method'].nunique() == 1).all()
     # valid_from is the channel's own calibration date
     e, ld = t[t['channel'] == 'E'], t[t['channel'] == 'Ld']
     assert (e['valid_from'] == pd.to_datetime(e['cal_date_irr'])).all()
     assert (ld['valid_from'] == pd.to_datetime(ld['cal_date_rad'])).all()
+
+
+def test_rows_carry_their_provenance():
+    import os
+    t = srftable.load_srf_table()
+    q = pd.read_csv(os.path.join(os.path.dirname(srftable.table_path()),
+                                 'srf_table_sequences.csv'))
+    assert len(q) == 165 and not q.duplicated(['site_code', 'sequence_time', 'instrument']).any()
+    n = q.groupby(['instrument', 'cal_period']).size()
+    for _, r in t.iterrows():
+        g = q[(q['instrument'] == r['instrument']) & (q['cal_period'] == r['cal_period'])]
+        assert r['n_sequences'] == r['n_cal'] + r['n_test'] == n[r['instrument'], r['cal_period']]
+        assert (r['first_sequence'], r['last_sequence']) == (g['sequence_time'].min(),
+                                                             g['sequence_time'].max())
+        assert r['sites'] == '+'.join(sorted(set(g['site_code'])))
 
 
 def test_covariances_are_valid():
@@ -47,7 +58,11 @@ def test_covariances_are_valid():
 
 def test_srf_for_dates_and_preference():
     m = srftable.srf_for('HYPSTAR_122304', 'E', '20260604T0845')
-    assert m.meta['source'] == 'veit_l1a'                       # L1A preferred over L2B
+    assert m.meta['source'] == 'phase0b_l1a' and not m.meta['provisional']
+    # among sources of one period, L1A is preferred over L2B
+    old_table = srftable.load_srf_table(srftable.table_path().replace('.csv', '_pre_l1a.csv'))
+    assert srftable.srf_for('HYPSTAR_122304', 'E', '20260604T0845',
+                            old_table).meta['source'] == 'veit_l1a'
     assert m.meta['cal_period'] == '2024-11-08/2024-11-12'
     old = srftable.srf_for('HYPSTAR_122304', 'E', '2024-01-01')
     assert old.meta['cal_period'] == '2023-01-27/2023-01-25'
@@ -65,7 +80,7 @@ def test_srf_for_dates_and_preference():
 def test_method_for_matches_the_rule():
     assert srftable.method_for('HYPSTAR_122304', '2025-06-01') == 'srf'
     assert srftable.method_for('HYPSTAR_122305', '2025-06-01') == 'linear'
-    assert srftable.method_for('HYPSTAR_122303', '2025-06-01') == 'linear'    # from the lab
+    assert srftable.method_for('HYPSTAR_122303', '2025-06-01') == 'linear'
     t = srftable.load_srf_table()
     for inst in INSTRUMENTS:
         r = srftable.row_for(inst, 'E', '2026-01-01')
@@ -75,13 +90,12 @@ def test_method_for_matches_the_rule():
         # G1 is applied to the Gaussian-equivalent E width (fwhm_gauss_550 is its value)
         assert (r['delta_fwhm'] >= edinterp.SRF_THRESHOLD) == \
             (srftable.method_for(inst, '2026-01-01') == 'srf')
-    assert len(t) == 20
+    assert len(t) == 18
 
 
-def test_rows_carry_the_lab_shape():
-    """Lab data prompts task 3 (Setup Q6, Q7, Q14): super-Gaussian E with the
-    lab p on 120242, 122302, 122304; Gaussian elsewhere; the SRFModel and so
-    the convolution honour it."""
+def test_rows_carry_the_chosen_shape():
+    """Gate G0: super-Gaussian E with the lab p on 120242 and 122302 and 2.46 from the field
+    on 122304; Gaussian elsewhere; the SRFModel and so the convolution honour it."""
     from hypernet import labcal, srf
     t = srftable.load_srf_table()
     assert (t['e_grid'] == 'own').all()
@@ -89,13 +103,15 @@ def test_rows_carry_the_lab_shape():
     assert set(t.loc[sg, 'instrument']) == {'HYPSTAR_120242', 'HYPSTAR_122302',
                                             'HYPSTAR_122304'}
     assert (t.loc[sg, 'channel'] == 'E').all() and (t.loc[~sg, 'shape'] == 'gauss').all()
-    assert (t['shape_source'] == 'lab').all()
     for _, r in t[sg].iterrows():
-        sh = labcal.srf_shape_for(r['instrument'], 'E', r['cal_date_irr'])
-        assert r['shape_p'] == pytest.approx(sh['shape_p'], abs=1e-5)   # %.6g in the CSV
+        field = r['instrument'] == 'HYPSTAR_122304'
+        p = 2.46 if field else labcal.srf_shape_for(r['instrument'], 'E',
+                                                    r['cal_date_irr'])['shape_p']
+        assert r['shape_source'] == ('field' if field else 'lab')
+        assert r['shape_p'] == pytest.approx(p, abs=1e-5)               # %.6g in the CSV
         assert r['fwhm_550'] > r['fwhm_gauss_550']        # a flat top's FWHM exceeds its
     m = srftable.srf_for('HYPSTAR_122304', 'E', '2026-01-01')       # Gaussian-equivalent
-    assert m.shape == 'supergauss' and m.shape_par == pytest.approx(2.8047, abs=1e-3)
+    assert m.shape == 'supergauss' and m.shape_par == 2.46
     assert srftable.srf_for('HYPSTAR_122305', 'E', '2026-01-01').shape == 'gauss'
     k = srf.srf_key(m)
     assert 'supergauss' in k

@@ -8,6 +8,7 @@ import os
 import numpy as np
 import pytest
 
+from hypernet import edinterp
 from hypernet import whn_l1a as wl
 from hypernet.wiggles import phase3_recompute as p3
 
@@ -71,8 +72,12 @@ def test_veit_sample_is_reproduced():
     assert chosen == 'srf' and c['reproduced'] and c['refl_max'] < 1e-5
     # the same scales were given both ways, so the two routes must agree
     np.testing.assert_allclose(res['srf']['ed'], res['srf_period']['ed'])
-    # the product is linear_scaled in the water and O2 regions and srf elsewhere
-    m = p3.linear_regions(l1c['wave'])
-    np.testing.assert_array_equal(res['product']['ed'][m], res['linear_scaled']['ed'][m])
-    np.testing.assert_array_equal(res['product']['ed'][~m], res['srf']['ed'][~m])
+    # the product is linear_scaled in the water and O2 regions, srf away from them, and
+    # between the two in the change-over
+    s = edinterp.linear_share(l1c['wave'], edinterp.LINEAR_WATER + edinterp.LINEAR_O2)
+    a, b, c = (res[k]['ed'] for k in ('product', 'linear_scaled', 'srf'))
+    np.testing.assert_array_equal(a[s == 1], b[s == 1])
+    np.testing.assert_array_equal(a[s == 0], c[s == 0])
+    assert ((s > 0) & (s < 1)).sum() > 20
+    np.testing.assert_allclose(a, s[:, None] * b + (1 - s[:, None]) * c, rtol=1e-12)
     assert os.path.basename(p3.TABLE_CAL) == 'srf_table_cal.csv'

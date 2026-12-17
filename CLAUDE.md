@@ -28,7 +28,10 @@ Repository layout:
   - `wiggle_metrics.py` — ρw'' metrics near and away from spectral lines, and
     the pixels gate G3 scores.
   - `refspec.py` — TSIS-1 HSRS fetch/load (file in `$OS_COLOR/hypernet/ref`).
-  - `data/` — small committed products, e.g. `veit_srf_model.json`.
+  - `data/` — small committed products.  `srf_table.csv` and
+    `wavescale_window_pattern.csv` are the final ones, from all clear L1A
+    sequences (`wiggles/final_table.py`); `*_cal.csv` come from the calibration
+    half (gate G3's hold-out), `*_pre_l1a.csv` from Release 2 L2.
   - `wiggles/` — the wiggles effort's Phase 0 scripts, as a subpackage:
     `python -m hypernet.wiggles.phase0a_veit` etc.; committed CSVs and
     `figs/phase0/` live alongside.  Prompts: `claude_prompts/wiggles/`.

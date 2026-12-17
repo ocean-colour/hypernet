@@ -194,6 +194,8 @@ Those are marked deprecated there.  Scope and decisions are in
   the technical note.  The limits are not changed.  121222, 121231, 122303 and
   122305 keep the processor's linear interpolation with **no** wavelength-scale
   correction.
+- **O₂-A and O₂-B stay on linear interpolation** (JXP, Q&A Task 19); `o2='srf'`
+  is an option of the snippet.
 - **Scan by scan.**  ρw is recomputed per water scan, as the processor does
   (E interpolated in time to each scan), not from the mean E.
 - **Cal files:** the public v2.1 `.nc` files.
@@ -1158,6 +1160,125 @@ the scale correction alone raises the excess of 121231 by 19 % against a limit o
    *Default: apply (a) to (f).*
 
 >A. Apply (a) to (f)
+
+### Task 19 -- 2026-12-16 (Opus 5.5)
+
+One question.  Task 20a (the outline) does not depend on it.
+
+1. **O₂-A and O₂-B: linear or `srf`?**  You left this open until after G3 (Q&A
+   "Task 8", question 2).  Until you decide, the snippet uses linear there.
+   Roughness of ρw'' in each band with `srf`, relative to linear (`test` half,
+   hold-out):
+
+   | | O₂-A | O₂-B | sequences that improve (A / B) |
+   |---|---:|---:|---:|
+   | 122302 (30) | 0.71 | 0.70 | 97 / 100 % |
+   | 120242 (4) | 0.94 | 0.89 | 75 / 100 % |
+   | 122304 (30) | 0.99 | 0.99 | 57 / 57 % |
+
+   - *For `srf`:* a clear gain on 122302, and no instrument is worse in the median.
+   - *Against:* nothing is gained on 122304, where the worst tenth of the sequences
+     gets 17-29 % rougher or more.  We also know that the model absorbs too much O₂
+     (task 8).
+
+   *Default: keep linear.  `srf` there stays available as `o2='srf'`.*
+
+>A. Let's stay linear
+
+### Task 20a -- 2026-12-16 (Opus 5.5)
+
+**Proposed outline of the technical note.**  Nothing of it is written yet.  Please
+change anything; questions follow at the end.
+
+**Working title:** *Spectral wiggles in WATERHYPERNET water reflectance: cause,
+correction and test on 224 HYPSTAR sequences.*
+
+**The message, in four sentences.**  On three of seven instruments the irradiance
+channel sees the solar lines more sharply than the radiance channel, by 0.4-0.5 nm,
+and that makes most of their wiggles.  Putting Ed on the radiance grid with both
+measured response functions removes half to two thirds of the wiggles near the solar
+lines; interpolating with the irradiance response alone removes none.  On the other four
+instruments the present linear interpolation is already right.  One of the two
+main test instruments missed the target we had set beforehand, and the note says so.
+
+**Form.**  About 10 pages, 8 figures, 5 tables.  Detail that only a maintainer needs
+goes to the appendices.  Task numbers, gate names and prompt files do not appear; a "gate"
+becomes "the criterion we fixed before the test".
+
+| § | Section | What it says | Figures and tables |
+|---|---|---|---|
+| | Summary | The four sentences with numbers, and what we suggest to the HYPERNETS team | |
+| 1 | The problem | What a wiggle is; how ρw is formed from two channels; the two candidate causes (pixel grid, response functions) | **Fig. 1:** one sequence at a solar line: E, L and their ratio (model irradiance, no measured data) |
+| 2 | Data | 224 L1A sequences, 5 sites, 7 instruments; Release 2; Joel's lamp data; how the sequences were split into a half to calibrate and a half to test | **Table 1:** sequences per instrument and site |
+| 3 | Diagnosis | Response functions from the solar lines; agreement with the lab; flat-topped E; stable over sun angle, sky and recalibration; share of the wiggles each cause explains | **Fig. 2:** FWHM(λ) of E and L, narrow-E against E ≈ L.  **Fig. 3:** share explained by each cause.  **Table 2:** widths, differences and method per instrument (the final table) |
+| 4 | The correction | One formula, three methods; model irradiance; wavelength scale; bands left on linear | **Table 3:** the methods and what each assumes |
+| 5 | What to expect: the twin experiment | Simulated scenes with known truth; predicted gain against the width difference; what a wrong shape or scale costs | **Fig. 4:** predicted reduction against ΔFWHM |
+| 6 | Test on real data | 6.1 the criterion, fixed beforehand.  6.2 the result, the miss included.  6.3 before and after.  6.4 real features unchanged.  6.5 why 122304 falls short (found afterwards) | **Fig. 5:** measured against predicted, with the criterion.  **Fig. 6:** ρw and ρw'' before and after, three sequences (clear, dark, turbid).  **Fig. 7:** the 683 nm peak and the smoothness check.  **Table 4:** hold-out score per instrument, all seven |
+| 7 | Uncertainty | What is propagated into Ed, near and away from the lines; what is not in the budget | **Fig. 8:** u(Ed) against wavelength by source.  **Table 5:** the budget |
+| 8 | Using it | What the processor change is, and how it behaves without it; which instruments change; options that are off | Short code block |
+| 9 | Limits and open questions | See below | |
+| A | Appendix: the window pattern | The 0.12 nm structure common to all instruments, removed but not fully explained | 1 figure |
+| B | Appendix: checks that decided nothing | Water vapour, O₂ bands, the Ring effect, PANTHYR | |
+| C | Appendix: reproducing it | Scripts, tables, data location | |
+
+**§9, limits, stated plainly:**
+- 122304 gained 51 % against a target of 54 %; structure common to two instruments at
+  VEIT, cause unknown, limits it to about 59 %;
+- 121231 failed the no-harm test of the wavelength-scale correction, so that
+  correction is not applied to the four E ≈ L instruments;
+- 120242 rests on few sequences (5 for the table, 4 for the test);
+- widths beyond 865 nm are extrapolated;
+- nothing independent confirms the corrected ρw, because PANTHYR is too coarse;
+- why three instruments have a narrower E is unknown.
+
+**Two things need work before the text:**
+- *The uncertainty budget exists for the September VEIT sequence only.*  In 20b I would
+  run it on the narrow-E instruments with the final table.  It leaves out the choice of
+  window weights, the flat-top exponent and errors in the O₂ model; I would estimate
+  those separately and list them.
+- *The figures.*  The existing ones are working figures with our own labels.  I would
+  redraw all of them in one script, `hypernet/wiggles/note_figures.py`.
+
+**Questions**
+
+1. **Where does the note live?**  One thing to know first: `docs/provenance.md` calls the
+   GitHub repository public.  So `reports/` is public too, as soon as you push.  It is only
+   less visible than the website.
+   - *A. `reports/wiggles_technical_note.md`.*  Not on the website.  It can move to
+     `docs/` once Kevin and Joel agree.
+   - *B. `docs/` now.*  On the public website straight away, before they have seen it.
+   - *C. Outside git* until they agree, and sent as a file.
+
+   *Default: A, but not pushed until Kevin and Joel have read it and agreed.*
+
+>A.
+
+2. **Figure 6 shows delivered spectra.**  You said they go into the report.  Kevin's L1A is
+   unreleased, though, and a pushed figure is public.  The same holds for a figure that is
+   already committed, `figs/phase2/veit_three_methods.png`, from Kevin's September
+   sample.
+   - *Default: Figure 6 is in the note Kevin and Joel get.  I keep the image file outside
+     git until Kevin says it may be public, and the reply in task 21 asks him, also about
+     the September figure.  As before, I write it and do not open it.*
+
+>A.
+
+3. **How much do we say about the missed target?**  *Default: in the summary, in §6.2 and
+   in §9, with the fixed number, and the explanation marked as found afterwards.*
+
+>A.
+
+4. **Length and depth.**  *Default: about 10 pages with three appendices.  The alternative is
+   4 pages for the HYPERNETS team and a longer supplement.*
+
+>A.
+
+5. **Requests to RBINS in the note?**  Asks #3-#5 of the interim report (hardware, stray
+   light, processor) may be dropped.  *Default: the note makes no requests.  §8 says what the
+   change would be and §9 names the open questions; any request goes in the reply, which you
+   decide in task 21.*
+
+>A.
 
 ## Logs
 
@@ -2466,3 +2587,116 @@ and all control regions pass.  Waiting for JXP (Q&A "Task 18").**
 - No code changed, so the snippet and the `product` method still apply the scale
   correction everywhere until task 19.
 - Next: task 19 (Part C), when JXP asks.
+
+### 2026-12-16 -- Task 19: the final table and the snippet (Opus 5.5)
+
+**Verdict: the table and the snippet are final.  No instrument changes class.  With
+the final table `srf` scores the same as in the hold-out test, to 2 points or
+better, and one independent sequence agrees.**
+
+**1. The table** (`hypernet/wiggles/final_table.py`).  All 165 clear sequences (83
+`cal`, 82 `test`), same recipe as tasks 7-10.
+- Tasks 7 and 8 had fitted the `cal` half only, so I ran their fits on the clear
+  `test` sequences.
+- Check: the same code on the `cal` half gives `srf_table_cal.csv` back to 1e-5, and
+  the pattern to its last digit.
+- `provisional` is False.  New columns `sites`, `first_sequence`, `last_sequence`,
+  `n_cal`, `n_test`; `srf_table_sequences.csv` lists the sequences of each row.
+- The shapes are those of gate G0.  The rule run again on all sequences gives
+  p = 2.49 and 2.46 for 122304 (we use 2.46), 2.41 for 120242 (lab 2.53) and 2.81
+  for 122302 (lab 2.93).
+
+ΔFWHM and Gaussian widths at 550 nm (nm), final / `cal` half / L2:
+
+| instrument, RAD cal | n | ΔFWHM | E | Ld | class |
+|---|---:|---|---|---|---|
+| 120242, 2024-11 | 5 | 0.47 / 0.38 / 0.35 | 2.14 / 2.18 / 2.23 | 2.61 / 2.56 / 2.57 | srf |
+| 121222, 2021-10 | 8 | −0.09 / −0.10 / −0.06 | 2.71 / 2.69 / 2.66 | 2.62 / 2.58 / 2.60 | linear |
+| 121222, 2025-03 | 8 | 0.02 / 0.00 / −0.05 | 2.62 / 2.63 / 2.74 | 2.64 / 2.63 / 2.68 | linear |
+| 121231, 2021-10 | 24 | −0.05 / −0.03 / 0.03 | 2.81 / 2.80 / 2.84 | 2.76 / 2.77 / 2.88 | linear |
+| 122302, 2023-01 | 49 | 0.40 / 0.39 / 0.44 | 2.18 / 2.19 / 2.19 | 2.57 / 2.57 / 2.62 | srf |
+| 122303, 2023-01 | 11 | 0.05 / 0.05 / 0.17 | 2.62 / 2.64 / 2.58 | 2.68 / 2.69 / 2.75 | linear |
+| 122304, 2023-01 | 17 | 0.52 / 0.54 / 0.49 | 2.26 / 2.24 / 2.28 | 2.80 / 2.80 / 2.77 | srf |
+| 122304, 2024-11 | 22 | 0.39 / 0.45 / 0.48 | 2.29 / 2.29 / 2.21 | 2.67 / 2.73 / 2.68 | srf |
+| 122305, 2023-01 | 21 | 0.06 / 0.05 / 0.03 | 2.60 / 2.61 / 2.67 | 2.66 / 2.67 / 2.70 | linear |
+
+- L2 for 122304, 2024-11 is the row that was preferred, from the VEIT sample.
+- Scales move by at most 0.03 nm from the `cal` half; all rows are in
+  `final_table_compare.csv`.
+- The window pattern has an rms of 0.118 nm.  It moves by at most 0.03 nm from the
+  `cal` half, and by 0.13 nm in one window (565 nm) from L2.
+
+**2. The snippet** (`InterpolationWavSRF`).
+- **`linear` instruments get no scale correction.**  On all four the output equals
+  that of `InterpolationWavLinear` bit for bit (test).  Unwired, too.
+- **The step is gone.**  The O₂-B edge moves from 684 to 681 nm and the last water
+  edge from 890 to 888 nm, where the two methods agree, and every edge blends over
+  3 nm.  Chosen on the `cal` half.  Roughness that the joint adds at 684 nm,
+  relative to the away level, `test`: 10 % before, 0.2 % now; at the other edges
+  ≤ 0.3 % (`final_seam.csv`).
+- **Water vapour** is fitted with `setup(water='fit', irr=E)`, off by default.  If
+  the fit fails, the water bands stay linear, with a warning.
+- `o2='srf'` applies the method in the O₂ bands.  Q&A "Task 19".
+
+**3. Metrics with the final table** (`final_metrics.py`; median reduction of the
+excess, five solar lines, `srf`).  **In-sample:** the clear sequences built the
+table.
+
+| instrument | hold-out (`cal` table, `test` half) | final table, same `test` sequences | final table, all sequences |
+|---|---:|---:|---:|
+| 122302 | 64 % | 65 % | 65 % (61-71), n = 60 |
+| 122304 | 51 % | 50 % | 49 % (47-51), n = 60 |
+| 120242 | 56 % (4 sequences) | 58 % | 62 % (54-100), n = 9 |
+
+- Sequence by sequence, the final table changes the reduction by +0.3, −0.3 and +1.1
+  points in the median.  So the hold-out scores stand, and there is no sign of
+  over-fitting.
+- 122304 stays below the G3 minimum of 54 %.
+- **`product`, the snippet as the processor would call it,** has a hold-out score for
+  the first time: 65 %, 52 % and 56 %.  On the other four it equals `linear`.
+- Before this I reran the hold-out with the new code.  Every method but `product` is
+  identical to what G3 scored.
+- With `product` the 683 nm peak changes by ≤ 0.17 % and the shoulders by ≤ 0.11 % in
+  the median (`final_features.csv`).
+
+**4. The September VEIT sample** (122304, 2026-06-04; one sequence, in no table).
+- **On gate G3's metric, `srf` with the final table removes 50 % of the excess** and
+  the snippet as called 50 %, in line with the 49-51 % of this instrument.  `ruddick2023`
+  adds 3 %.  Ca H/K: 55 %.
+- The SRFs fitted to the sequence itself give 27 %, and 63 % with the lab shape.  One
+  sequence is noisy.
+- **The script's own score looks worse:** it counts all ten lines of Ld/Ed, O₂-A
+  included, and there `srf` removes only 13 % (the snippet 46 %, old `srf` 59 %).  In
+  O₂-A `srf` makes Ld/Ed rougher on this sequence, which supports linear there.
+
+- **A slip.**  I opened `figs/phase2/veit_three_methods.png` to check it.  It plots
+  Ld/Ed of the September sample.  That sample is not part of the delivery, and the
+  figure was already committed, but it is Kevin's unreleased L1A, and figures of
+  spectra are for JXP to open.  No delivered spectrum was shown.
+- Older scripts that compare with the L2 table or pattern now read `*_pre_l1a.csv`.
+  `lab_compare.py` reads `srf_table_pre_lab.csv`, which is what its committed tables
+  came from.  I reran it, `lab_report_check` and `phase2_srf_table --l1a`: their
+  committed tables do not change.
+- The committed Phase 3 tables of tasks 12-18 keep the old `product` column.
+- Replaced, old version kept as `_pre_l1a`: `srf_table.csv`,
+  `wavescale_window_pattern.csv`, `phase2_veit_check.csv`, `veit_three_methods.png`.
+- New: `srf_table_sequences.csv`, `final_table_compare.csv`, `final_seam.csv`,
+  `final_metrics.csv`, `final_metrics_diff.csv`, `final_features.csv`,
+  `final_o2.csv` and their scripts.  Outside the repo: `phase3_holdout_ship/` and
+  `phase3_final/`.  `pytest -q`: 217 passed.
+- Learned: the snippet as it stood applied `srf` in the water and O₂ bands too; only
+  the analysis script had the rule we agreed.  The rule now lives in the snippet, and the
+  analysis calls it.
+- Next: task 20a, the outline of the technical note.
+
+### 2026-12-16 -- Task 20a: outline of the technical note (Opus 5.5)
+
+- JXP's answer to Task 19: the O₂ bands stay linear.  The snippet already does this, so no
+  code changed; noted under "Decisions already made".
+- The outline is in Q&A "Task 20a": 9 sections, 3 appendices, 8 figures, 5 tables, and
+  five questions.  Nothing is written.
+- Learned:
+  - the repository is described as public (`docs/provenance.md`), so `reports/` is not a
+    private place; I did not check the setting on GitHub;
+  - the uncertainty budget covers one sequence only and has to be extended in 20b.
+- Next: 20b, after JXP's answers.

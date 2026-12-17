@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import srf, srfcal, twin
-from hypernet.wiggles import WIGGLES_DIR
+from hypernet.wiggles import PATTERN_L2, WIGGLES_DIR
 
 KURUCZ = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'ref', 'kurucz2005_irradthu.dat')
 
@@ -70,7 +70,7 @@ def main():
     gE = grids['grid_E_122304']
     gE = gE[(gE > 385) & (gE < 895)]
     fE = twin.load_instrument_srfs()['HYPSTAR_122304']['E'].fwhm
-    real = srfcal.load_window_pattern()
+    real = srfcal.load_window_pattern(PATTERN_L2)
     out = {}
     for frame in ('as_given', 'vac_to_air'):
         lam = lam_k if frame == 'as_given' else srf.vac_to_air(lam_k)

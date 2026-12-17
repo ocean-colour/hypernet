@@ -56,7 +56,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import edinterp, emod, labcal, srf, srfcal, twin
-from hypernet.wiggles import FIGDIR, WIGGLES_DIR
+from hypernet.wiggles import FIGDIR, PATTERN_L2, WIGGLES_DIR
 from hypernet.wiggles.phase1_twin import L_RANGE, masks, second_diff
 
 ROOT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase2')
@@ -212,7 +212,7 @@ def summarise(df):
 
 
 def pattern_compare(p):
-    real = srfcal.load_window_pattern()
+    real = srfcal.load_window_pattern(PATTERN_L2)
     out = []
     for (case, ch), g in p.groupby(['case', 'channel']):
         r = np.array([real.get(float(c), np.nan) for c in g['lam_center']])
@@ -260,7 +260,7 @@ def figure(s, p, pc):
                  fontsize=10, loc='left')
     ax.legend(fontsize=8, frameon=False, loc='lower left')
     ax = axs[1]
-    real = srfcal.load_window_pattern()
+    real = srfcal.load_window_pattern(PATTERN_L2)
     lc = np.array(sorted(real))
     ax.plot(lc, [real[c] for c in lc], 'k-o', ms=4, lw=1.5, label='real (Release 2, common)')
     for case, col in (('asym_0.10', '#e34948'), ('asym_0.05', '#eda100'),

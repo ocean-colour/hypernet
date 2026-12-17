@@ -78,7 +78,7 @@ def one(r):
         k + '_' + m for m in METHODS for k in ('ed', 'nosc')])
     d = d[(d['scan'] == -1) & d['wave'].between(*L_RANGE)]
     w = d['wave'].values
-    table = srftable.load_srf_table(TABLE_CAL)
+    table = srftable.load_srf_table(r.get('srf_table', TABLE_CAL))
     em = emod.emod_for(r['sza_l1a'])
     lam = w + r['shift_Ld'] + r['stretch_Ld'] * (w - LAM0) / HALF
     mod = edinterp.model_on_grid(em, lam, srftable.srf_for(r['system_id'], 'Ld',
@@ -92,6 +92,15 @@ def one(r):
                              rho_level=float(np.median(rho[band])),
                              **metrics(w, rho, ed, mod, h)))
     return rows
+
+
+def all_sequences(manifest, workers=12):
+    """The metrics of every reproduced sequence of a ``phase3_recompute`` manifest."""
+    m = pd.read_parquet(manifest)
+    m = m[m['reproduced']]
+    with get_context('spawn').Pool(workers) as pool:
+        df = pd.DataFrame([r for x in pool.map(one, m.to_dict('records')) for r in x])
+    return reductions(df)
 
 
 def reductions(df):
@@ -277,11 +286,7 @@ def main(argv=None):
     if a.summary:
         df = pd.read_parquet(METRICS)
     else:
-        m = pd.read_parquet(MANIFEST)
-        m = m[m['reproduced']]
-        with get_context('spawn').Pool(a.workers) as pool:
-            df = pd.DataFrame([r for x in pool.map(one, m.to_dict('records')) for r in x])
-        df = reductions(df)
+        df = all_sequences(MANIFEST, a.workers)
         df.to_parquet(METRICS, index=False)
     s = summary(df)
     s.to_csv(os.path.join(WIGGLES_DIR, 'phase3_metrics.csv'), index=False, float_format='%.4g')

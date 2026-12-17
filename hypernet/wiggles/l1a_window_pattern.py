@@ -2,7 +2,7 @@
 
 In each 10 nm template window the centroid of the measured spectrum is offset from HSRS.
 About a straight line (shift + stretch) those offsets share a pattern of ~0.12 nm rms on
-every instrument (``wavescale_window_pattern.csv``, built from L2).  Tests here, on the
+every instrument (``wavescale_window_pattern_pre_l1a.csv``, built from L2).  Tests here, on the
 native E, Ld and Lu of the ``cal`` half:
 
 1. is it there on native E, and in every scan;
@@ -56,7 +56,7 @@ from scipy.ndimage import gaussian_filter1d  # noqa: E402
 from scipy.optimize import minimize_scalar  # noqa: E402
 
 from hypernet import emod, labcal, srf, srfcal, whn_l1a, whn_srf  # noqa: E402
-from hypernet.wiggles import DATA_DIR, OUT, WIGGLES_DIR  # noqa: E402
+from hypernet.wiggles import DATA_DIR, OUT, PATTERN_L2, WIGGLES_DIR  # noqa: E402
 
 FITS = os.path.join(OUT, 'window_pattern_fits.parquet')
 RESID = os.path.join(OUT, 'window_pattern_resid.parquet')
@@ -612,7 +612,7 @@ def main(argv=None):
     else:
         f, r = pd.read_parquet(FITS), pd.read_parquet(RESID)
     pd.set_option('display.width', 220)
-    old = pd.Series(srfcal.load_window_pattern())
+    old = pd.Series(srfcal.load_window_pattern(PATTERN_L2))
     old.index.name = 'lam_center'
     old0 = pd.Series(detrend(old.index, old.values)[0], old.index)
 

@@ -1,7 +1,7 @@
 """SRF widths from L1A against the Release 2 L2 rows of the SRF table (L1A prompts,
 task 3).
 
-For every ``release2_l2b`` row of ``hypernet/data/srf_table.csv`` (instrument x channel x
+For every ``release2_l2b`` row of ``hypernet/data/srf_table_pre_l1a.csv`` (instrument x channel x
 calibration period), the same statistic on the same sequences: per 10 nm window the
 median over the clear sequences (both halves of the split), then the FWHM(lambda)
 quadratic (``phase1_instrument._aggregate``).  The L2 side is rebuilt from the
@@ -39,7 +39,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from hypernet import edinterp, srf, whn_l1a, whn_srf  # noqa: E402
-from hypernet.wiggles import DATA_DIR, OUT, WIGGLES_DIR  # noqa: E402
+from hypernet.wiggles import OUT, TABLE_L2, WIGGLES_DIR  # noqa: E402
 from hypernet.wiggles.phase0b_fit_all import KEYS, lab_p, sequences  # noqa: E402
 from hypernet.wiggles.phase1_instrument import SG_TEMPLATE, _aggregate, _clear  # noqa: E402
 
@@ -90,7 +90,7 @@ def pairs(l1, l2):
 
 
 def compare():
-    tab = pd.read_csv(os.path.join(DATA_DIR, 'srf_table.csv'))
+    tab = pd.read_csv(TABLE_L2)
     tab = tab[tab['source'] == 'release2_l2b']
     l1 = pd.read_parquet(os.path.join(OUT, 'template_fits.parquet'))
     l1 = l1[l1['ok'] & (l1['ld_ed_750'] < 0.05)]

@@ -1,5 +1,12 @@
 """Phase 2, task 9: the three methods on the VEIT sample.
 
+**Independent check (L1A prompts task 19).**  This sequence is not one of the 224 delivered, so
+the final SRF table never saw it.  ``srf`` and ``ruddick2023`` now take everything from that
+table and its window pattern.  ``snippet`` is ``InterpolationWavSRF`` as the processor would call
+it: instrument and date only, so the table's scales, and linear water and O2 bands.
+``srf_veitfit`` is the old ``srf``: the SRFs fitted to this sequence itself, and the L2 pattern.
+The results before are in ``phase2_veit_check_pre_l1a.csv``.
+
 Kevin's VEIT sequence (HYPSTAR 122304, 2026-06-04 08:45, SZA 36.7):
 
 1. **L1C reproduction.**  The L1A E series means, interpolated in time to the
@@ -9,12 +16,12 @@ Kevin's VEIT sequence (HYPSTAR 122304, 2026-06-04 08:45, SZA 36.7):
    a median relative difference of 2 x 10^-5; ``linear`` must stay there.  Also the snippet's
    ``InterpolationWavSRF`` unwired (linear, extrapolating).
 2. **Three methods.**  ``linear`` (as the processor: no scale correction);
-   ``ruddick2023`` and ``srf`` with the VEIT template SRFs
-   (``hypernet/data/veit_srf_model.json``), Emod from ``emod.emod_for(36.7)``,
+   ``ruddick2023`` and ``srf`` with the table's SRFs (``srf_veitfit``: the VEIT
+   template SRFs, ``hypernet/data/veit_srf_model.json``), Emod from ``emod.emod_for(36.7)``,
    and the per-sequence wavelength-scale corrections of E and Ld (task 4b,
    common window pattern removed; both pass Setup Q8's 0.03 nm).
-   ``srf_labshape`` (lab data prompts task 3) is ``srf`` with the E SRF of
-   the SRF table: super-Gaussian with the lab p and the FWHM(lambda) fitted
+   ``srf_labshape`` (lab data prompts task 3) is ``srf_veitfit`` with the E SRF
+   of the L2 table: super-Gaussian with the lab p and the FWHM(lambda) fitted
    with that shape (``hypernet/data/veit_srf_model_lab_shape.json``); Ld
    stays Gaussian.
 3. **Uncertainties** (``edinterp.propagate_ed_to_l``, 200 draws, on the
@@ -33,6 +40,11 @@ Kevin's VEIT sequence (HYPSTAR 122304, 2026-06-04 08:45, SZA 36.7):
    lines (``phase1_twin.LINES10``) and away from them, 400-900 nm.  Ld has
    its own Ring filling-in (Phase 0 8d), which no E method removes.
 
+5. **Gate G3's metric** (task 19): rho_w'' of pi Lw / Ed_L at h = 1 nm, Lw the delivered L1C
+   mean.  ``red_solar`` and ``red_cahk`` are the reductions of the excess from ``linear``,
+   ``away`` the level away from the lines relative to ``linear``, ``d2_O2A`` and ``d2_O2B`` the
+   rms in the O2 bands, also relative.  Item 4 scores all ten lines, so O2-A weighs heavily in it.
+
 Outputs: ``hypernet/wiggles/phase2_veit_check.csv`` and
 ``hypernet/wiggles/figs/phase2/veit_three_methods.png``.
 
@@ -44,18 +56,22 @@ import numpy as np
 import pandas as pd
 from scipy.ndimage import median_filter
 
-from hypernet import edinterp, emod, srf, srfcal, whn_srf
+from hypernet import edinterp, emod, srf, srfcal, srftable, whn_srf
 from hypernet import whn_l1a as wl
+from hypernet import wiggle_metrics as wm
 from hypernet.snippets.interpolate_wav_srf import InterpolationWavSRF
-from hypernet.wiggles import DATA_DIR, FIGDIR, WIGGLES_DIR
-from hypernet.wiggles.phase1_twin import LINES10, masks
+from hypernet.wiggles import DATA_DIR, FIGDIR, PATTERN_L2, WIGGLES_DIR
+from hypernet.wiggles.phase1_twin import L_RANGE, LINES10, masks
 
 FIG2 = FIGDIR.replace('phase0', 'phase2')
 VEIT = dict(site='VEIT', seq_time='20260604T0845')
-METHODS = ('linear', 'ruddick2023', 'srf', 'srf_labshape')
-#: label -> (edinterp method, E SRF: 'gauss' = veit_srf_model.json, 'lab' = lab shape)
-VARIANTS = {'linear': ('linear', None), 'ruddick2023': ('ruddick2023', 'gauss'),
-            'srf': ('srf', 'gauss'), 'srf_labshape': ('srf', 'lab')}
+METHODS = ('linear', 'ruddick2023', 'srf', 'snippet', 'srf_veitfit', 'srf_labshape')
+#: label -> (edinterp method, SRFs: 'table' = srf_table.csv, 'gauss' = veit_srf_model.json,
+#: 'lab' = the latter with the lab shape)
+VARIANTS = {'linear': ('linear', None), 'ruddick2023': ('ruddick2023', 'table'),
+            'srf': ('srf', 'table'), 'srf_veitfit': ('srf', 'gauss'),
+            'srf_labshape': ('srf', 'lab')}
+SYSTEM = 'HYPSTAR_122304'
 MCSTEPS = 200
 
 
@@ -85,18 +101,43 @@ def l1c_check(irr, rad, l1c, E_t):
     return dict(edinterp_linear=rel(lin), snippet_unwired=rel(snip))
 
 
+def gate_metric(w, Lw, eds):
+    """Gate G3's metric for each Ed, relative to ``linear``: {method: dict}."""
+    k = (w >= L_RANGE[0]) & (w <= L_RANGE[1])
+    g = wm.gate_masks(w[k])
+    out = {}
+    for m, ed in eds.items():
+        d2 = wm.second_difference(w[k], np.pi * Lw[k] / ed[k], 1.0)
+        out[m] = dict(solar=wm.rms_in_out(d2, g['solar'], g['away'])[2],
+                      cahk=wm.rms_in_out(d2, g['cahk'], g['away'])[2], away=wm.rms(d2[g['away']]),
+                      O2A=wm.rms(d2[wm.region_mask(w[k], [wm.O2_REGIONS[0]])]),
+                      O2B=wm.rms(d2[wm.region_mask(w[k], [wm.O2_REGIONS[1]])]))
+    z = out['linear']
+    return {m: dict(red_solar=1 - v['solar'] / z['solar'], red_cahk=1 - v['cahk'] / z['cahk'],
+                    away=v['away'] / z['away'], d2_O2A=v['O2A'] / z['O2A'],
+                    d2_O2B=v['O2B'] / z['O2B']) for m, v in out.items()}
+
+
 def run():
     irr, rad, l1c, E_t = load()
     chk = l1c_check(irr, rad, l1c, E_t)
     models = srf.load_srf_models(os.path.join(DATA_DIR, 'veit_srf_model.json'))
     sE, sL = models['E'], models['Ld']
     sE_lab = srf.load_srf_models(os.path.join(DATA_DIR, 'veit_srf_model_lab_shape.json'))['E']
-    pattern = srfcal.load_window_pattern()
+    tE, tL = (srftable.srf_for(SYSTEM, c, VEIT['seq_time']) for c in ('E', 'Ld'))
+    assert tE.meta['source'] == 'phase0b_l1a'
     mean, e_mean, _ = srf.scan_errors(irr['scans'], flatten_px=whn_srf.FLATTEN_PX)
-    scale_E = srfcal.fit_wavelength_scale(irr['wave'], mean, srf=sE, err=e_mean, pattern=pattern)
     ld_mean, ld_err, _ = srf.scan_errors(rad['Ld']['scans'], flatten_px=whn_srf.FLATTEN_PX)
-    scale_L = srfcal.fit_wavelength_scale(rad['wave'], ld_mean, srf=sL, err=ld_err,
-                                          pattern=pattern)
+    scales = {}
+    for k, pat, a, b in (('old', srfcal.load_window_pattern(PATTERN_L2), sE, sL),
+                         ('new', srfcal.load_window_pattern(), tE, tL)):
+        scales[k] = (
+            srfcal.fit_wavelength_scale(irr['wave'], mean, srf=a, err=e_mean, pattern=pat),
+            srfcal.fit_wavelength_scale(rad['wave'], ld_mean, srf=b, err=ld_err, pattern=pat))
+    # the sequence's own fit if good enough, else the table's, as in phase3_recompute
+    fits = scales['new']
+    scales['new'], src = zip(*[srfcal.scale_or_fallback(f, srftable.scale_for(
+        SYSTEM, c, VEIT['seq_time'])) for f, c in zip(fits, ('E', 'Ld'))])
     sza = float(np.mean(irr['sza']))
     entry = emod.emod_for(sza)
     pert = emod.emod_perturbations(entry)
@@ -106,15 +147,21 @@ def run():
     Ld = rad['Ld']['at_lu_time']
     near, away, per = masks(w)
     res, rows = {}, []
+    srfs = {'table': (tE, tL), 'gauss': (sE, sL), 'lab': (sE_lab, sL)}
     for m in METHODS:
-        meth, which = VARIANTS[m]
-        model = meth != 'linear'
-        kw = dict(emod=entry, srf_irr=sE_lab if which == 'lab' else sE, srf_rad=sL) \
-            if model else {}
-        sc = dict(scale_irr=scale_E, scale_rad=scale_L) if model else {}
-        ed, info = edinterp.propagate_ed_to_l(
-            irr['wave'], E1, w, method=meth, u_rel_random=u_rand, mcsteps=MCSTEPS, seed=42,
-            emod_perturbations=pert if model else None, **kw, **sc)
+        if m == 'snippet':                   # value only; its uncertainty is that of srf
+            mf = InterpolationWavSRF()
+            mf.setup(sza, 'w', irr['wave'], SYSTEM, VEIT['seq_time'])
+            ed = mf.meas_function(w, irr['wave'], E1)
+        else:
+            meth, which = VARIANTS[m]
+            model = meth != 'linear'
+            kw = dict(emod=entry, srf_irr=srfs[which][0], srf_rad=srfs[which][1]) if model else {}
+            s = scales['new' if which == 'table' else 'old']
+            sc = dict(scale_irr=s[0], scale_rad=s[1]) if model else {}
+            ed, info = edinterp.propagate_ed_to_l(
+                irr['wave'], E1, w, method=meth, u_rel_random=u_rand, mcsteps=MCSTEPS, seed=42,
+                emod_perturbations=pert if model else None, **kw, **sc)
         ratio = Ld / ed
         hp = ratio / median_filter(ratio, size=21, mode='nearest') - 1
         u_tot = np.sqrt(info['u_rel_random'] ** 2 + info['u_rel_systematic_indep'] ** 2)
@@ -138,10 +185,14 @@ def run():
                                                   if msk.any() else np.nan)
         rows.append(r)
     t = pd.DataFrame(rows)
+    g = gate_metric(w, np.nanmean(l1c['water_leaving_radiance'], axis=1),
+                    {m: v['ed'] for m, v in res.items()})
+    t = t.join(pd.DataFrame(g).T, on='method')
     meta = dict(snippet_unwired_max_rel_diff=chk['snippet_unwired'],
-                scale_E=(scale_E['shift'], scale_E['stretch'], scale_E['max_err']),
-                scale_L=(scale_L['shift'], scale_L['stretch'], scale_L['max_err']),
-                delta_fwhm=edinterp.delta_fwhm(sE, sL),
+                scale_E=(fits[0]['shift'], fits[0]['stretch'], fits[0]['max_err'], src[0]),
+                scale_L=(fits[1]['shift'], fits[1]['stretch'], fits[1]['max_err'], src[1]),
+                delta_fwhm=float(srftable.row_for(SYSTEM, 'E', VEIT['seq_time'])['delta_fwhm']),
+                delta_fwhm_veitfit=edinterp.delta_fwhm(sE, sL),
                 delta_fwhm_labshape=edinterp.delta_fwhm(sE_lab, sL), p_lab=sE_lab.shape_par,
                 sza=sza, sza_bin=entry['sza_bin'])
     return w, Ld, res, t, meta
@@ -154,22 +205,22 @@ def figure(w, Ld, res, meta):
 
     os.makedirs(FIG2, exist_ok=True)
     cols = {'linear': '#e34948', 'ruddick2023': '#2a78d6', 'srf': '#1baf7a',
-            'srf_labshape': '#4a3aa7'}
+            'snippet': '#4a3aa7'}
     fig = plt.figure(figsize=(14, 9.5))
     gs = fig.add_gridspec(3, 3, height_ratios=[1.1, 1, 0.9])
     ax0 = fig.add_subplot(gs[0, :])
-    for m in METHODS:
+    for m in cols:
         ax0.plot(w, res[m]['ratio'], color=cols[m], lw=0.8, label=m)
     ax0.set_xlim(385, 900)
     ax0.set_ylabel('Ld / Ed_L (sr⁻¹)')
     ax0.set_title('VEIT 2026-06-04 08:45, HYPSTAR 122304 (ΔFWHM %.2f nm): sky radiance over '
                   'irradiance on the L grid' % meta['delta_fwhm'], fontsize=10, loc='left')
-    ax0.legend(fontsize=9, frameon=False, ncol=3)
+    ax0.legend(fontsize=9, frameon=False, ncol=4)
     for k, (lab, lo, hi) in enumerate((('Ca H/K', 388, 402), ('Hα', 650, 663),
                                        ('Na D', 583, 596))):
         ax = fig.add_subplot(gs[1, k])
         m_ = (w > lo) & (w < hi)
-        for m in METHODS:
+        for m in cols:
             r, u = res[m]['ratio'], res[m]['u_tot'] / 100.0
             ax.fill_between(w[m_], (r * (1 - u))[m_], (r * (1 + u))[m_], color=cols[m],
                             alpha=0.15, lw=0)
@@ -208,10 +259,10 @@ def main():
           '%.2e, max %.2e; snippet unwired median %.2e, max %.2e'
           % (t.loc[0, 'median_rel_diff_vs_l1c'], t.loc[0, 'max_rel_diff_vs_l1c'],
              meta['snippet_unwired_max_rel_diff'][1], meta['snippet_unwired_max_rel_diff'][0]))
-    print('scale E shift %+.3f stretch %+.3f (max_err %.3f); L shift %+.3f stretch %+.3f '
-          '(max_err %.3f) nm' % (*meta['scale_E'], *meta['scale_L']))
-    print('delta_fwhm: Gaussian E %.3f, lab-shape E %.3f (p %.3f)'
-          % (meta['delta_fwhm'], meta['delta_fwhm_labshape'], meta['p_lab']))
+    print('scale E shift %+.3f stretch %+.3f (max_err %.3f, used: %s); L shift %+.3f stretch '
+          '%+.3f (max_err %.3f, used: %s) nm' % (*meta['scale_E'], *meta['scale_L']))
+    print('delta_fwhm: table %.3f; fitted here: Gaussian E %.3f, lab-shape E %.3f (p %.3f)'
+          % (meta['delta_fwhm'], meta['delta_fwhm_veitfit'], meta['delta_fwhm_labshape'], meta['p_lab']))
     lin = t.set_index('method')['line_over_away']
     for m in METHODS[1:]:
         print('  %-13s line/away %.3f: %.0f %% of the linear excess removed'
@@ -222,6 +273,9 @@ def main():
     print(t[['method'] + [c for c in t.columns if c.startswith('rms_hp_') and
                           c not in ('rms_hp_near_lines', 'rms_hp_away')]]
           .to_string(index=False, float_format='%.4f'))
+    print('gate G3 metric on rho_w (relative to linear)')
+    print(t[['method', 'red_solar', 'red_cahk', 'away', 'd2_O2A', 'd2_O2B']].to_string(
+        index=False, float_format='%.3f'))
     print('wrote', path)
 
 

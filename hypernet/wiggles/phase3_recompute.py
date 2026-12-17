@@ -18,20 +18,26 @@ Methods (columns ``ed_<m>``, ``nosc_<m>``, ``refl_<m>``):
 
 ============== ==================================================================
 linear         the processor's: no wavelength correction.  The baseline
-linear_scaled  linear, with the wavelength scales of E and L corrected; what ships
-               where the table says ``linear`` (Setup #0, question 4)
+linear_scaled  linear, with the wavelength scales of E and L corrected.  Not shipped: gate
+               G3 dropped it where the table says ``linear``
 ruddick2023    eq. 14 of the paper, with scales; water vapour 15 mm
 srf            this work, with scales; water vapour 15 mm.  On every instrument
 *_pwv          the same two with the sequence's fitted water vapour (task 9)
 *_period       ``linear_scaled`` and ``srf`` with the period-median scales of the
                table, which is the snippet's default when it is given no scale
-product        the table's method.  Where that is ``srf``: ``srf``, but
-               ``linear_scaled`` in the water regions (``emod.WATER_REGIONS``; the
-               fit is off) and in O2-A and O2-B (Q&A Task 8)
+product        what the snippet gives when only the instrument and date are passed:
+               ``linear`` where the table says so; else ``srf`` with the table's scales,
+               joined to linear interpolation in the water bands and O2-A / O2-B
+               (``edinterp.linear_share``)
 ============== ==================================================================
 
+The other methods have no bands set to linear.  Until task 19 ``product`` was
+``linear_scaled`` where the table says ``linear``, with hard edges and the sequence's own scale;
+the committed Phase 3 tables of tasks 12-18 hold that version.
+
 SRFs, methods and period scales come from ``hypernet/data/srf_table_cal.csv``, so ``test``
-sequences took no part in them.  Except in ``*_period``, the scale is the sequence's own fit
+sequences took no part in them (``--run holdout``).  ``--run final`` uses the final table and
+pattern of task 19, and every sequence is in-sample.  Except in ``*_period``, the scale is the sequence's own fit
 (window offsets of task 3, pattern ``wavescale_window_pattern_cal.csv`` removed) if its error
 is <= 0.03 nm, else the period median (``srfcal.scale_or_fallback``), for E and L apart.  The
 model irradiance is ``emod.emod_for`` (SZA to 5 deg), as in the snippet.
@@ -45,9 +51,10 @@ fail are not scored.
 
 Outputs: ``$OS_COLOR/hypernet/wiggles/phase3/rhow/<site>_<time>.parquet`` (``scan`` -1: the
 L2A average; 0-5: the water scans), ``phase3/manifest.parquet``, and the committed
-``hypernet/wiggles/phase3_recompute.csv`` (per request row).  Run from the repository root::
+``hypernet/wiggles/phase3_recompute.csv`` (per request row).  Other runs write to the folder of
+:data:`RUN_SETS` and no CSV.  Run from the repository root::
 
-    python -m hypernet.wiggles.phase3_recompute [--workers 12] [--summary]
+    python -m hypernet.wiggles.phase3_recompute [--run holdout] [--workers 12] [--summary]
 """
 import os
 for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'):
@@ -62,7 +69,6 @@ import pandas as pd  # noqa: E402
 from hypernet import emod, srfcal, srftable, whn_l1a  # noqa: E402
 from hypernet.snippets.interpolate_wav_srf import InterpolationWavSRF  # noqa: E402
 from hypernet.wiggles import DATA_DIR, OUT, WIGGLES_DIR  # noqa: E402
-from hypernet.wiggles.l1a_shape import BANDS as O2_BANDS  # noqa: E402
 from hypernet.wiggles.phase1_twin import second_diff  # noqa: E402
 
 PHASE3 = os.path.join(os.path.dirname(OUT), 'phase3')
@@ -70,6 +76,13 @@ RHOW = os.path.join(PHASE3, 'rhow')
 MANIFEST = os.path.join(PHASE3, 'manifest.parquet')
 TABLE_CAL = os.path.join(DATA_DIR, 'srf_table_cal.csv')
 PATTERN_CAL = os.path.join(DATA_DIR, 'wavescale_window_pattern_cal.csv')
+TABLE_FINAL = os.path.join(DATA_DIR, 'srf_table.csv')
+PATTERN_FINAL = os.path.join(DATA_DIR, 'wavescale_window_pattern.csv')
+#: name: (SRF table, window pattern, output folder).  ``holdout_ship`` is ``holdout`` with the
+#: task 19 snippet, kept apart from the files gate G3 was scored on.
+RUN_SETS = {'holdout': (TABLE_CAL, PATTERN_CAL, PHASE3),
+            'holdout_ship': (TABLE_CAL, PATTERN_CAL, PHASE3 + '_holdout_ship'),
+            'final': (TABLE_FINAL, PATTERN_FINAL, PHASE3 + '_final')}
 NONE = dict(shift=0.0, stretch=0.0)
 #: name: (snippet method, scale: None / 'seq' / 'period', water vapour fitted?)
 RUNS = {'linear': ('linear', None, False), 'linear_scaled': ('linear', 'seq', False),
@@ -132,14 +145,6 @@ def reflectance(Lw, Ed, wave):
     return nosc, nosc - eps, eps
 
 
-def linear_regions(wave):
-    """L pixels that the product takes from linear interpolation (water and O2)."""
-    m = np.zeros(wave.size, bool)
-    for lo, hi in tuple(emod.WATER_REGIONS) + tuple(O2_BANDS.values()):
-        m |= (wave >= lo) & (wave <= hi)
-    return m
-
-
 def ed_methods(wE, E, wL, system_id, date, sza, scales, table, pwv):
     """{method: Ed on the L grid (n_L, n_series)}, and the table's method."""
     out = {}
@@ -150,15 +155,18 @@ def ed_methods(wE, E, wL, system_id, date, sza, scales, table, pwv):
             kw = dict(scale_irr=NONE, scale_rad=NONE)
         elif scale == 'seq':
             kw = dict(scale_irr=scales['E'], scale_rad=scales['Ld'])
+        else:                            # explicit: the snippet scales ``srf`` only
+            kw = dict(scale_irr=srftable.scale_for(system_id, 'E', date, table),
+                      scale_rad=srftable.scale_for(system_id, 'Ld', date, table))
         if method != 'linear':
             kw['emod'] = emod.emod_for(sza, pwv if fitted else PWV_DEFAULT, pwv_exact=fitted)
-        mf.setup(sza, 'w', wE, system_id, date, method=method, table=table, **kw)
+        mf.setup(sza, 'w', wE, system_id, date, method=method, table=table,
+                 water='srf', o2='srf', **kw)
         out[name] = mf.meas_function(wL, wE, E)
-    chosen = srftable.method_for(system_id, date, table)
-    lin = out['linear_scaled']
-    out['product'] = lin if chosen == 'linear' else np.where(
-        linear_regions(wL)[:, None], lin, out['srf'])
-    return out, chosen
+    mf = InterpolationWavSRF()
+    mf.setup(sza, 'w', wE, system_id, date, table=table)
+    out['product'] = mf.meas_function(wL, wE, E)
+    return out, mf.method
 
 
 def _rms(x):
@@ -223,19 +231,19 @@ def to_frame(res, ok, l1c, l2a):
 
 
 def one(a):
-    r, scales, flags, pwv = a
-    table = srftable.load_srf_table(TABLE_CAL)
+    r, scales, flags, pwv, run = a
+    table = srftable.load_srf_table(RUN_SETS[run][0])
     irr, l1c, l2a = (whn_l1a.load_l1a_irr(r['L1A_IRR']), whn_l1a.load_l1c(r['L1C_ALL']),
                      whn_l1a.load_l2a(r['L2A_REF']))
     date = r['sequence_time']
     assert srftable.row_for(r['system_id'], 'E', date, table)['cal_period'] == r['cal_period']
     res, chosen, ok = recompute(irr, l1c, r['system_id'], date, scales, table, pwv)
-    path = os.path.join(RHOW, '%s_%s.parquet' % (r['site_code'], date))
+    path = os.path.join(RUN_SETS[run][2], 'rhow', '%s_%s.parquet' % (r['site_code'], date))
     to_frame(res, ok, l1c, l2a).to_parquet(path, index=False)
     d = {k: r[k] for k in ('row', 'priority', 'site_code', 'sequence_time', 'system_id',
                            'cal_period', 'split', 'in_table', 'sky', 'ld_ed_750', 'sza_l1a',
                            'water_type', 'month')}
-    d.update(path=path, table_method=chosen, pwv=pwv, **flags)
+    d.update(path=path, srf_table=RUN_SETS[run][0], table_method=chosen, pwv=pwv, **flags)
     for c in ('E', 'Ld'):
         d.update({'shift_' + c: scales[c]['shift'], 'stretch_' + c: scales[c]['stretch']})
     d.update(check(res, ok, l1c, l2a))
@@ -249,16 +257,16 @@ def one(a):
     return d
 
 
-def jobs():
-    """One (row, scales, sources, pwv) per sequence."""
+def jobs(run='holdout'):
+    """One (row, scales, sources, pwv, run) per sequence."""
     q = pd.read_parquet(os.path.join(OUT, 'request_index.parquet'))
     q = q[q['split'].isin(['cal', 'test'])].reset_index(drop=True)
     t = pd.read_parquet(os.path.join(OUT, 'scale_windows.parquet'))
     t = {k: g for k, g in t.groupby(['site_code', 'sequence_time', 'channel'])}
     pwv = pd.read_csv(os.path.join(WIGGLES_DIR, 'l1a_pwv.csv')).set_index(
         ['site_code', 'sequence_time'])
-    pat = srfcal.load_window_pattern(PATTERN_CAL)
-    table = srftable.load_srf_table(TABLE_CAL)
+    pat = srfcal.load_window_pattern(RUN_SETS[run][1])
+    table = srftable.load_srf_table(RUN_SETS[run][0])
     out = []
     for r in q.to_dict('records'):
         k = (r['site_code'], r['sequence_time'])
@@ -269,7 +277,7 @@ def jobs():
             scales[c], flags['scale_src_' + c] = srfcal.scale_or_fallback(fit, fb)
         p = pwv.loc[k]
         flags['pwv_ok'] = bool(p['ok'])
-        out.append((r, scales, flags, float(p['pwv'])))
+        out.append((r, scales, flags, float(p['pwv']), run))
     return out
 
 
@@ -293,18 +301,23 @@ def summary(m):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description='rho_w with each Ed interpolation')
+    ap.add_argument('--run', choices=list(RUN_SETS), default='holdout')
     ap.add_argument('--workers', type=int, default=12)
     ap.add_argument('--summary', action='store_true', help='from the existing manifest')
     a = ap.parse_args(argv)
+    folder = RUN_SETS[a.run][2]
+    manifest = os.path.join(folder, 'manifest.parquet')
     if a.summary:
-        m = pd.read_parquet(MANIFEST)
+        m = pd.read_parquet(manifest)
     else:
-        os.makedirs(RHOW, exist_ok=True)
+        os.makedirs(os.path.join(folder, 'rhow'), exist_ok=True)
         with get_context('spawn').Pool(a.workers) as pool:
-            m = pd.DataFrame(pool.map(one, jobs(), chunksize=1))
-        m.to_parquet(MANIFEST, index=False)
+            m = pd.DataFrame(pool.map(one, jobs(a.run), chunksize=1))
+        m.to_parquet(manifest, index=False)
     s = summary(m)
-    s.to_csv(os.path.join(WIGGLES_DIR, 'phase3_recompute.csv'), index=False, float_format='%.4g')
+    if a.run == 'holdout':
+        s.to_csv(os.path.join(WIGGLES_DIR, 'phase3_recompute.csv'), index=False,
+                 float_format='%.4g')
     pd.set_option('display.width', 250, 'display.max_columns', 60)
     print(s.to_string(index=False, float_format='%.3g'))
     print('%d sequences; reproduced %d; largest Ed difference: rms %.2e, single pixel %.2e (%d '

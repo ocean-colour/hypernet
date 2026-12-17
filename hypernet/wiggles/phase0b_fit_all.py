@@ -55,7 +55,7 @@ from multiprocessing import get_context  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from hypernet import labcal, srfcal, whn_l1a, whn_srf  # noqa: E402
-from hypernet.wiggles import OUT  # noqa: E402
+from hypernet.wiggles import OUT, PATTERN_L2  # noqa: E402
 
 KEYS = ['row', 'priority', 'site_code', 'sequence_time', 'system_id', 'cal_period', 'split',
         'in_table', 'status', 'sky', 'ld_ed_750', 'ed_cv_750', 'sza_l1a', 'month', 'water_type']
@@ -79,7 +79,7 @@ def lab_p(system_id, irr_date):
 
 
 def _init(per_scan):
-    _STATE.update(ref=whn_srf.load_reference('air'), pattern=srfcal.load_window_pattern(),
+    _STATE.update(ref=whn_srf.load_reference('air'), pattern=srfcal.load_window_pattern(PATTERN_L2),
                   per_scan=per_scan)
 
 

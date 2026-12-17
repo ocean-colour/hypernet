@@ -1,7 +1,7 @@
 """Lab vs field FWHM (lab data prompts, task 2).
 
 Compares the lab lamp-line FWHMs (``hypernet/data/lab_srf.csv``) with the
-per-instrument SRF table (``hypernet/data/srf_table.csv``) at the line
+per-instrument SRF table (``hypernet/data/srf_table_pre_lab.csv``) at the line
 wavelengths inside each table row's fitted range (395-865 nm).
 
 The lab epoch of a table row (column ``lab_epoch``, Setup Q8) is the latest
@@ -38,6 +38,7 @@ import matplotlib.pyplot as plt
 
 from hypernet import edinterp, labcal, srftable
 from hypernet import srf as srfmod
+from hypernet.wiggles import DATA_DIR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, 'figs', 'lab')
@@ -64,7 +65,7 @@ def lab_dfwhm(srf, sn, epoch, noblend=False):
 
 
 def compare():
-    tab = srftable.load_srf_table()
+    tab = srftable.load_srf_table(os.path.join(DATA_DIR, 'srf_table_pre_lab.csv'))
     srf = labcal.load_lab_srf()
     rows, summ = [], []
     for _, r in tab.iterrows():

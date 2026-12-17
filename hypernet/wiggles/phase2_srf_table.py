@@ -1,4 +1,7 @@
-"""Phase 2, task 6: write the per-instrument SRF table ``hypernet/data/srf_table.csv``.
+"""Phase 2, task 6: the per-instrument SRF table from Release 2 L2.
+
+It was ``hypernet/data/srf_table.csv`` until L1A prompts task 19 and is now
+``srf_table_pre_l1a.csv``.  The table in use comes from ``hypernet.wiggles.final_table``.
 
 Sources (until the L1A delivery is fitted, every row is ``provisional``):
 
@@ -65,7 +68,7 @@ Per row:
 Run from the repository root: ``python -m hypernet.wiggles.phase2_srf_table``.
 
 **The table from L1A** (``--l1a``; L1A prompts task 10) is written to
-``hypernet/data/srf_table_cal.csv``; ``srf_table.csv`` is not touched.  ``source`` is
+``hypernet/data/srf_table_cal.csv``.  ``source`` is
 ``phase0b_l1a``, still ``provisional``: it uses the clear sequences of the ``cal`` half only.
 Differences from the above:
 
@@ -81,7 +84,7 @@ Differences from the above:
 - no ``delta_fwhm_l1a_est``, ``method_l1a_est`` or ``method_sensitive``.
 
 ``hypernet/wiggles/l1a_srf_table_compare.csv`` sets each row against the rows of
-``srf_table.csv`` for the same period (``l2_source``), the lab, the old window weights
+``srf_table_pre_l1a.csv`` for the same period (``l2_source``), the lab, the old window weights
 (``*_mad``: 1.25 MAD / sqrt(n)) and the median of ``srf_models.parquet`` (``fwhm_550_seq``).
 ``gauss`` columns are Gaussian(-equivalent) widths, comparable whatever the shape p.
 """
@@ -93,7 +96,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import edinterp, labcal, srf
-from hypernet.wiggles import DATA_DIR, OUT, WIGGLES_DIR
+from hypernet.wiggles import DATA_DIR, OUT, TABLE_L2, WIGGLES_DIR
 
 ROOT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase2')
 VEIT_CAL = '2024-11-08/2024-11-12'
@@ -291,19 +294,30 @@ def _boot_dfwhm(e, ld, rng):
     return float(np.std(d))
 
 
-def l1a_rows():
-    """(rows, models) per instrument x period, and the comparison columns of each row."""
+def cal_inputs():
+    """What :func:`l1a_rows` builds ``srf_table_cal.csv`` from: the clear ``cal`` half."""
+    from hypernet.wiggles import l1a_shape
+    f = pd.read_parquet(os.path.join(OUT, 'template_fits.parquet'))
+    seqm = pd.read_parquet(os.path.join(OUT, 'srf_models.parquet'))
+    sh = pd.read_csv(os.path.join(WIGGLES_DIR, 'l1a_shape.csv'))
+    return dict(fits=f[f['in_table'].astype(bool) & (f['split'] == 'cal')],
+                prof=pd.read_parquet(l1a_shape.PROFILES), seqm=seqm[seqm['in_table'].astype(bool)],
+                rule=sh[(sh['test'] == 'rule') & (sh['channel'] == 'E')],
+                note='clear cal-half L1A sequences, equal window weights', provisional=True)
+
+
+def l1a_rows(fits, prof, seqm, rule, note, provisional):
+    """(rows, models) per instrument x period, and the comparison columns of each row.
+
+    ``fits``, ``prof``, ``seqm``: the window fits, shape profiles and per-sequence models of
+    the sequences to use; ``rule``: task 8's shape rule on them (its p goes to
+    ``shape_p_field``; the shape itself is the one JXP chose)."""
     from hypernet.wiggles import l1a_shape
     from hypernet.wiggles.l1a_pwv import P_FIELD_122304
     from hypernet.wiggles.phase1_instrument import _aggregate
-    f = pd.read_parquet(os.path.join(OUT, 'template_fits.parquet'))
-    f = f[f['in_table'].astype(bool) & (f['split'] == 'cal') & f['ok'].astype(bool) &
-          (f['fit'] == 'gauss')]
-    prof = pd.read_parquet(l1a_shape.PROFILES)
-    seqm = pd.read_parquet(os.path.join(OUT, 'srf_models.parquet'))
-    seqm = seqm[seqm['in_table'].astype(bool) & (seqm['method'] == 'template')]
-    sh = pd.read_csv(os.path.join(WIGGLES_DIR, 'l1a_shape.csv'))
-    sh = sh[(sh['test'] == 'rule') & (sh['channel'] == 'E')].set_index(['system_id', 'cal_period'])
+    f = fits[fits['ok'].astype(bool) & (fits['fit'] == 'gauss')]
+    seqm = seqm[seqm['method'] == 'template']
+    sh = rule.set_index(['system_id', 'cal_period'])
     rng = np.random.default_rng(10)
     rows, extra = [], []
     for (inst, cal), g in f.groupby(['system_id', 'cal_period']):
@@ -323,8 +337,7 @@ def l1a_rows():
             E.meta = dict(shape_p_field=float(sh.loc[(inst, cal), 'p']))
             shape = (p, 'field' if field else 'lab')
         ms = {'E': E, 'Ld': gm['Ld'], 'E_gauss': gm['E']}
-        note = 'clear cal-half L1A sequences, equal window weights'
-        pair = [_row(ms[c], L1A_SOURCE, cal, True, 'own', n, gauss=gm['E'] if c == 'E' else None,
+        pair = [_row(ms[c], L1A_SOURCE, cal, provisional, 'own', n, gauss=gm['E'] if c == 'E' else None,
                      shape=shape if c == 'E' else None,
                      note=note + (', super-Gaussian E with p from the %s' % shape[1]
                                   if c == 'E' and shape else '')) for c in ('E', 'Ld')]
@@ -349,11 +362,13 @@ def l1a_rows():
     return rows, pd.DataFrame(extra)
 
 
-def l1a_scale(t):
-    """The scale fallbacks: medians over the clear ``cal`` sequences."""
-    from hypernet.wiggles.phase2_wavescale import L1A_SCALES
-    p = pd.read_parquet(L1A_SCALES)
-    p = p[p['in_table'].astype(bool) & np.isfinite(p['shift'])]
+def l1a_scale(t, p=None):
+    """The scale fallbacks: medians over the sequences of ``p`` (default: clear ``cal``)."""
+    if p is None:
+        from hypernet.wiggles.phase2_wavescale import L1A_SCALES
+        p = pd.read_parquet(L1A_SCALES)
+        p = p[p['in_table'].astype(bool)]
+    p = p[np.isfinite(p['shift'])]
     sem = lambda v: 1.2533 * v.std() / np.sqrt(len(v))  # noqa: E731
     s = p.groupby(['instrument', 'channel', 'cal_period']).agg(
         scale_shift=('shift', 'median'), scale_stretch=('stretch', 'median'),
@@ -364,7 +379,7 @@ def l1a_scale(t):
 
 def l1a_compare(t, extra):
     k = ['instrument', 'cal_period', 'channel']
-    old = pd.read_csv(os.path.join(DATA_DIR, 'srf_table.csv'))
+    old = pd.read_csv(TABLE_L2)
     both = ['source', 'n_sequences', 'shape_p', 'fwhm_400', 'fwhm_550', 'fwhm_700', 'fwhm_gauss_550',
             'fwhm_err_550', 'delta_fwhm', 'method', 'method_from', 'scale_shift', 'scale_stretch']
     c = t[k + both + ['delta_fwhm_err', 'lab_dfwhm', 'method_lab', 'lab_minus_table_436',
@@ -379,15 +394,20 @@ def l1a_compare(t, extra):
     return c.sort_values(['instrument', 'cal_period', 'l2_source', 'channel']).reset_index(drop=True)
 
 
-def l1a_main():
-    rows, extra = l1a_rows()
+def l1a_table(inputs, scales=None):
+    """The L1A table and the comparison columns of its rows."""
+    rows, extra = l1a_rows(**inputs)
     for pair, ms in rows:
         d = edinterp.delta_fwhm(ms['E_gauss'], ms['Ld'])          # Gaussian-equivalent
         for r in pair:
             r.update(delta_fwhm=d, delta_fwhm_shaped=edinterp.delta_fwhm(ms['E'], ms['Ld']),
                      method=edinterp.choose_method(ms['E_gauss'], ms['Ld']))
-    t = add_lab_method(l1a_scale(pd.DataFrame([r for pair, _ in rows for r in pair])))
-    t = t.sort_values(['instrument', 'valid_from', 'channel']).reset_index(drop=True)
+    t = add_lab_method(l1a_scale(pd.DataFrame([r for pair, _ in rows for r in pair]), scales))
+    return t.sort_values(['instrument', 'valid_from', 'channel']).reset_index(drop=True), extra
+
+
+def l1a_main():
+    t, extra = l1a_table(cal_inputs())
     t.to_csv(TABLE_CAL, index=False, float_format='%.6g')
     c = l1a_compare(t, extra)
     c.to_csv(COMPARE, index=False, float_format='%.4g')
@@ -397,7 +417,7 @@ def l1a_main():
              'delta_fwhm_err', 'delta_fwhm_shaped', 'method', 'method_from', 'scale_shift',
              'scale_shift_err', 'scale_stretch', 'scale_stretch_err', 'scale_frac_ok']]
           .round(3).to_string())
-    print('\nagainst srf_table.csv')
+    print('\nagainst the L2 table')
     print(c[['instrument', 'channel', 'cal_period', 'l2_source', 'fwhm_gauss_550',
              'l2_fwhm_gauss_550', 'd_gauss_550', 'fwhm_550', 'l2_fwhm_550', 'd_shift', 'd_stretch',
              'fwhm_gauss_550_mad', 'fwhm_550_seq', 'n_windows', 'lab_minus_gauss_405',
@@ -429,7 +449,7 @@ def main(argv=None):
     bias = l2_bias()
     t = add_lab_method(add_scale(add_method(srf_rows(), bias)))
     t = t.sort_values(['instrument', 'valid_from', 'channel', 'source']).reset_index(drop=True)
-    path = os.path.join(DATA_DIR, 'srf_table.csv')
+    path = TABLE_L2
     t.to_csv(path, index=False, float_format='%.6g')
     pd.set_option('display.width', 250)
     print('L2-vs-L1A delta_fwhm bias (VEIT, 400-680 nm): +%.3f nm' % bias)

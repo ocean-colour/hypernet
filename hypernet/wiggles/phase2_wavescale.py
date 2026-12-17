@@ -21,7 +21,7 @@ correlation ~0.8).  Spectrometers with different pixel grids cannot share a
 pixel dispersion error, so this is a property of the reference or the method
 (HSRS line positions/shapes in those windows, or a common SRF asymmetry).
 Its median over the 14 instrument x channel groups is written to
-``hypernet/data/wavescale_window_pattern.csv`` and subtracted before the
+``hypernet/data/wavescale_window_pattern_pre_l1a.csv`` and subtracted before the
 straight-line fit (``pattern=``); every fit is also done without it
 (``*_raw`` columns).
 
@@ -35,7 +35,7 @@ Outputs:
   (Release 2) and VEIT, the medians of shift, stretch and their errors, the
   fraction that passes Setup Q8's 0.03 nm, the sequence-to-sequence scatter,
   and Phase 0 8d's slope for comparison;
-- ``hypernet/data/wavescale_window_pattern.csv`` (window centre, the common
+- ``hypernet/data/wavescale_window_pattern_pre_l1a.csv`` (window centre, the common
   pattern, its scatter between groups);
 - ``hypernet/wiggles/phase2_wavescale_windows.csv``: the per-window pattern
   beyond the straight line (``window_pattern``), from the Phase 0c Release 2
@@ -59,7 +59,7 @@ import pandas as pd
 
 from hypernet import labcal, srf, srfcal, twin, whn_srf
 from hypernet import whn_l1a as wl
-from hypernet.wiggles import DATA_DIR, OUT, REPO, WIGGLES_DIR
+from hypernet.wiggles import DATA_DIR, OUT, PATTERN_L2, REPO, WIGGLES_DIR
 
 ROOT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase2')
 REQUEST = os.path.join(REPO, 'docs', 'wiggles_data_request.csv')
@@ -162,7 +162,7 @@ def write_pattern(pat):
     g = pat.groupby('lam_center')['resid_med']
     out = pd.DataFrame(dict(lam_center=g.median().index, pattern=g.median().values,
                             scatter=g.std().values, n_groups=g.size().values))
-    out.to_csv(os.path.join(DATA_DIR, 'wavescale_window_pattern.csv'), index=False,
+    out.to_csv(PATTERN_L2, index=False,
                float_format='%.4f')
     return dict(zip(out['lam_center'], out['pattern']))
 
@@ -199,7 +199,7 @@ def l1a():
     (``*_raw``)."""
     t = pd.read_parquet(os.path.join(OUT, 'scale_windows.parquet'))
     t = t[(t['split'] == 'cal') & t['channel'].isin(['E', 'Ld'])]
-    new, old = srfcal.load_window_pattern(PATTERN_CAL), srfcal.load_window_pattern()
+    new, old = srfcal.load_window_pattern(PATTERN_CAL), srfcal.load_window_pattern(PATTERN_L2)
     meta = ['system_id', 'cal_period', 'channel', 'row', 'site_code', 'sequence_time', 'sky',
             'in_table']
     rows = []

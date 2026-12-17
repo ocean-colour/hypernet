@@ -26,6 +26,12 @@ Phase 0 scripts, run as modules from the repository root::
     python -m hypernet.wiggles.phase3_panthyr              # the PANTHYR control at VEIT
     python -m hypernet.wiggles.phase3_vs_prediction        # measured against predicted
     python -m hypernet.wiggles.phase3_g3_numbers           # the numbers of gate G3
+    python -m hypernet.wiggles.final_table --refit         # srf_table.csv, all clear seq.
+    python -m hypernet.wiggles.final_seam                  # joining srf and linear
+    python -m hypernet.wiggles.phase3_recompute --run holdout_ship   # the final snippet with
+    python -m hypernet.wiggles.phase3_recompute --run final          # the cal / final table
+    python -m hypernet.wiggles.final_metrics               # its metrics
+    python -m hypernet.wiggles.phase2_veit_check           # the independent VEIT sample
 
 Committed products (small CSV tables, figures) are written next to the code,
 in this directory and ``figs/phase0/``; data intermediates (parquet) go to
@@ -42,5 +48,9 @@ FIGDIR = os.path.join(WIGGLES_DIR, 'figs', 'phase0')
 REPO = os.path.abspath(os.path.join(WIGGLES_DIR, '..', '..'))
 #: The package data directory (SRF model JSON files).
 DATA_DIR = os.path.join(REPO, 'hypernet', 'data')
+#: The SRF table and window pattern from Release 2 L2 (and one L1A sequence), which Phases 0-2
+#: and the laboratory comparison used.  Replaced by L1A prompts task 19 (``final_table``).
+TABLE_L2 = os.path.join(DATA_DIR, 'srf_table_pre_l1a.csv')
+PATTERN_L2 = os.path.join(DATA_DIR, 'wavescale_window_pattern_pre_l1a.csv')
 #: Phase 0 data intermediates, outside the repository.
 OUT = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'wiggles', 'phase0')

@@ -12,7 +12,7 @@ Parts (``--part``, default all that exist):
   instrument x calibration period;
 - ``models``: ``release2_srf_models.json`` vs ``_pre_lab``: FWHM at 450/550/700
   nm per key x channel;
-- ``table``: ``srf_table.csv`` vs ``srf_table_pre_lab.csv``, per row;
+- ``table``: ``srf_table_pre_l1a.csv`` vs ``srf_table_pre_lab.csv``, per row;
 - ``pattern``: ``wavescale_window_pattern.csv`` vs ``_pre_lab``, per window;
 - ``wavescale``: ``hypernet/wiggles/phase2_wavescale.csv`` vs ``_pre_lab``: the
   median shift / stretch per instrument x channel.
@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import labcal, srf
-from hypernet.wiggles import DATA_DIR, WIGGLES_DIR
+from hypernet.wiggles import DATA_DIR, PATTERN_L2, TABLE_L2, WIGGLES_DIR
 
 OUT = os.path.join(labcal.lab_root(), 'pre_lab_diff')
 LAMS = (400, 500, 600, 700)
@@ -102,7 +102,7 @@ def models():
 
 
 def table():
-    p = os.path.join(DATA_DIR, 'srf_table.csv')
+    p = TABLE_L2
     new, old = pd.read_csv(p), pd.read_csv(_pre(p))
     keys = ['instrument', 'channel', 'cal_period', 'source']
     cols = ['e_grid', 'fwhm_400', 'fwhm_550', 'fwhm_700', 'offset', 'delta_fwhm', 'method',
@@ -121,7 +121,7 @@ def table():
 
 
 def pattern():
-    p = os.path.join(DATA_DIR, 'wavescale_window_pattern.csv')
+    p = PATTERN_L2
     new, old = pd.read_csv(p), pd.read_csv(_pre(p))
     m = old.merge(new, on='lam_center', how='outer', suffixes=('_old', '_new'))
     m['d_pattern'] = m['pattern_new'] - m['pattern_old']

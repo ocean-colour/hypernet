@@ -10,7 +10,7 @@ quotes for the plan's G0 criteria (``docs/wiggles_planning.md`` §4):
 - G0(b) lab stability across epochs (``lab_srf.csv``, ``lab_wl_coefs.csv``):
   FWHM at 405/436/546 nm and the polynomial at 400/550/700/850 nm, epoch to
   epoch, per instrument and channel;
-- G0(c) centroid offsets (``srf_table.csv`` ``offset``) and the
+- G0(c) centroid offsets (``srf_table_pre_l1a.csv`` ``offset``) and the
   wavelength-scale shift/stretch (``phase2_wavescale.csv``), and the
   Phase 0d dispersion trend (``phase0d_trend.csv``).
 
@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from hypernet import labcal
-from hypernet.wiggles import DATA_DIR, WIGGLES_DIR
+from hypernet.wiggles import TABLE_L2, WIGGLES_DIR
 
 LAMS = (400, 500, 600, 700)
 
@@ -76,7 +76,7 @@ def lab_stability():
 
 
 def offsets():
-    t = pd.read_csv(os.path.join(DATA_DIR, 'srf_table.csv'))
+    t = pd.read_csv(TABLE_L2)
     ws = pd.read_csv(os.path.join(WIGGLES_DIR, 'phase2_wavescale.csv'))
     tr = pd.read_csv(os.path.join(WIGGLES_DIR, 'phase0d_trend.csv'))
     return (t[['instrument', 'channel', 'cal_period', 'source', 'offset', 'offset_err']],

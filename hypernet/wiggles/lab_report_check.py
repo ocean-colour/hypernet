@@ -6,7 +6,7 @@
    resolve on disk, relative to the report's directory.  Figure numbers must
    run 1, 2, ... without gaps or repeats.
 2. **Numbers.**  Table 1 (field ΔFWHM per instrument, E shape p) and Table 3
-   (lab ΔFWHM) against the committed tables: ``hypernet/data/srf_table.csv``
+   (lab ΔFWHM) against the committed tables: ``hypernet/data/srf_table_pre_l1a.csv``
    (``delta_fwhm`` of the Release 2 rows, ``shape_p``) and
    ``hypernet/wiggles/lab_fwhm_compare_summary.csv`` (``lab_dfwhm``), to the
    report's two decimals.
@@ -22,7 +22,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from hypernet.wiggles import DATA_DIR, REPO, WIGGLES_DIR
+from hypernet.wiggles import REPO, TABLE_L2, WIGGLES_DIR
 
 REPORT = os.path.join(REPO, 'reports', 'wiggles_interim_report.md')
 
@@ -63,7 +63,7 @@ def _nums(cell):
 
 
 def check_numbers(text):
-    t = pd.read_csv(os.path.join(DATA_DIR, 'srf_table.csv'))
+    t = pd.read_csv(TABLE_L2)
     e = t[(t['channel'] == 'E')]
     lab = pd.read_csv(os.path.join(WIGGLES_DIR, 'lab_fwhm_compare_summary.csv'))
     out = []

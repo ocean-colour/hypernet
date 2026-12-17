@@ -45,8 +45,9 @@ unit, and the output is in the same one.  n_E and n_L are the numbers of E and L
 pixels, n_scan the number of scans.
 
 **What to change in hypernets_processor.**  The class was written against commit
-``9a12819a``.  It has been tested with ``punpy``, but not in a full run of the
-processor.
+``9a12819a``.  It has been tested through the processor's factory on simulated
+spectra, but not in a full run of the processor.  That commit needs ``punpy``
+1.0.6 or earlier, with or without this class: it calls ``run()``, renamed in 1.0.7.
 
 1. ``interpolation/measurement_functions/interpolation_factory.py``: import
    ``InterpolationWavSRF`` and add it to the list ``interpolators``.
@@ -65,8 +66,8 @@ processor.
    ``acquisition_time`` is in seconds since 1970, and ``setup`` needs a date,
    hence the conversion.  Without ``system_id`` and ``date`` the class warns and
    interpolates linearly, so an install that skips this step behaves as today.
-4. Install ``hypernet`` next to the processor, or copy ``srf``, ``srfcal``,
-   ``srftable``, ``edinterp``, ``emod``, ``refspec`` and ``hypernet/data``.
+4. Install ``hypernet`` next to the processor, or copy the ten files listed in
+   ``docs/wiggles_interpolate.md`` ("Installing it").
 5. Optional, for the uncertainties of the SRFs and wavelength scales: in
    ``interpolate_irradiance``, build the object directly rather than through the
    factory, which passes the same keywords to every class::

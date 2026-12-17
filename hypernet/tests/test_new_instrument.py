@@ -134,6 +134,9 @@ def test_the_check_reproduces_the_shipped_table():
         assert int(x.group(1)) == int(100 * c['same_method_%d' % n].min())          # rounded down: "at least"
         assert float(x.group(2)) == round(c['sd_delta_fwhm_%d' % n].min(), 2)
         assert float(x.group(3)) == round(c['sd_delta_fwhm_%d' % n].max(), 2)
+    assert 'only 49 to 63 % of the gain remained' in page    # the note, section 5
+    with open(os.path.join(ROOT, 'reports', 'wiggles_technical_note.md'), encoding='utf-8') as fh:
+        assert '49 to 63 % of the gain remains' in ' '.join(fh.read().split())
     g = re.search(r'changed Ed by ([\d.]+) to ([\d.]+) %', page)
     assert float(g.group(1)) == round(c['gauss_rms_pct'].min(), 1)
     assert float(g.group(2)) == round(c['gauss_rms_pct'].max(), 1)

@@ -1,0 +1,117 @@
+To: Kevin, Joel
+Subject: HYPSTAR wiggles -- results from your L1A data, a technical note, and code
+
+Attachments:
+  wiggles_technical_note (with its figures)
+  Figure 6 of the note (separate file: it shows unreleased spectra)
+  wiggles_interpolate.md (guide to the code)
+
+Dear Kevin and Joel,
+
+Thank you, Kevin, for the L1A delivery: all 224 sequences arrived complete.
+And thank you, Joel, for your answers on the lab data.  Together they let us
+finish the test we had planned.
+
+The result
+
+On three of the seven HYPSTARs (120242, 122302 and 122304) the irradiance
+channel is sharper than the radiance channel, by 0.4 to 0.5 nm out of about
+2.7 nm.  That difference causes most of their wiggles.  Your 2023 formula,
+Kevin, removes them if the model irradiance at the radiance pixel is seen
+through the radiance response instead of the irradiance response.
+
+On sequences we had kept aside for testing, this removed the following part of
+the excess in the second derivative of rho_w near five solar lines (medians):
+
+  122302   64 %   (30 sequences)
+  122304   51 %   (30 sequences)
+  120242   56 %   (4 sequences)
+
+Three things to know:
+
+- A third to a half of the excess remains, and we do not know all of its
+  causes.
+- On the other four instruments the two channels agree, and today's linear
+  interpolation should stay.  Their output does not change at all.
+
+This technical note  --
+
+https://github.com/ocean-colour/hypernet/blob/more_data/reports/wiggles_technical_note.md
+
+has the details; its summary and figures give the main points.  
+I attach its Figure 6 as that includes your unreleased spectra.
+The report is only a draft; I am happy to edit it further.
+
+Below, I have notes on how to add the new snippet to your processor.
+Hopefully they make sense.  I think I could bundle all of the files into a single
+module if that was preferred, and one CSV table describing the SRF of the 
+instruments.
+
+Happy to chat on any of this.
+I've learned quite a bit from this work!
+
+Thanks,
+
+X
+
+---
+
+
+Putting it into the processor
+
+The correction is one class, InterpolationWavSRF, with the same interface as
+InterpolationWavLinear.  The code is in our public repository,
+https://github.com/ocean-colour/hypernet (branch more_data).  You need ten files
+from it.  Keep the folder layout, with the folder "hypernet" beside
+"hypernets_processor":
+
+  hypernet/__init__.py
+  hypernet/srf.py
+  hypernet/srfcal.py
+  hypernet/srftable.py
+  hypernet/edinterp.py
+  hypernet/emod.py
+  hypernet/refspec.py
+  hypernet/snippets/__init__.py
+  hypernet/snippets/interpolate_wav_srf.py     <- the class
+  hypernet/data/srf_table.csv                  <- the response functions
+
+They need one Python package that the processor does not, hitran-api.  You can
+also install the whole repository with pip, but that asks for Python 3.12 or
+later.  We have run the files on a recent Python only.
+
+Three edits in the processor then switch it on:
+
+  1. interpolation_factory.py: import the class and add it to "interpolators".
+  2. processor_water_defaults.config: set
+     measurement_function_interpolate_wav = InterpolationWavSRF
+  3. interpolate.py, interpolate_irradiance: pass the instrument and the date
+     to setup().  The exact lines are in the guide.
+
+On first use it downloads about 130 MB of public reference data (solar
+spectrum, HITRAN, ozone) into the folder named by the variable OS_COLOR.
+
+We ran these ten files with the processor's own factory and punpy 1.0.6, on
+simulated spectra, with mcsteps = 0 and above 0.  We have not run the whole
+processor.  One thing we noticed on the way: the public processor calls
+punpy's run(), which was renamed in punpy 1.0.7.  So it needs punpy 1.0.6 or
+earlier, with or without our class.
+
+Adding an instrument
+
+The class knows only the seven instruments in its table.  A script adds
+another one, or a new calibration, from its own L1A files (at least 3
+clear-sky sequences, better 5 or more):
+
+  python -m hypernet.new_instrument <folder with L1A files> --output my_srf_table.csv
+
+It needs the ten files above and four more:
+
+  hypernet/new_instrument.py                   <- the script
+  hypernet/whn_l1a.py
+  hypernet/whn_srf.py
+  hypernet/data/wavescale_window_pattern.csv
+
+Joel, your lamp spectra help here.  If the irradiance channel is flat-topped,
+as on the three instruments above, giving the script that shape matters: in
+our simulations, assuming a Gaussian instead kept only about half of the gain.

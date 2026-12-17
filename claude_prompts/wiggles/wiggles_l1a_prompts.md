@@ -532,8 +532,11 @@ I wish for us to improve the docs.  Please:
       processor maintainer what to wire, without assuming anyone will.
     - Draft one reply to Kevin and Joel as plain text in `correspondence/`
       (JXP sends it): thanks for the data, the E-grid confirmation, the
-      headline result, and the note attached.  Ask JXP first whether asks
-      #3-#5 of the interim report stay in or are dropped.
+      headline result, and the note attached.  Also explain which files 
+      from this Repo would be needed to drop into the existing processor
+      to make it use the new snippet.  Include the script to 
+      add a new instrument.
+      #3-#5 of the interim report stay in 
 
     Log your work.
 
@@ -1298,7 +1301,7 @@ from the technical note (64, 51 and 56 %), which rest on Kevin's unreleased deli
 they be public before Kevin and Joel have seen them?  *Default*: the section stays in the
 page, and you push the page only after the reply (now Task 23) is sent.
 
->A.
+>A. Default is fine.
 
 ## Logs
 
@@ -2829,3 +2832,32 @@ table.
 - Learned: the wavelength shift is only right for spectra that carry the window pattern common to
   all HYPSTARs; without it a simulated spectrum comes out 0.04 nm off.
 - Next: Q1 of Task 21 is still open.  Then task 23.
+
+### 2026-12-16 -- Task 23: hand-over and reply (Opus 5.5)
+
+- Read JXP's answer to Q1 of Task 21 (the default), and that asks #3-#5 of the interim report
+  stay in.
+- **Deliverables of plan §7: all there, with tests.**  Self-calibration (`srfcal`), model
+  irradiance (`emod`), interpolation and uncertainties (`edinterp`), `rt/osoaa.py`, the snippet
+  and table, the technical note with its uncertainty budget.
+- **The reply:** `correspondence/wiggles_reply_l1a.txt`, plain text, for JXP to send.  Not sent.
+  - Ask #4 (stray light) is reworded: stray light was our leading candidate for the common
+    window pattern in October, and the note now favours the solar reference spectrum.
+  - Ask #5 is updated: the files say version 2.1.0; the irradiance `u_rel_*` are zero in all
+    L1C files (counted).
+  - It asks about Figure 6 and the September figure.  The latter is already public, on
+    `more_data`.
+- **The drop-in files:** ten for the class, four more for `new_instrument`.  Tested alone in a
+  scratch copy, through the processor's own factory, with simulated spectra: `mcsteps` 0 and 50,
+  both fine, and 122305 equal to `InterpolationWavLinear` bit for bit.  The list is now in
+  `docs/wiggles_interpolate.md`; `tests/test_drop_in_files.py` (2 tests) copies the files and
+  runs them.
+- **Found:** the public processor calls `punpy`'s `run()`, renamed in 1.0.7, so it needs `punpy`
+  1.0.6 or earlier with any class.  Docstring, page and reply say so.
+- **Corrected from Task 22:** the page told users to leave out the E shape if unknown, as if that
+  cost nothing.  It changes Ed by only 0.1-0.2 % rms, but only 49-63 % of the gain near the
+  lines remains (the note, §5).  The page and the reply now say this.
+- Not tested: the whole processor, and any Python older than ours (the files parse as 3.8).
+- `pytest -q`: 247 passed; `note_check` agrees; the site builds.
+- Next: JXP attaches the note and Figure 6, and sends the reply.  The docs page goes to the
+  branch Read the Docs builds after that.

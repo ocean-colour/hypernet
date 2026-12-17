@@ -116,7 +116,34 @@ messages are printed. On a machine without network
 access, copy that folder from another one. If `OS_COLOR` is not set, the files go
 into the current directory.
 
-After that, a model is built once for every 5° of solar zenith angle, which takes
+If you would rather copy files than install the package, these are enough for the
+class. Keep the folder layout, and put `hypernet` on the Python path:
+
+```text
+hypernet/__init__.py
+hypernet/srf.py
+hypernet/srfcal.py
+hypernet/srftable.py
+hypernet/edinterp.py
+hypernet/emod.py
+hypernet/refspec.py
+hypernet/snippets/__init__.py
+hypernet/snippets/interpolate_wav_srf.py
+hypernet/data/srf_table.csv
+```
+
+[Adding an instrument](#adding-a-new-instrument) needs four more:
+
+```text
+hypernet/new_instrument.py
+hypernet/whn_l1a.py
+hypernet/whn_srf.py
+hypernet/data/wavescale_window_pattern.csv
+```
+
+Besides the packages the processor already uses, they need `hitran-api`.
+
+After the download, a model is built once for every 5° of solar zenith angle, which takes
 a few seconds, and is kept on disk.
 
 ## Using it
@@ -221,8 +248,10 @@ Three changes are needed. They were written against commit `9a12819a`.
 
 If step 3 is left out, the class warns and interpolates linearly, as today.
 
-We have tested the class with `punpy`, the package the processor uses to propagate
-uncertainties, but **not in a full run of the processor**.
+We have tested the class on simulated spectra through the processor's own factory, with
+and without Monte Carlo uncertainties, but **not in a full run of the processor**. The
+processor at that commit calls `run()` of the `punpy` package, which was renamed in
+`punpy` 1.0.7, so it needs `punpy` 1.0.6 or earlier whichever class you use.
 
 ## Options
 
@@ -373,9 +402,12 @@ python -m hypernet.new_instrument /path/to/L1A/files --output my_srf_table.csv \
     --instrument HYPSTAR_123456 --shape-par 2.5
 ```
 
-If you do not know it, leave it out. Assuming a Gaussian on our three instruments
-changed Ed by 0.1 to 0.2 % (rms, 400–680 nm, on a model sky), and the method stays the
-same.
+**The shape matters, so find it out if you can.** Assuming a Gaussian on our three
+instruments changed Ed by 0.1 to 0.2 % (rms, 400–680 nm, on a model sky). That is small,
+but it falls on the solar lines: in our simulations only 49 to 63 % of the gain remained.
+The choice between `srf` and `linear` does not depend on the shape.
+
+If you do not know the exponent, leave it out. The correction then still helps, but less.
 
 ### How far to trust this
 

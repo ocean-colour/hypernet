@@ -12,8 +12,6 @@ Thank you, Kevin, for the L1A delivery: all 224 sequences arrived complete.
 And thank you, Joel, for your answers on the lab data.  Together they let us
 finish the test we had planned.
 
-The result
-
 On three of the seven HYPSTARs (120242, 122302 and 122304) the irradiance
 channel is sharper than the radiance channel, by 0.4 to 0.5 nm out of about
 2.7 nm.  That difference causes most of their wiggles.  Your 2023 formula,
@@ -29,9 +27,8 @@ the excess in the second derivative of rho_w near five solar lines (medians):
 
 Three things to know:
 
-- A third to a half of the excess remains, and we do not know all of its
-  causes.
-- On the other four instruments the two channels agree, and today's linear
+- A third to a half of the excess remains (unknown causes)
+- On the other four instruments the two channels agree, and the current linear
   interpolation should stay.  Their output does not change at all.
 
 This technical note  --
@@ -40,11 +37,11 @@ https://github.com/ocean-colour/hypernet/blob/more_data/reports/wiggles_technica
 
 has the details; its summary and figures give the main points.  
 I attach its Figure 6 as that includes your unreleased spectra.
-The report is only a draft; I am happy to edit it further.
+The note is only a draft; I am happy to edit it further.
 
-Below, I have notes on how to add the new snippet to your processor.
+Below, I have details on how to add the new snippet to your processor.
 Hopefully they make sense.  I think I could bundle all of the files into a single
-module if that was preferred, and one CSV table describing the SRF of the 
+module if that was preferred plus one CSV table describing the SRF of the 
 instruments.
 
 Happy to chat on any of this.

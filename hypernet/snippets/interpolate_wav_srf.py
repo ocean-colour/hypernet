@@ -272,7 +272,8 @@ class InterpolationWavSRF(MeasurementFunction):
             used.  It has little effect while the water bands are linear.
             Default 15.
         table : pandas.DataFrame, optional
-            SRF table to use instead of the shipped one; see
+            SRF table to use instead of the shipped one, for example with a new
+            instrument added (:mod:`hypernet.new_instrument`).  Read it with
             :func:`hypernet.srftable.load_srf_table`.
         water : {'linear', 'fit', 'srf'}, optional
             What to do in the water-vapour bands when the method is not ``'linear'``:

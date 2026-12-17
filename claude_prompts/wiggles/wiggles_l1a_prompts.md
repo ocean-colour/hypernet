@@ -1296,7 +1296,7 @@ Q1.  `docs/wiggles_interpolate.md` goes on the public website when it is pushed 
 branch Read the Docs builds.  Its section "What to expect" gives the three held-out scores
 from the technical note (64, 51 and 56 %), which rest on Kevin's unreleased delivery.  May
 they be public before Kevin and Joel have seen them?  *Default*: the section stays in the
-page, and you push the page only after the reply of Task 22 is sent.
+page, and you push the page only after the reply (now Task 23) is sent.
 
 >A.
 
@@ -2793,7 +2793,6 @@ table.
   downloaded).  The site builds; its one warning is old (below).  I looked at the rendered page.
 - `hypernet/tests/test_snippet_docs.py` (18 tests): each argument has a typed line, the page's
   tables agree with `srf_table.csv` and the note, the example prints what the page says.
-- `CLAUDE.md` mentions the page.
 - Learned:
   - `edinterp.choose_method` gives `linear` for 122302 if it is handed the table's own SRFs
     (0.14 nm), while the table says `srf` (0.40 nm, from Gaussian fits).  The snippet uses the
@@ -2802,3 +2801,31 @@ table.
   - The site does not render `$...$`; use the `{math}` role.
   - `docs/wiggles_planning.md` is also served on the site, unlisted.  Not changed.
 - Next: JXP answers Q1 of Task 21.  Then task 22.
+
+### 2026-12-16 -- Task 22: adding a new instrument (Opus 5.5)
+
+- JXP inserted this task; the hand-over and reply are now task 23.
+- **There was no code for it.**  `final_table.py` needs the intermediate files of Kevin's
+  delivery and the laboratory data.  So I wrote `hypernet/new_instrument.py`:
+  `python -m hypernet.new_instrument <folder of L1A files> --output my_srf_table.csv`.  It
+  fits the clear sequences and writes a copy of the shipped table with an E and an L row added.
+  The snippet takes it through `table=`.  No laboratory data are needed.  The snippet's code and
+  the shipped table are unchanged (one docstring line now points to the module).
+- **The section** "Adding a new instrument" in `docs/wiggles_interpolate.md`: which files, the
+  command, what to check, how to use the table, the E shape, and what the check proves.  It also
+  covers recalibrations.
+- **Check** (`hypernet/wiggles/new_instrument_check.py`, `.csv`): our seven instruments (nine
+  calibrations, 165 clear sequences), each built as if new.  Same method in all nine; widths
+  within 0.005 nm, wavelength scales identical.
+  - Random subsets: with 3 sequences the method is right in at least 95 % of draws, with 5 in
+    98 %.  The scatter of L minus E is 0.04-0.08 and 0.04-0.06 nm.
+  - A Gaussian E instead of the super-Gaussian changes Ed by 0.1-0.2 % rms (400-680 nm), and
+    up to 1 % at single pixels.
+- **Limits:** this shows that the command follows our recipe, not that the correction works on an
+  unseen instrument; the page says so and asks for a comparison on other sequences.  The common
+  window pattern was derived from these same seven instruments.
+- `tests/test_new_instrument.py` (5 tests) runs the command on simulated L1A files with known
+  widths and shift, and recovers them.  `pytest -q`: 245 passed.  The site builds.
+- Learned: the wavelength shift is only right for spectra that carry the window pattern common to
+  all HYPSTARs; without it a simulated spectrum comes out 0.04 nm off.
+- Next: Q1 of Task 21 is still open.  Then task 23.

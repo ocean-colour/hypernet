@@ -270,12 +270,127 @@ component `systematic_indep`. Two things to know:
 - The processor propagates uncertainties only if `mcsteps` is above 0. Its default
   for water is 0.
 
+## Adding a new instrument
+
+The class knows only the instruments in its table. To add one, you measure the
+response functions of its two channels from its own field data. The command below
+does this, with the recipe that made our table. It needs no laboratory data.
+
+The same steps apply when an instrument already in the table is **recalibrated**.
+Until you add the new calibration, the class keeps using the previous row.
+
+### 1. Collect the files
+
+You need the `L1A_IRR` and `L1A_RAD` files of several sequences:
+
+- **L1A**, because there each channel is still on its own pixels. The public
+  Release 2 holds only L2 files; the HYPERNETS team can provide L1A.
+- **Clear sky.** Other sequences are recognised and left out.
+- **All from the same calibration.** Files from several calibrations or instruments
+  may share a folder; they are treated separately.
+- **At least 3 sequences; better 5 or more**, on different days. To see how many are
+  enough, we drew random subsets of our own sequences:
+
+  | clear sequences | same method as with all of them, at least | scatter of the width difference |
+  |---:|---:|---:|
+  | 3 | 95 % | 0.04–0.08 nm |
+  | 5 | 98 % | 0.04–0.06 nm |
+
+Put them in one folder. Subfolders are searched too, and the file names must be the
+original ones.
+
+### 2. Build the table
+
+```bash
+python -m hypernet.new_instrument /path/to/L1A/files --output my_srf_table.csv
+```
+
+This takes a few seconds per sequence. In every sequence it fits the solar lines seen
+by each channel, with the TSIS-1 solar spectrum as reference. That gives the channel's
+width and its wavelength error from 390 to 870 nm. It then takes the medians over the
+sequences and writes a copy of our table with two rows added, one for each channel.
+
+### 3. Check what it prints
+
+For each instrument and calibration you see the widths, their difference, the method
+and the wavelength corrections. This is the output for a simulated instrument:
+
+```text
+HYPSTAR_999999  20260601T0900  sky clear
+HYPSTAR_999999  20260601T1000  sky clear
+HYPSTAR_999999  20260601T1100  sky clear
+HYPSTAR_999999  20260601T1200  sky clear
+HYPSTAR_999999  20260601T1300  sky clear
+HYPSTAR_999999  20260601T1400  sky overcast
+
+HYPSTAR_999999, calibrated 2026-05-01 (E) and 2026-05-01 (L), 5 clear sequences
+  width at 550 nm: E 2.30, L 2.81 nm (Gaussian)
+  L minus E, 400-680 nm: 0.50 +- 0.02 nm  ->  method srf
+  wavelength scale of E: shift +0.049 +- 0.001, stretch -0.008 +- 0.001 nm
+  wavelength scale of L: shift +0.001 +- 0.002, stretch -0.010 +- 0.001 nm
+
+wrote my_srf_table.csv
+```
+
+- **The method** is `srf` if L minus E is 0.15 nm or more. With `linear`, the class will
+  treat the instrument exactly as `InterpolationWavLinear` does, so nothing is gained,
+  but nothing can go wrong either.
+- **Widths** of our seven instruments lie between 2.1 and 2.8 nm, and the shift
+  and stretch of the wavelengths are each below 0.15 nm. Values far outside these ranges point to a problem with the
+  files or the calibration.
+- **Lines that start with `CHECK`** name what is uncertain: too few sequences, a
+  width difference too close to 0.15 nm to be sure of the method, or a poorly known
+  wavelength scale. More sequences help with all three.
+
+### 4. Use the new table
+
+Pass it to `setup`:
+
+```python
+from hypernet.srftable import load_srf_table
+
+my_table = load_srf_table("my_srf_table.csv")
+interp.setup(sza, "w", wav_irr, system_id="HYPSTAR_123456", date="20260601T1000",
+             table=my_table)
+```
+
+In the processor, add the same `table=` argument in step 3 of
+[In the HYPERNETS processor](#in-the-hypernets-processor). The other instruments keep
+the rows they had.
+
+Then compare ρw with both methods on a few sequences that you did **not** use in
+step 2. The wiggles at the solar lines should become smaller. If they do not, keep
+`method="linear"` for this instrument.
+
+### If you know the shape of the E channel
+
+The fits assume a Gaussian response. On the three `srf` instruments the E channel has a
+flatter top, described by a super-Gaussian with an exponent of about 2.5 to 2.9 (2 is a
+Gaussian). If laboratory lamp lines give you this exponent, add it:
+
+```bash
+python -m hypernet.new_instrument /path/to/L1A/files --output my_srf_table.csv \
+    --instrument HYPSTAR_123456 --shape-par 2.5
+```
+
+If you do not know it, leave it out. Assuming a Gaussian on our three instruments
+changed Ed by 0.1 to 0.2 % (rms, 400–680 nm, on a model sky), and the method stays the
+same.
+
+### How far to trust this
+
+We rebuilt the rows of our seven instruments with this command, as if each were new.
+The method was the same every time, and the widths and wavelength corrections agreed
+with the table within 0.005 nm. This shows that the command follows our recipe. It does
+not show that the correction works on an instrument we have not seen, which is why step 4
+asks for a comparison.
+
 ## When something goes wrong
 
 | what you see | why | what to do |
 |---|---|---|
 | warning `no system_id/date; falling back to linear interpolation` | `setup` did not get both | pass `system_id` and `date` |
-| `KeyError: no SRF table rows for ...` | the instrument is not in the table | keep `InterpolationWavLinear`, or pass your own `srf_irr` and `srf_rad` without `system_id` |
+| `KeyError: no SRF table rows for ...` | the instrument is not in the table | [add it](#adding-a-new-instrument), or keep `InterpolationWavLinear` |
 | `KeyError: ... is before the first calibration period in the table` | the date is too early, or was given in seconds since 1970 | check the date |
 | warning `water-vapour fit failed` | `water="fit"` found no reliable column | nothing; the water bands are linear |
 

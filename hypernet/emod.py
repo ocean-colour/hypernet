@@ -318,7 +318,9 @@ def build_emod(sza, pwv_mm=15.0, ozone_du=300.0, pressure_hpa=1013.25, temperatu
         if tag == 'direct':
             out['T_gas_direct'], out['T_o3_direct'] = tg, to
     if cache:
-        np.savez(path, **out)
+        tmp = '%s.%d.tmp.npz' % (path, os.getpid())     # parallel workers may build the same entry
+        np.savez(tmp, **out)
+        os.replace(tmp, path)
     out['cached'] = False
     return out
 

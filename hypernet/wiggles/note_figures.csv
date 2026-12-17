@@ -1,0 +1,28 @@
+figure,item,value
+fig1,max_error_linear,3.109
+fig1,max_error_E,3.286
+fig1,max_error_both,0
+fig3,narrow-E H2 CaHK,85.48
+fig3,narrow-E H2 G,71.32
+fig3,narrow-E H2 Hb,64.58
+fig3,narrow-E H2 Mgb,80.81
+fig3,narrow-E H2 NaD,72.37
+fig3,narrow-E H2 Ha,64.2
+fig3,narrow-E H1 CaHK,3.989
+fig3,narrow-E H1 G,1.614
+fig3,narrow-E H1 Hb,2.778
+fig3,narrow-E H1 Mgb,5.797
+fig3,narrow-E H1 NaD,10.81
+fig3,narrow-E H1 Ha,12.99
+fig3,E ~ L H2 CaHK,10.3
+fig3,E ~ L H2 G,5.515
+fig3,E ~ L H2 Hb,6.61
+fig3,E ~ L H2 Mgb,6.202
+fig3,E ~ L H2 NaD,7.784
+fig3,E ~ L H2 Ha,5.926
+fig3,E ~ L H1 CaHK,6.157
+fig3,E ~ L H1 G,6.084
+fig3,E ~ L H1 Hb,4.759
+fig3,E ~ L H1 Mgb,5.763
+fig3,E ~ L H1 NaD,4.94
+fig3,E ~ L H1 Ha,4.092

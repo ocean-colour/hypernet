@@ -1251,7 +1251,7 @@ becomes "the criterion we fixed before the test".
 
    *Default: A, but not pushed until Kevin and Joel have read it and agreed.*
 
->A.
+>A. A, and I will push it before sharing with Kevin and Joel.  And will update it after they read it as need be.
 
 2. **Figure 6 shows delivered spectra.**  You said they go into the report.  Kevin's L1A is
    unreleased, though, and a pushed figure is public.  The same holds for a figure that is
@@ -1261,24 +1261,24 @@ becomes "the criterion we fixed before the test".
      git until Kevin says it may be public, and the reply in task 21 asks him, also about
      the September figure.  As before, I write it and do not open it.*
 
->A.
+>A. Ok, we will not push Figure 6 yet.  I can share that separately with them. But do generate it
 
 3. **How much do we say about the missed target?**  *Default: in the summary, in §6.2 and
    in §9, with the fixed number, and the explanation marked as found afterwards.*
 
->A.
+>A. This is fine
 
 4. **Length and depth.**  *Default: about 10 pages with three appendices.  The alternative is
    4 pages for the HYPERNETS team and a longer supplement.*
 
->A.
+>A.  10 pages is ok, provided the Summary is extensive.  Folks will mainly read that and look at the Figures.
 
 5. **Requests to RBINS in the note?**  Asks #3-#5 of the interim report (hardware, stray
    light, processor) may be dropped.  *Default: the note makes no requests.  §8 says what the
    change would be and §9 names the open questions; any request goes in the reply, which you
    decide in task 21.*
 
->A.
+>A.  The default is fine
 
 ## Logs
 
@@ -2700,3 +2700,53 @@ table.
     private place; I did not check the setting on GitHub;
   - the uncertainty budget covers one sequence only and has to be extended in 20b.
 - Next: 20b, after JXP's answers.
+
+### 2026-12-16 -- Task 20b: the technical note (Opus 5.5)
+
+- Read JXP's answers to Task 20a: the note goes in `reports/` and JXP pushes it; Figure 6 is
+  generated but not pushed; the miss is told as proposed; the Summary is extensive; no
+  requests to RBINS.
+- **The note:** `reports/wiggles_technical_note.md`, for Kevin, Joel and the HYPERNETS team.
+  Summary, 9 sections, 3 appendices, 8 figures and 5 tables as in the outline, plus Figure A1.
+  The text alone is 11 A4 pages, appendices included; I estimate 14 with the figures, so
+  over the 10 we agreed.  Authors and acknowledgements are placeholders.
+- **Figure 6** is at `$OS_COLOR/hypernet/wiggles/note/fig6_before_after.png`.  I did not open
+  it.  The script checked that the file is there, the curves are present (2, 2 and 1 per
+  column; 121231 stays linear, so it has one), finite, within 391-901 nm and inside the axes.
+  **For JXP to look at.**  The note describes it and says it is supplied separately.
+- **New: the uncertainty budget** (`note_uncertainty.py`), 93 clear sequences of the three
+  corrected instruments, final table, the snippet as shipped.  Each input moved by its error;
+  300 Monte Carlo draws on one sequence per calibration period agree within 1 %.  Rms, % of Ed:
+
+  | | five solar lines | Ca H/K | away, 400-680 nm |
+  |---|---:|---:|---:|
+  | total | 0.30 | 1.17 | 0.21 |
+  | scan noise alone | 0.18 | 0.35 | 0.18 |
+  | size of the correction | 0.86 | 3.63 | 0.31 |
+
+  - The three terms missing before: window weights 0.03 % (0.33 % at Ca H/K), the exponent p
+    0.02 %, and solar fine structure the model lacks 0.13 %.  The last was not in the outline;
+    it is estimated from E / model itself.
+  - The O₂ model error has no term, because those bands stay linear.  Instead the budget gives
+    what `srf` would change there: 2.3 % (O₂) and 0.37 % (water).
+  - For the scales I used the spread between sequences, not the error of the median.
+- **Figures** (`note_figures.py`, to `reports/figs/note/`): 1-5, 7, 8 and A1 show models,
+  widths, scores and uncertainties only.  I opened and checked those eight.
+- **Checks** (`note_check.py`): 38 table rows and 37 text fragments rebuilt from the
+  committed CSVs, all links, the captions, and that Figure 6 is neither linked nor in the repo.
+  `--uncovered` lists the other lines with numbers; I read those by eye.
+- **Wording that differs from earlier logs:**
+  - Figure 3 and the Summary give 64-85 % (H2) and 2-13 % (H1): medians of the ratio per
+    sequence.  Task 5's 52-85 % and 2-11 % were ratios of medians.
+  - The note says the Release 2 reflectance of all sequences, the test half included, had been
+    examined before the split.
+- **A bug fixed on the way:** two workers could write the same model-irradiance cache file at
+  once, and one read it half-written.  `emod.build_emod` now writes to a temporary file and
+  renames it.  All files in the cache were checked and are sound.  No result changes.
+- `CLAUDE.md` describes `reports/`; `hypernet/wiggles/__init__.py` lists the three scripts.
+- New files: the note, `reports/figs/note/*.png` (8), `note_uncertainty.{py,csv}`,
+  `note_uncertainty_spectrum.csv`, `note_figures.{py,csv}`, `note_check.py`,
+  `tests/test_note.py` (5 tests).  `pytest -q`: 222 passed.
+- Learned: with scan noise included, the correction is about three times its uncertainty near
+  the lines.  The structure that remains after it is not in the budget.
+- Next: JXP reads the note and looks at Figure 6.  Then task 21.

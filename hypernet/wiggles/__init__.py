@@ -33,6 +33,12 @@ Phase 0 scripts, run as modules from the repository root::
     python -m hypernet.wiggles.final_metrics               # its metrics
     python -m hypernet.wiggles.phase2_veit_check           # the independent VEIT sample
 
+The technical note (``reports/wiggles_technical_note.md``, L1A prompts, task 20b)::
+
+    python -m hypernet.wiggles.note_uncertainty            # Table 5, Figure 8
+    python -m hypernet.wiggles.note_figures                # all figures; Figure 6 outside the repo
+    python -m hypernet.wiggles.note_check                  # its numbers and links
+
 Committed products (small CSV tables, figures) are written next to the code,
 in this directory and ``figs/phase0/``; data intermediates (parquet) go to
 :data:`OUT`, outside the repository.

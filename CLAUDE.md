@@ -50,6 +50,11 @@ Repository layout:
     (`summary_table.md` is excluded from the build).  `make_pdf.py` is
     **deprecated** — superseded by the RTD build, macOS/Chrome-only, and its
     default target no longer exists.  Generated PDFs are gitignored.
+- `reports/` — reports for the HYPERNETS team, not part of the website:
+  `wiggles_technical_note.md` (figures in `figs/note/`; after any change run
+  `python -m hypernet.wiggles.note_check`) and the frozen interim reports.  Its
+  Figure 6 shows unreleased spectra and stays outside the repo
+  (`$OS_COLOR/hypernet/wiggles/note/`).
 - `correspondence/` — `kevin_comments.md` and `respond_to_kevin.md`, the review
   exchange with Kevin Ruddick.  Deliberately outside the documentation build;
   the response has not been sent.

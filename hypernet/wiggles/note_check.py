@@ -113,7 +113,7 @@ def rows():
                   ('size of the correction', 'correction')):
         out.append(('Table 5', row(nm, *(num(u.loc[b, c]) for b in (
             'five solar lines', 'Ca H/K', 'away from lines, 400-680 nm')))))
-    out += sun_atmosphere()[0] + metric_sensitivity()[0]
+    out += sun_atmosphere()[0] + metric_sensitivity()[0] + pattern_reference()[0]
     return out
 
 
@@ -186,6 +186,90 @@ def metric_sensitivity():
     assert len(sp) == 1
     frag.append('which is %.2f nm on all seven instruments' % sp.pop())
     return out, frag
+
+
+def _detrended(s):
+    from hypernet.wiggles.l1a_window_pattern import detrend
+    s = s.dropna()
+    return pd.Series(detrend(s.index.values, s.values)[0], s.index)
+
+
+def pattern_reference():
+    """Appendix A (tech-note edits, prompt 4): Table A1 rows and the text fragments."""
+    from hypernet.wiggles.l1a_window_pattern import lag_summary
+    rms = lambda v: float(np.sqrt(np.mean(np.asarray(v, float) ** 2)))  # noqa: E731
+    sm = csv('note2_pattern_reference_summary').query("channels == 'E+Ld'").set_index(
+        ['variant', 'windows'])
+    w = csv('note2_pattern_reference').set_index('lam_center')
+    win = w['hsrs_E+Ld'].dropna().index
+    h, i = _detrended(w['hsrs_E+Ld']), _detrended(w['iag_E+Ld'])
+    shared = {k: np.sqrt(np.mean(h[ww] * i[ww])) for k, ww in (
+        ('all', win), ('clean', w.index[w['clean'].astype(bool)]))}
+    frac = shared['all'] ** 2 / np.mean(h ** 2)
+    assert 0.4 < frac < 0.6 and sm.loc[('iag', 'all'), 'rms_common'] < sm.loc[('hsrs', 'all'), 'rms_common']
+    va = csv('l1a_window_pattern_variants').set_index(['variant', 'channel'])['var_removed']
+    lab = csv('lab_window_pattern_summary').query("instrument == 'common'").iloc[0]
+    assert abs(lab['frac_removed_v2'] - 0.2) < 0.03
+    ll = csv('note2_lamp_lines')
+    kr = ll[ll['kr']].set_index('reference')
+    rank = {v: int((g['D'] >= kr.loc[v, 'D']).sum()) for v, g in ll.groupby('reference')}
+    assert all(1 < r < 20 for r in rank.values()) and (kr['D_lab'] < 0.01).all()
+    lg = lag_summary(csv('l1a_window_pattern_lags')).query("variant == 'hsrs'")['slope']
+    sp = csv('phase2_shape_pattern').query("case != 'gauss'").groupby(['case', 'channel'])['resid'].agg(rms)
+    wp = csv('wavescale_window_pattern', DATA_DIR).set_index('lam_center')['pattern']
+    # each instrument (E and Ld averaged) against the median of all, HSRS, 27 windows
+    g = csv('l1a_window_pattern_groups').set_index('lam_center')
+    g = g[[c for c in g if not c.endswith(' Lu')]]
+    q = g.T.groupby(g.columns.str.split(' ').str[0]).mean().T.apply(_detrended)
+    cc = q.corrwith(q.median(axis=1))
+    out = [('Table A1', row(*c)) for c in (
+        ['solar reference (HSRS)', 'it changes with the reference, and vanishes with the right one',
+         'refit against the IAG solar atlas (Reiners et al. 2016), measured with another instrument',
+         'it changes by %s nm rms, as the two spectra predict, but does not shrink: %s nm against '
+         '%s; about half its variance is common to both' % (
+             num(sm.loc[('iag', 'all'), 'rms_diff_hsrs']), num(sm.loc[('iag', 'all'), 'rms_common']),
+             num(sm.loc[('hsrs', 'all'), 'rms_common']))],
+        ['water vapour and other absorbers', 'it follows the slant column',
+         'absorption by water, O₂ and O₃ in the reference; O₂-O₂; regression on the water column',
+         'water vapour lines explain a third of its variance in E and about half in L; O₂-O₂ moves '
+         'the windows by %s nm' % num(rms(w['o4_shift']), 3)],
+        ['lab wavelength calibration', 'each instrument shows its own lamp-line residual',
+         'residuals of the lab polynomial at the lamp lines',
+         'about %d %% of its variance (correlation %s)' % (round(100 * lab['frac_removed_v2'], -1),
+                                                         num(lab['corr_v2']))],
+        ['lab calibration: the set of lamp lines',
+         'the two instruments calibrated with 19 lines (with Kr) differ from the five with 13',
+         'the two against the other five, and every other pair likewise',
+         'they differ by %s nm (HSRS) and %s nm (IAG), %s and %s of the 21 pairs: no more than '
+         'chance' % (num(kr.loc['hsrs', 'D']), num(kr.loc['iag', 'D']),
+                     ORD[rank['hsrs']], ORD[rank['iag']])],
+        ['processor', 'it is absent before resampling, and moves with the pixels',
+         'refit on native (L1A) spectra; lag between instruments whose pixels differ by up to %.0f nm'
+         % lag_summary(csv('l1a_window_pattern_lags')).query("variant == 'hsrs'")['offset_range'].max(),
+         'present on L1A; fixed in wavelength: lag slope %s and %s (1 if fixed in pixel)' % tuple(
+             num(x) for x in lg)],
+        ['the fit itself', 'it changes with the shape of the response function, or with the baseline',
+         'pseudo-Voigt, super-Gaussian and asymmetric response functions in simulation; a quadratic baseline',
+         'the shapes make at most %s nm; a quadratic baseline removes %s %% of its variance in E and '
+         '%s %% in L' % (num(sp.max()), pc(va[('quad', 'E')]), pc(va[('quad', 'Ld')]))],
+    )]
+    frag = [
+        'correlates with the median of all at %s to %s' % (num(cc.min()), num(cc.max())),
+        'use the %d windows from %d nm' % (len(win), win.min() - 5),
+        'where the pattern is %s nm rms against HSRS' % num(sm.loc[('hsrs', 'all'), 'rms_common']),
+        'disagree by %s nm rms in these windows' % num(rms(w.loc[win, 'ref_only'])),
+        '410-420 nm (%s nm), sits on the Hδ line, where they disagree by %s nm' % (
+            num(wp.loc[415.0]), num(w.loc[415.0, 'ref_only'])),
+        'About %s nm rms is common to both references (%s nm in the %d windows free of telluric '
+        'lines)' % (num(shared['all']), num(shared['clean']), int(w['clean'].sum())),
+    ]
+    assert abs(wp.loc[415.0]) > 0.95 * wp.abs().max()                  # "one of the two largest"
+    return out, frag
+
+
+ORD = {1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh',
+       8: 'eighth', 9: 'ninth', 10: 'tenth', 11: '11th', 12: '12th', 13: '13th', 14: '14th',
+       15: '15th', 16: '16th', 17: '17th', 18: '18th', 19: '19th', 20: '20th'}
 
 
 def sun_atmosphere():
@@ -268,7 +352,7 @@ def fragments():
     assert max(sam['delta_fwhm'].abs().max(), sam['lab_dfwhm'].abs().max()) < 0.09
     assert s('122304')['measured'] < s('122304')['minimum'] and s('122302')['measured'] > s('122302')['minimum']
     i4 = 'HYPSTAR_122304'
-    return sun_atmosphere()[1] + metric_sensitivity()[1] + [
+    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + [
         'its response function is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
         'predicts %.0f to %.0f %% of the wiggle measured' % (h2.min(), h2.max()),
         'predicts %.0f to %.0f %% (Figure 3)' % (h1.min(), h1.max()),

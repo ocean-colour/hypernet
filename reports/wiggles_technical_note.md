@@ -555,9 +555,13 @@ ed_on_l = interp.meas_function(wavelength_rad, wavelength_irr, irradiance)
 
 ## Appendix A. A wavelength pattern common to all instruments
 
-When each 10 nm window is fitted on its own, its apparent wavelength is off by an amount
-that is the same on all seven instruments and in both channels: 0.12 nm rms, up to 0.22 nm
-(Figure A1).  We remove this pattern before fitting the wavelength scale.
+**What it is.**  We fit the wavelength of each 10 nm window of a spectrum on its own,
+against the solar spectrum, and take away one shift and one stretch per spectrum.  The
+windows are then still off by 0.12 nm rms, up to 0.22 nm: under half a pixel
+(Figure A1).  This is the same on all seven instruments and in E and L.  Each instrument's
+pattern correlates with the median of all at 0.84 to 0.97.  We remove it before fitting
+the wavelength scale (§4), so it does not limit the correction.  It matters for the
+wavelength calibration of the network.
 
 ![Figure A1](figs/note/figA1_pattern.png)
 
@@ -566,11 +570,37 @@ instruments and channels (whiskers), and the pattern when O₂, ozone and water-
 absorption are part of the reference spectrum (diamonds).  Windows without a usable solar
 line are missing.*
 
-- It is fixed in wavelength, not in pixel number, so the detector does not cause it.
-- Water-vapour lines explain a third of its variance in E and about half in L.
-- The rest is a structure of about 0.35 % in the ratio of measurement to model.  That is the
-  size of the stated uncertainty of the solar spectrum, which is our leading candidate but
-  not proven.
+**What could make it.**  Table A1 lists the candidates, what each predicts and what we
+found.  The second solar spectrum starts at 405 nm.  Its comparisons therefore use the 24
+windows from 420 nm, where the pattern is 0.11 nm rms against HSRS.
+
+*Table A1.  Hypotheses for the common pattern and their tests.*
+
+| hypothesis | it predicts | test | result |
+|---|---|---|---|
+| solar reference (HSRS) | it changes with the reference, and vanishes with the right one | refit against the IAG solar atlas (Reiners et al. 2016), measured with another instrument | it changes by 0.10 nm rms, as the two spectra predict, but does not shrink: 0.10 nm against 0.11; about half its variance is common to both |
+| water vapour and other absorbers | it follows the slant column | absorption by water, O₂ and O₃ in the reference; O₂-O₂; regression on the water column | water vapour lines explain a third of its variance in E and about half in L; O₂-O₂ moves the windows by 0.007 nm |
+| lab wavelength calibration | each instrument shows its own lamp-line residual | residuals of the lab polynomial at the lamp lines | about 20 % of its variance (correlation 0.46) |
+| lab calibration: the set of lamp lines | the two instruments calibrated with 19 lines (with Kr) differ from the five with 13 | the two against the other five, and every other pair likewise | they differ by 0.07 nm (HSRS) and 0.04 nm (IAG), third and tenth of the 21 pairs: no more than chance |
+| processor | it is absent before resampling, and moves with the pixels | refit on native (L1A) spectra; lag between instruments whose pixels differ by up to 3 nm | present on L1A; fixed in wavelength: lag slope 0.04 and 0.01 (1 if fixed in pixel) |
+| the fit itself | it changes with the shape of the response function, or with the baseline | pseudo-Voigt, super-Gaussian and asymmetric response functions in simulation; a quadratic baseline | the shapes make at most 0.04 nm; a quadratic baseline removes 13 % of its variance in E and 31 % in L |
+
+The IAG atlas (Reiners et al. 2016) is the solar flux measured with the Fourier transform
+spectrograph at Göttingen.  The line shapes of HSRS come from the Kitt Peak solar spectra,
+so the two are independent where it matters here.  The test of the lamp-line sets is a
+weak one: both sets contain the Xe lines that dominate the lab residual, and the lab
+residuals themselves predict almost no difference between them.
+
+**What is left.**
+- **The solar reference makes about half of the pattern.**  Seen at our resolution, the two
+  solar spectra disagree by 0.11 nm rms in these windows, as much as the pattern itself.
+  One of the two largest windows, 410-420 nm (−0.21 nm), sits on the Hδ line, where they
+  disagree by 0.67 nm.
+- **About 0.08 nm rms is common to both references (0.06 nm in the 19 windows free of
+  telluric lines) and is unexplained.**  It is either in all our instruments alike,
+  beyond what the lamp lines show, or common to the two solar spectra.
+- **A test that would decide** is to scan one instrument in the laboratory with a tunable
+  monochromatic source, which fixes the wavelength of every pixel without a solar spectrum.
 
 ## Appendix B. Checks that decided nothing
 
@@ -604,6 +634,7 @@ All code and tables are in the `hypernet` repository; the field data are not.
 | corrected spectra of all sequences | `python -m hypernet.wiggles.phase3_recompute` |
 | scores (Table 4) | `hypernet/wiggles/phase3_vs_prediction.csv`, `phase3_g3_numbers.csv`, `final_metrics.csv` |
 | sun or atmosphere, NO₂, light path (§3.1, Table 6) | `hypernet/wiggles/note2_sun_atmosphere.csv`; `python -m hypernet.wiggles.note2_sun_atmosphere` |
+| common pattern against two solar spectra and the lamp-line sets (Table A1) | `hypernet/wiggles/note2_pattern_reference_summary.csv`, `hypernet/wiggles/note2_lamp_lines.csv`; `python -m hypernet.wiggles.note2_pattern_reference`, `python -m hypernet.wiggles.note2_lamp_lines` |
 | other lengths of the line excess (Appendix D) | `hypernet/wiggles/note2_metric_sensitivity_summary.csv`; `python -m hypernet.wiggles.note2_metric_sensitivity` |
 | uncertainty (Table 5, Figure 8) | `python -m hypernet.wiggles.note_uncertainty` |
 | all figures | `python -m hypernet.wiggles.note_figures` |
@@ -680,6 +711,9 @@ dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G
 - Keller-Rudek, H., Moortgat, G. K., Sander, R. & Sörensen, R. (2013), The MPI-Mainz UV/VIS
   Spectral Atlas of gaseous molecules of atmospheric interest, *Earth Syst. Sci. Data* 5,
   365-373.
+- Reiners, A., Mrotzek, N., Lemke, U., Hinrichs, J. & Reinsch, K. (2016), The IAG solar
+  flux atlas: accurate wavelengths and absolute convective blueshift in standard solar
+  spectra, *Astron. Astrophys.* 587, A65.
 - Ruddick, K. G., De Vis, P., Goyens, C., Kuusk, J., Lavigne, H. & Vanhellemont, Q. (2023),
   Second derivative water reflectance spectra for phytoplankton species detection: origin,
   impact and removal of spectral wiggles, *Proc. SPIE Remote Sensing*, Amsterdam.

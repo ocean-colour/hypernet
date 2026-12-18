@@ -26,7 +26,7 @@ Carried over from `wiggles_l1a_prompts.md`, with the changes marked.
 - **Model (changed).**  Opus 5.5
 - **JXP runs git.**  Claude runs no state-changing git command.
 - Run scripts **from the repository root**: `python -m hypernet.wiggles.<name>`.
-- `pytest -q` after each step.  **251 passed on 2026-12-17** (247 before prompt 2).
+- `pytest -q` after each step.  **253 passed on 2026-12-17** (247 before prompt 2).
 - **Tier 2**: the analysis tasks need `$OS_COLOR`.  Do **not** unset it.
 - Any calculation goes into a script on disk, not into the chat.
 - **The data rule (JXP, 2026-12-15) still holds.**  Kevin's delivery is
@@ -376,6 +376,60 @@ text says), then figures, words, §9 and the close.  Rules for all of them:
    keep it as written, with no change to the verdict, the Summary or §6.5.  The Summary is
    revised in prompt 7.*
 
+#### Prompt 4 -- 2026-12-17 (Opus)
+
+1. **The second solar reference halves the case for "the reference" (blocking: the note
+   waits).**  Appendix A says the leftover structure is the size of the HSRS
+   uncertainty, "our leading candidate but not proven".  Refitted against the IAG
+   solar flux atlas (Göttingen FTS; independent line shapes), on the same 113 cal
+   sequences, comparing from 420 nm (24 windows):
+   - The pattern does not go away: 0.10 nm rms against IAG, 0.11 against HSRS.  IAG gives
+     a slightly smaller pattern on all 14 instrument-channel pairs (median 0.124 vs
+     0.143 nm).
+   - The two patterns correlate at 0.57 in the mean and 0.71 per instrument (0.57-0.80).
+     About half the variance is shared: 0.08 nm rms (0.065 in the 19 windows free of
+     telluric lines).  The rest is specific to each reference, 0.08 nm for HSRS and 0.06
+     for IAG.
+   - The fit behaves as it should.  The change of the pattern from one reference to the
+     other follows the offsets the two references give against each other with no data
+     (correlation 0.74; 0.90 with the HSRS envelope).
+   - **The largest window of the pattern (410-420 nm, −0.22 nm) is H-delta**, where the
+     two references disagree by 0.67 nm.
+   - O₂-O₂ is closed: it moves the windows by 0.007 nm rms and changes the common pattern
+     from 0.082 to 0.080 nm.
+
+   So the reference accounts for about half of the pattern, not all of it.  A shared
+   0.08 nm is either in our instruments (the lab polynomial explains about 20 %) or common
+   to the two atlases.  *Default: rewrite Appendix A with this verdict.  The sentence
+   becomes: "The solar reference makes about half of the pattern.  Two independent
+   solar spectra disagree by as much as the pattern itself, and about 0.08 nm rms is
+   common to both and remains unexplained."  Table and draft below.  Say "go" and I
+   write it into the note with its `note_check` rows.*
+
+   Draft table (Table A1; fragment checks to be added with it):
+
+   | hypothesis | it predicts | test | result |
+   |---|---|---|---|
+   | solar reference | the pattern changes with the reference and vanishes with the right one | refit against the IAG atlas (independent FTS) | changes by 0.10 nm rms, as the two references predict; 0.10 vs 0.11 nm; about half shared |
+   | water vapour and other absorbers | it follows the slant column | reference × water, O₂, O₃; O₂-O₂; regression on the column | water: a third of the variance in E, half in L; O₂-O₂ 0.007 nm |
+   | lab wavelength calibration | each instrument shows its own lab residual | lamp-line residuals of the lab polynomial | about 20 % of the variance (correlation 0.46) |
+   | processor | absent before resampling; it moves with the pixels | refit on native L1A; lag between instruments | present on L1A; fixed in wavelength (lag slope 0.02-0.04, 0.4-0.5 if fixed in pixel) |
+   | the fit itself | it changes with the SRF shape or the baseline | pseudo-Voigt and super-Gaussian SRFs; quadratic baseline | SRF shape 0.01-0.04 nm; quadratic baseline −13 % (E), −31 % (L) of the variance |
+
+>A. Yes, make these edits to the Appendix A.
+
+2. **A second test (proposed; not run).**  Of the two options, the lamp lines separate
+   "reference" from "instrument" best.  They involve no Sun at all.  Sky radiance against
+   irradiance does not separate them: both are fitted against the same Sun, and E and Ld
+   already share the pattern.  The lamp-line comparison already exists
+   (`lab_window_pattern`: about 20 %).  The cheap new test is to split it by line set.
+   121222 and 121231 were calibrated with 19 lines (Kr), the others with 13.  If the lab
+   calibration made the shared 0.08 nm, the pattern of the two Kr instruments should
+   differ from the others' by that much.  It takes about an hour and reads only committed
+   CSVs.  *Default: run it, and give it one row in Table A1.  Say "skip" to leave it out.*
+
+>A. Run it
+
 ### At the onset -- 2026-12-17 (Fable)
 
 1. **In what form did Kevin read the note?**  He recommends putting the formula
@@ -681,3 +735,102 @@ correct it there if it is wrong.
   - `hypernet/tests/test_wiggle_metrics.py`
   - the note, this doc
 - Next: prompt 4.
+
+### 2026-12-17 -- Edits #4: the pattern against a second solar reference (Opus; note waits)
+
+- **What was already known**, from the L1A task 7, lab task 4 and Phase 2 #9b logs:
+  - Processor: the pattern is present on native L1A, so L2 resampling does not cause it.
+    It is fixed in wavelength (lag slope 0.04/0.02), not in pixel.
+  - Lab calibration: the lamp-line residual of the lab polynomial explains about 20 %
+    (`frac_removed_v2` 0.21).
+  - Detector gains: undoing them doubles the pattern.
+  - SRF shape: 0.01-0.04 nm; R² < 0 in cross-validation.
+  - Ring effect and cloud: nothing follows the sky index.
+  - Kurucz is not independent of HSRS (Kitt Peak), and it makes the pattern worse.
+- **Second reference: the IAG solar flux atlas** (Reiners et al. 2016, A&A 587, A65):
+  - Disk-integrated, from the Göttingen FTS, 405-1065 nm, normalised to the continuum.
+    It carries Göttingen's telluric lines.
+  - It is independent of HSRS in its line shapes and relative depths, which come from a
+    different instrument, site and reduction.
+  - The telluric-corrected version (Baker et al.) is no longer online.
+  - The file is in `$OS_COLOR/hypernet/ref/iag/` (169 MB, SHA-256 in `refspec`), with an
+    npz cache next to it.
+  - New: `refspec.load_iag(wmin, wmax, step, frame)` and `fetch_iag`, with tests
+    `hypernet/tests/test_refspec.py` (Na D in air, the vacuum-air step at Hα).
+- **Script** `hypernet/wiggles/note2_pattern_reference.py`:
+  - It uses `l1a_window_pattern`'s fit, jobs and SRF widths unchanged, on E and Ld.
+  - Variants: `hsrs` and `telluric` (they reproduce the committed fits to 3e-6 nm),
+    `telluric_o4`, `iag` and `iag_env` (with the 10 nm HSRS envelope).
+  - Synthetic offsets with no data: `ref_only` is IAG fitted against HSRS; `tell_shift`
+    and `o4_shift` are the telluric and O₂-O₂ offsets.  Windows whose telluric offset is
+    under 0.02 nm are classed "clean".
+  - Outputs: `$OS_COLOR/hypernet/wiggles/note2/pattern_reference_fits.parquet`, and the
+    committed `note2_pattern_reference{,_summary,_instruments}.csv`.
+  - A refit takes about 10 min with 12 workers.  Without `--refit` the script only reads
+    the parquet.
+- **Results:** in Q&A Prompt 4.  In short, the reference accounts for about half of the
+  pattern.  0.08 nm rms is shared by the two atlases, O₂-O₂ is closed, and H-delta is
+  the largest window.
+- Learned:
+  - At 2.5 nm resolution, two good solar atlases disagree on window centroids by 0.12 nm
+    rms, as much as the pattern.
+  - The IAG continuum normalisation is not usable in the cores of the Balmer lines:
+    410-420 nm alone gives 0.6-0.7 nm.
+  - An envelope taken from HSRS must be broad (10 nm, not 3 nm).  At 3 nm it copies HSRS
+    blanketing and moves windows by 0.06 nm.  At 10 nm it still takes in IAG's own O₂-B
+    band and moves the 665 and 675 nm windows.
+- **Not done, waiting on Q&A Prompt 4:** the Appendix A rewrite, its `note_check` rows
+  and its Appendix C row.  The note is unchanged.  `note_check`: 56 rows, 54 fragments,
+  all agree.  `pytest -q` **253 passed**.
+- For JXP to commit:
+  - `hypernet/refspec.py` and `hypernet/tests/test_refspec.py`
+  - `hypernet/wiggles/note2_pattern_reference.py` and its three CSVs
+  - this doc
+- Next: the Appendix A rewrite after the Q&A answers; then prompt 5.
+
+### 2026-12-17 -- Edits #4, continued: lamp-line sets and Appendix A (Opus)
+
+- JXP answered Q&A Prompt 4: make the Appendix A edits, and run the lamp-line test.
+- **Script** `hypernet/wiggles/note2_lamp_lines.py`:
+  - It reads only the note2 fits parquet (derived offsets) and committed CSVs.
+  - Per-instrument patterns (E and Ld averaged, 24 windows from 420 nm), against HSRS
+    and IAG.
+  - D is the rms of the Kr pair (121222, 121231; 19 lines) minus the other five (13
+    lines), compared with all 21 pairs.  Lab prediction from `lab_window_pattern.csv`
+    (`lab_v2_det`).
+  - Output `note2_lamp_lines.csv`.
+- **Result:**
+  - D = 0.066 nm against HSRS (3rd of 21; other splits 0.034-0.081) and 0.043 nm against
+    IAG (10th of 21).
+  - The lab prediction is 0.003 nm, correlation −0.03/−0.19.
+  - Each Kr instrument follows the median pattern like the others (0.97 and 0.82 against
+    0.87-0.90).
+  - So the line set does not matter.  The test is weak, because both sets contain the Xe
+    lines that dominate the lab residual.  The note says so.
+- **Appendix A rewritten**, in the order: what it is (0.12 nm rms, up to 0.22 nm, under
+  half a pixel, common to all), Figure A1, Table A1 (six hypotheses: solar reference,
+  absorbers, lab calibration, lamp-line set, processor, the fit), a paragraph on IAG's
+  independence and the weak line-set test, and what is left.
+  - What is left: the reference makes about half; 0.08 nm rms is shared and unexplained.
+  - It proposes a tunable-source lab scan as the deciding test.
+  - Reference Reiners et al. (2016) added.  One Appendix C row.
+- `note2_pattern_reference.csv` now keeps all 27 windows (outer join), so the Hδ window's
+  synthetic offset is on file.
+- `note_check.pattern_reference()` rebuilds Table A1 (6 rows) and 6 fragments.  It asserts:
+  - the shared fraction is 0.4-0.6, and IAG's pattern is smaller than HSRS's;
+  - the lab share is 0.2 ± 0.03;
+  - the Kr ranks are neither first nor last, and the lab prediction is under 0.01 nm;
+  - the 415 nm window is within 5 % of the pattern's maximum.
+
+  The old fragments ("0.12 nm rms, up to 0.22 nm", "explain a third…") are still matched.
+  Result: 62 rows, 60 fragments, all agree.  `pytest -q` **253 passed**.
+- Corrections to earlier logs:
+  - The second lag slope is 0.015 (written 0.02 before); the note says 0.01.
+  - The smallest SRF-shape pattern rounds to 0.00 nm, so the note says "at most 0.04 nm".
+- For JXP to commit:
+  - `hypernet/wiggles/note2_lamp_lines.py` and `note2_lamp_lines.csv`
+  - `note2_pattern_reference.py` and its CSV again
+  - `hypernet/wiggles/note_check.py`
+  - the note, this doc
+  - plus the files listed in the entry above
+- Next: prompt 5.

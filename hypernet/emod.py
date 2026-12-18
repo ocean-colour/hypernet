@@ -31,7 +31,9 @@ Approximations (good at the 3 nm HYPSTAR resolution, stated for Phase 1):
   npz next to them.
 - O2-O2 collision-induced absorption (477, 577, 630 nm) is not in the
   HITRAN line lists, so it is not modelled.  It is broad (several nm) and
-  weak (a few per cent).
+  weak (a few per cent).  ``build_emod(o4=True)`` adds it, and
+  ``no2_column=`` adds NO2, both as tests (tech-note edits, prompt 2); the
+  defaults leave them out.
 - O3 at a single temperature (default 293 K, Phase 1 Q&A Q7).  The Chappuis
   band that matters here (450-750 nm) changes by only a few per cent between
   223 and 293 K.
@@ -242,6 +244,103 @@ def ozone_transmittance(lam, airmass, ozone_du=300.0, temperature_k=293.0, frame
     return np.exp(-airmass * ozone_du * DU * np.interp(lam, lo, xs))
 
 
+# --- NO2 and O2-O2: optional absorbers (tech-note edits, prompt 2) ---------------------
+#
+# Off by default: ``build_emod(no2_column=None, o4=False)`` is the model of every result
+# so far.  Both files are from the MPI-Mainz UV/VIS Spectral Atlas (Keller-Rudek et al.
+# 2013), downloaded on 2026-12-17 to ``$OS_COLOR/hypernet/ref/{no2,o4}/``.
+
+#: Vandaele et al. (1998), JQSRT 59, 171: NO2 at 294 K, FTS at 2 cm-1, cm2 / molecule.
+#: The 238-667 nm file is used below :data:`NO2_JOIN` nm, the 595-1000 nm (0.5 Torr) above.
+NO2_URL = ('https://uv-vis-spectral-atlas-mainz.org/uvvis_data/cross_sections/'
+           'Nitrogen%20oxides/')
+NO2_FILES = {
+    "NO2_Vandaele(1998)_294K_238-667nm.txt":
+        'd59938d7dc2bc94abdd15d1225f5adc807830ff58a338f60c2b1c0297dfc0b93',
+    "NO2_Vandaele(1998)_294K_595.20-999.84nm(p=0.5Torr).txt":
+        'ccd7644cfa767c77ba7adce1e816861e5a48f7364a1ae25798a4fd3d342e4e30',
+}
+NO2_JOIN = 640.0
+#: Hermans et al. (2011, as in the Mainz atlas): O2-O2 at 298 K, 335-667 nm,
+#: cm5 / molecule2.  Bands at 446, 477, 532, 577 and 630 nm.
+O4_URL = 'https://uv-vis-spectral-atlas-mainz.org/uvvis_data/cross_sections/Oxygen/'
+O4_FILE = 'O4_Hermans(2011)_298K_335.59-666.63nm.txt'
+O4_SHA256 = 'cc69669f312dd2a5b1c0253dc6afa16b2504751ff7b20fde7e3975665097b0c3'
+#: Scale height of the air density (km) for the O2-O2 column: n_O2^2 falls with H / 2.
+SCALE_HEIGHT_KM = 8.0
+BOLTZMANN = 1.380649e-23
+
+
+def ref_dir(sub):
+    """``$OS_COLOR/hypernet/ref/<sub>`` (created if needed)."""
+    d = os.path.join(os.getenv('OS_COLOR', '.'), 'hypernet', 'ref', sub)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _fetch(url_base, name, sha256, sub):
+    """Download ``name`` once into :func:`ref_dir` and check its SHA-256."""
+    import hashlib
+    import urllib.parse
+    path = os.path.join(ref_dir(sub), name)
+    if not os.path.exists(path):
+        import urllib.request
+        urllib.request.urlretrieve(url_base + urllib.parse.quote(name), path + '.part')
+        os.replace(path + '.part', path)
+    if hashlib.sha256(open(path, 'rb').read()).hexdigest() != sha256:
+        raise ValueError('checksum mismatch: %s' % path)
+    return path
+
+
+def no2_cross_section(frame='air'):
+    """NO2 cross-section at 294 K (cm2 / molecule), Vandaele et al. (1998), 238-1000 nm.
+
+    The files give wavelengths from an FTS wavenumber scale, taken here as vacuum.
+
+    Returns
+    -------
+    tuple
+        ``(lam, sigma)``: nm (air or vacuum, ascending) and cm2 / molecule.
+    """
+    (a_name, a_sha), (b_name, b_sha) = NO2_FILES.items()
+    a = np.loadtxt(_fetch(NO2_URL, a_name, a_sha, 'no2'))
+    b = np.loadtxt(_fetch(NO2_URL, b_name, b_sha, 'no2'))
+    x = np.concatenate([a[a[:, 0] < NO2_JOIN], b[b[:, 0] >= NO2_JOIN]])
+    x = x[np.argsort(x[:, 0])]
+    lam = srf.vac_to_air(x[:, 0]) if frame == 'air' else x[:, 0]
+    return lam, np.clip(x[:, 1], 0.0, None)
+
+
+def no2_transmittance(lam, airmass, column):
+    """Slant-path NO2 transmittance on ``lam`` (nm) for a vertical ``column``
+    (molecules cm-2)."""
+    lo, xs = no2_cross_section()
+    return np.exp(-airmass * column * np.interp(lam, lo, xs, left=0.0, right=0.0))
+
+
+def o4_column(pressure_hpa=1013.25, temperature_k=288.15, scale_height_km=SCALE_HEIGHT_KM):
+    """Vertical O2-O2 column (molecules2 cm-5) of an exponential atmosphere:
+    n_O2(0)^2 H / 2."""
+    n0 = O2_VMR * pressure_hpa * 100.0 / (BOLTZMANN * temperature_k) * 1e-6    # cm-3
+    return n0 ** 2 * scale_height_km * 1e5 / 2.0
+
+
+def o4_cross_section(frame='air'):
+    """O2-O2 collision-induced absorption, Hermans et al. (2011), 298 K, cm5 / molecule2.
+    Vacuum wavelengths assumed, as for NO2."""
+    x = np.loadtxt(_fetch(O4_URL, O4_FILE, O4_SHA256, 'o4'))
+    x = x[np.argsort(x[:, 0])]
+    lam = srf.vac_to_air(x[:, 0]) if frame == 'air' else x[:, 0]
+    return lam, np.clip(x[:, 1], 0.0, None)
+
+
+def o4_transmittance(lam, airmass, pressure_hpa=1013.25):
+    """Slant-path O2-O2 transmittance on ``lam`` (nm); 1 outside 335-667 nm."""
+    lo, xs = o4_cross_section()
+    tau = o4_column(pressure_hpa) * np.interp(lam, lo, xs, left=0.0, right=0.0)
+    return np.exp(-airmass * tau)
+
+
 # --- Emod ---------------------------------------------------------------------------
 
 def kasten_young_airmass(sza):
@@ -266,7 +365,8 @@ def emod_dir():
 
 def build_emod(sza, pwv_mm=15.0, ozone_du=300.0, pressure_hpa=1013.25, temperature_k=296.0,
                ozone_temperature_k=293.0, diffuse_airmass=DIFFUSE_AIRMASS, lam_min=380.0,
-               lam_max=1000.0, step=0.01, cache=True, cache_dir=None):
+               lam_max=1000.0, step=0.01, cache=True, cache_dir=None, no2_column=None,
+               o4=False):
     """High-resolution model irradiance pieces for one geometry and atmosphere.
 
     Parameters
@@ -286,6 +386,12 @@ def build_emod(sza, pwv_mm=15.0, ozone_du=300.0, pressure_hpa=1013.25, temperatu
         Read and write ``<cache_dir>/*.npz``.
     cache_dir : str, optional
         Default ``$OS_COLOR/hypernet/wiggles/ref/emod`` (:func:`emod_dir`).
+    no2_column : float, optional
+        Vertical NO2 column, molecules cm-2 (:func:`no2_transmittance`).  None (the
+        default) leaves NO2 out, as in every result before the tech-note edits.
+    o4 : bool
+        Include O2-O2 collision-induced absorption (:func:`o4_transmittance`).
+        Default False.
 
     Returns
     -------
@@ -299,6 +405,8 @@ def build_emod(sza, pwv_mm=15.0, ozone_du=300.0, pressure_hpa=1013.25, temperatu
     key = 'emod_sza%.2f_pwv%.1f_o3%.0f_p%.1f_t%.0f_to3%.0f_md%.2f_%.0f-%.0f_%.3f.npz' % (
         sza, pwv_mm, ozone_du, pressure_hpa, temperature_k, ozone_temperature_k,
         diffuse_airmass, lam_min, lam_max, step)
+    if no2_column is not None or o4:          # the default key is unchanged
+        key = key.replace('.npz', '_no2%.3g_o4%d.npz' % (no2_column or 0.0, bool(o4)))
     path = os.path.join(cache_dir or emod_dir(), key)
     if cache and os.path.exists(path):
         d = dict(np.load(path))
@@ -314,6 +422,10 @@ def build_emod(sza, pwv_mm=15.0, ozone_du=300.0, pressure_hpa=1013.25, temperatu
     for tag, m in (('direct', m_dir), ('diffuse', float(diffuse_airmass))):
         tg = gas_transmittance(lam, m, pwv_mm, pressure_hpa, temperature_k)
         to = ozone_transmittance(lam, m, ozone_du, ozone_temperature_k)
+        if no2_column is not None:
+            to = to * no2_transmittance(lam, m, no2_column)
+        if o4:
+            to = to * o4_transmittance(lam, m, pressure_hpa)
         out['T_' + tag] = tg * to
         if tag == 'direct':
             out['T_gas_direct'], out['T_o3_direct'] = tg, to

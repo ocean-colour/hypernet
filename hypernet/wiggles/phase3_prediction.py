@@ -43,11 +43,12 @@ GAIN_FRACTION, AWAY_TOL = 0.75, 0.05
 KEYS = ['scenario', 'dfwhm', 'h', 'method', 'line']
 
 
-def line_sets(wave):
-    """{name: mask} for the scored sets and each solar line, and the away mask."""
-    g = wm.gate_masks(wave)
+def line_sets(wave, half=wm.HALF):
+    """{name: mask} for the scored sets and each solar line, and the away mask; ``half``:
+    the half-width of the line windows, nm."""
+    g = wm.gate_masks(wave, half)
     out = {'solar': g['solar'], 'cahk': g['cahk']}
-    out.update({n: wm.line_mask(wave, [n]) & g['solar'] for n in wm.SOLAR5})
+    out.update({n: wm.line_mask(wave, [n], half) & g['solar'] for n in wm.SOLAR5})
     return out, g['away']
 
 

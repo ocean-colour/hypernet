@@ -234,3 +234,48 @@ def test_fit_pwv_recovers_the_column():
     dry = srf.convolve_to_grid(e['lam'], e['F0'], w, f)
     assert 'at_limit' in emod.fit_pwv(w, dry, 62.0, f)['flags']
     assert emod.fit_pwv(w[w < 705], y[w < 705], 62.0, f)['flags'] == ['no_data']
+
+
+# --- tech-note edits, prompt 2: NO2 and O2-O2, off by default --------------------------
+
+def _have_extra():
+    return all(os.path.exists(os.path.join(emod.ref_dir('no2'), f)) for f in emod.NO2_FILES) and \
+        os.path.exists(os.path.join(emod.ref_dir('o4'), emod.O4_FILE))
+
+
+needs_extra = pytest.mark.skipif(not (_have_all() and _have_extra()),
+                                 reason='requires the Emod inputs and the NO2 / O2-O2 files')
+
+
+def test_o4_column():
+    # n_O2(0) = 0.2095 x 2.55e19 cm-3; H / 2 = 4 km
+    assert emod.o4_column() == pytest.approx((0.2095 * 2.547e19) ** 2 * 4e5, rel=0.01)
+
+
+@needs_extra
+def test_no2_and_o4_cross_sections():
+    lam, s = emod.no2_cross_section()
+    assert lam[0] < 400 and lam[-1] > 990 and np.all(np.diff(lam) > 0)
+    assert 3e-19 < s[(lam > 400) & (lam < 500)].max() < 1.5e-18       # cm2 / molecule
+    lo, so = emod.o4_cross_section()
+    j = (lo > 570) & (lo < 585)
+    assert lo[j][np.argmax(so[j])] == pytest.approx(577.2, abs=1.0)    # the 577 nm band
+    assert 5e-46 < so[j].max() < 2e-45                                # cm5 / molecule2
+
+
+@needs_extra
+def test_build_emod_default_unchanged_and_options(tmp_path):
+    e0 = emod.build_emod(45.0, cache_dir=str(tmp_path), cache=False)
+    e1 = emod.build_emod(45.0, cache_dir=str(tmp_path), cache=False, no2_column=None, o4=False)
+    for k in ('F0', 'T_direct', 'T_diffuse'):
+        np.testing.assert_array_equal(e1[k], e0[k])
+    e2 = emod.build_emod(45.0, cache_dir=str(tmp_path), no2_column=3e16, o4=True)
+    assert len(os.listdir(tmp_path)) == 1
+    assert '_no2' in os.listdir(tmp_path)[0]                           # its own cache key
+    assert np.all(e2['T_direct'] <= e0['T_direct'] * (1 + 1e-12))
+    lam = e0['lam']
+    with np.errstate(invalid='ignore', divide='ignore'):
+        r = e2['T_direct'] / e0['T_direct']
+    assert 0.9 < r[(lam > 400) & (lam < 500)].min() < 0.99            # NO2, m = 1.41
+    ok = (lam > 900) & (e0['T_direct'] > 1e-6)
+    np.testing.assert_allclose(r[ok], 1.0, atol=1e-4)

@@ -65,17 +65,19 @@ def region_mask(wave, regions, pad=0.0):
     return m
 
 
-def gate_masks(wave):
+def gate_masks(wave, half=HALF):
     """The pixels of gate G3: dict of ``solar`` (the five lines), ``cahk`` and ``away``.
 
-    ``away`` is 400-900 nm, more than ``HALF`` from each of the ten lines.  The water and O2
+    ``half`` is the half-width of the line windows, nm (gate G3: :data:`HALF`, 5 nm).
+    ``away`` is 400-900 nm, more than ``half`` from each of the ten lines.  The water and O2
     regions are out of all three.
     """
     wave = np.asarray(wave, float)
     use = ~region_mask(wave, EXCLUDED, PAD)
     band = (wave >= BAND[0]) & (wave <= BAND[1])
-    return dict(solar=line_mask(wave, SOLAR5) & use & band, cahk=line_mask(wave, CA_HK) & use,
-                away=~line_mask(wave) & use & band)
+    return dict(solar=line_mask(wave, SOLAR5, half) & use & band,
+                cahk=line_mask(wave, CA_HK, half) & use,
+                away=~line_mask(wave, half=half) & use & band)
 
 
 def rms(x):

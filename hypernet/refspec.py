@@ -120,3 +120,63 @@ def load_hsrs(wmin=350.0, wmax=1100.0, step=5, frame='vac', path=None):
         raise ValueError("frame must be 'vac' or 'air'")
     m = (w >= wmin) & (w <= wmax)
     return w[m], f[m]
+
+
+# --- a second solar reference: the IAG solar flux atlas (tech-note edits, prompt 4) ------
+
+#: Reiners et al. (2016), A&A 587, A65: the disk-integrated solar flux observed with the
+#: Fourier transform spectrograph of the Institut fuer Astrophysik Goettingen, 405-1065 nm.
+#: Independent of the Kitt Peak spectra that set the line structure of TSIS-1 HSRS (and of
+#: Kurucz 2005).  Normalised to the continuum, on vacuum wavenumbers, and it carries the
+#: telluric lines of Goettingen.  Text, one record per line: wavenumber (cm-1), flux, error.
+IAG_URL = ('https://www.astro.physik.uni-goettingen.de/research/flux_atlas/data/'
+           'solar_atlas_V1_405-1065')
+#: SHA-256 of that file as downloaded on 2026-12-17.
+IAG_SHA256 = '982f72b71d2f48c657cb799d1058cc12a9735b0d9141e44a2084ca6f1a17b88b'
+
+
+def iag_path():
+    """Local path of the IAG atlas (it may not exist yet)."""
+    d = os.path.join(ref_root(), 'iag')
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, os.path.basename(IAG_URL))
+
+
+def fetch_iag(force=False, verify=True):
+    """Download the IAG atlas (169 MB) if absent; check its SHA-256."""
+    path = iag_path()
+    if force or not os.path.exists(path):
+        import urllib.request
+        urllib.request.urlretrieve(IAG_URL, path + '.part')
+        os.replace(path + '.part', path)
+    if verify and _sha256(path) != IAG_SHA256:
+        raise ValueError('IAG checksum mismatch for %s' % path)
+    return path
+
+
+def load_iag(wmin=400.0, wmax=900.0, step=0.002, frame='air'):
+    """The IAG solar flux atlas between ``wmin`` and ``wmax`` (nm, in ``frame``),
+    bin-averaged onto a regular grid of ``step`` nm.
+
+    Returns
+    -------
+    tuple
+        ``(wave, flux)``: nm and the flux normalised to the continuum (no units).
+        The first call parses the text file and caches it as npz next to it.
+    """
+    from hypernet import emod, srf
+    npz = iag_path() + '.npz'
+    if os.path.exists(npz):
+        d = np.load(npz)
+        lam, f = d['lam'], d['f']
+    else:
+        a = np.loadtxt(fetch_iag(), usecols=(0, 1))
+        lam, f = 1e7 / a[::-1, 0], a[::-1, 1]                     # vacuum nm, ascending
+        np.savez(npz, lam=lam, f=f)
+    if frame == 'air':
+        lam = srf.vac_to_air(lam)
+    elif frame != 'vac':
+        raise ValueError("frame must be 'vac' or 'air'")
+    m = (lam > wmin - 1.0) & (lam < wmax + 1.0)
+    grid = np.arange(max(wmin, lam[m][0] + step), min(wmax, lam[m][-1] - step), step)
+    return grid, emod._bin_average(lam[m], f[m], grid)

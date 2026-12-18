@@ -56,16 +56,20 @@ def key(name):
     return name.replace(' ', '_')
 
 
-def metrics(wave, rho, ed, model, h):
-    """The metrics of one spectrum: dict.  ``model``: the model irradiance on ``wave``."""
+def metrics(wave, rho, ed, model, h, half=wm.HALF):
+    """The metrics of one spectrum: dict.  ``model``: the model irradiance on ``wave``.
+
+    ``h``: the step of the second difference, nm; ``half``: the half-width of the line
+    windows, nm (gate G3: 1 and 5).  Both are lengths in wavelength, not pixels.
+    """
     d2 = wm.second_difference(wave, rho, h)
-    g = wm.gate_masks(wave)
+    g = wm.gate_masks(wave, half)
     out = {'rms_away': wm.rms(d2[g['away']])}
     for n in ('solar', 'cahk'):
         out['rms_' + n], _, out['excess_' + n] = wm.rms_in_out(d2, g[n], g['away'])
     for n in wm.LINES10:
         out['rms_' + key(n)], _, out['excess_' + key(n)] = wm.rms_in_out(
-            d2, wm.line_mask(wave, [n]), g['away'])
+            d2, wm.line_mask(wave, [n], half), g['away'])
     for n, r in WINDOWS.items():
         out['rms_' + n] = wm.rms(d2[wm.region_mask(wave, [r])])
     out['corr_ed'] = wm.corr_with_ed(wave, d2, ed, h)

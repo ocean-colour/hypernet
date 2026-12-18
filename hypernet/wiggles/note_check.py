@@ -113,11 +113,122 @@ def rows():
                   ('size of the correction', 'correction')):
         out.append(('Table 5', row(nm, *(num(u.loc[b, c]) for b in (
             'five solar lines', 'Ca H/K', 'away from lines, 400-680 nm')))))
+    out += sun_atmosphere()[0] + metric_sensitivity()[0]
     return out
 
 
 def budget():
     return csv('note_uncertainty').query("system_id == 'all'").set_index('band')
+
+
+#: Table 6 (§3.1): row label -> region in ``note2_sun_atmosphere.csv``.
+SA_REGIONS = {'the five scored lines': 'five lines', 'Ca H/K': 'Ca H/K', 'O₂-B, 684-700 nm': 'O2 B',
+              'O₂-A, 755-775 nm': 'O2 A', 'water, 700-745 nm': 'H2O 720', 'water, 785-845 nm': 'H2O 820',
+              'water, 925-965 nm': 'H2O 940', 'away from the lines': 'away from lines',
+              '400-900 nm, all': '400-900 nm, all'}
+SA_BANDS = ('O2 B', 'O2 A', 'H2O 720', 'H2O 820', 'H2O 940')
+
+
+def metric_sensitivity():
+    """Appendix D (tech-note edits, prompt 3): table rows and text fragments."""
+    s = csv('note2_metric_sensitivity_summary')
+    v = csv('note2_metric_sensitivity')
+    out = []
+    for r in s.to_dict('records'):
+        nh = r['no_harm_fails'] if isinstance(r['no_harm_fails'], str) else '—'
+        if isinstance(r['no_harm_undefined'], str) or not pd.isna(r['no_harm_undefined']):
+            nh += ' (%s: undefined)' % str(r['no_harm_undefined']).split('.')[0]
+        cells = ['%g nm' % r['h'], '± %g nm' % r['half'],
+                 '%s %% (%s)' % (pc(r['red_srf_122302']), pc(r['min_122302'])),
+                 '%s %% (%s)' % (pc(r['red_srf_122304']), pc(r['min_122304'])) +
+                 ('' if r['gain_122304'] else ', short'),
+                 pc(r['red_srf_120242']) + ' %',
+                 '%s to %s %%' % (pc(r['red_ruddick_narrow_min']), pc(r['red_ruddick_narrow_max'])),
+                 '%s to %s %%' % (pc(r['red_srf_alike_min']), pc(r['red_srf_alike_max'])),
+                 '%s / %s' % (num(r['narrow_min_line_over_away']), num(r['alike_max_line_over_away'])), nh]
+        if (r['h'], r['half']) == (1.0, 5.0):
+            cells = ['**%s**' % c for c in cells]
+        out.append(('Table D1', row(*cells)))
+    assert s['ranking_narrow_as_g3'].all() and s['groups_apart'].all() and s['gain_122302'].all()
+    assert s['most_narrow'].all() and s['away_all'].all()
+    short = s[~s['gain_122304']]
+    assert set(short['h']) <= {0.5, 1.0} and s[s['h'] == 2.0]['gain_122304'].all()
+    edge = s[(s['h'] < 2) & s['gain_122304']]                          # the one marginal pass
+    assert len(edge) == 1
+    e = edge.iloc[0]
+    fails = s['no_harm_fails'].fillna('')
+    sm = s[s['h'] < 2]
+    big = s[s['h'] == 2]
+    frag = [
+        'falls short in %d of the 6 combinations with a step of 0.5 or 1 nm' % len(short),
+        'at (%g nm, ± %g nm) it meets its minimum to within %.1f points' % (
+            e['h'], e['half'], 100 * (e['red_srf_122304'] - e['min_122304'])),
+        'all three windows: %s to %s %% against minima of %s to %s %%' % (
+            pc(big['red_srf_122304'].min()), pc(big['red_srf_122304'].max()),
+            pc(big['min_122304'].min()), pc(big['min_122304'].max())),
+        'between %s and %s %% at steps of 0.5 and 1 nm' % (
+            pc(sm['red_srf_alike_min'].min()), pc(sm['red_srf_alike_max'].max())),
+        'from %s to %s %% at 2 nm' % (pc(big['red_srf_alike_min'].min()), pc(big['red_srf_alike_max'].max())),
+        'fails its no-harm test on at least one instrument in %d of the 9, and on 121231 in %d' % (
+            (fails != '').sum(), fails.str.contains('121231').sum()),
+        'never lowers the line excess: from %s to %s %%' % (
+            pc(s['red_ruddick_narrow_min'].min()), pc(s['red_ruddick_narrow_max'].max())),
+        'with a step of 0.5 nm (%s to %s against %s to %s at 1 nm,' % (
+            num(s[s['h'] == 0.5]['narrow_min_line_over_away'].min()),
+            num(s[s['h'] == 0.5]['narrow_min_line_over_away'].max()),
+            num(s[s['h'] == 1.0]['narrow_min_line_over_away'].min()),
+            num(s[s['h'] == 1.0]['narrow_min_line_over_away'].max())),
+    ]
+    assert int((v['n'].groupby([v['h'], v['half']]).sum() == 111).all())
+    from hypernet import twin
+    sp = {round(float(np.median(np.diff(x[(x > 400) & (x < 700)]))), 2)
+          for k, x in twin.load_grids().items() if k.startswith('grid_L')}
+    assert len(sp) == 1
+    frag.append('which is %.2f nm on all seven instruments' % sp.pop())
+    return out, frag
+
+
+def sun_atmosphere():
+    """§3.1 (tech-note edits, prompt 2): Table 6 rows and the text fragments."""
+    t = csv('note2_sun_atmosphere')
+    v = t.set_index(['cls', 'case', 'region'])['ratio']
+    w = t.query("case == 'full model'").set_index(['cls', 'region'])['rms']
+    sun, atm = 'sun alone, smooth 10 nm', 'atmosphere alone, smooth 10 nm'
+    out = []
+    for lab, reg in SA_REGIONS.items():
+        cells = [lab]
+        for cls in ('narrow E', 'E ~ L'):
+            x = 1e3 * w[(cls, reg)]
+            cells += ['%.*f' % (2 if x < 1 else 1, x), pc(v[(cls, sun, reg)]) + ' %', pc(v[(cls, atm, reg)]) + ' %']
+        out.append(('Table 6', row(*cells)))
+    sp = t[t['study'] == 'split'].pivot_table(index=['cls', 'region'], columns='case', values='ratio')
+    d = max((sp['%s, smooth 10 nm' % p] - sp['%s, smooth 20 nm' % p]).abs().max() for p in ('sun alone', 'atmosphere alone'))
+    n = t[t['cls'] == 'narrow E'].set_index(['case', 'region'])['ratio']
+    cases = lambda study, cls='narrow E': t[(t['study'] == study) & (t['cls'] == cls)]['case'].unique()  # noqa: E731
+    md, z = cases('diffuse airmass'), cases('sza')
+    z60 = [c for c in z if 'SZA 75' not in c]
+    band = lambda cs: [n[(c, b)] for c in cs for b in SA_BANDS]  # noqa: E731
+    assert min(band(['SZA 75 (ref 45)'])) >= 0.5                       # "by half or more at 75°"
+    for cls in ('narrow E', 'E ~ L'):                                    # "at most a tenth"
+        assert max(v[(cls, atm, r)] for r in ('five lines', 'away from lines')) <= 0.1
+    no2 = lambda c, cls, reg='five lines': v[(cls, [k for k in cases('no2', cls) if c in k][0], reg)]  # noqa: E731
+    o4 = lambda cls, reg='five lines': v[(cls, cases('o4', cls)[0], reg)]  # noqa: E731
+    ed = 'Ed change 400-700 nm (%)'
+    frag = [
+        '20 nm changes no share by more than %d points' % np.ceil(100 * d),
+        '0.5 % with the diffuse air mass' if max(n[(c, 'five lines')] for c in md) <= 0.005 else 'DIFFUSE CHANGED',
+        'by at most %.1f %% for zenith angles of 20 to 60°, and by %.1f %% at 75°' % (
+            100 * max(n[(c, 'five lines')] for c in z60), 100 * n[('SZA 75 (ref 45)', 'five lines')]),
+        'changes by up to %.0f %% with the diffuse air mass, by %.0f to %.0f %%' % (
+            100 * max(band(md)), 100 * min(band(z60)), 100 * max(band(z60))),
+        'changes the shape of Ed by %.1f %% between 400 and 700 nm' % no2('polluted', 'narrow E', ed),
+        'by only %.1f %% on 122304 and %.1f %% on 122305, and the clean column by %.1f %% or less' % (
+            100 * no2('polluted', 'narrow E'), 100 * no2('polluted', 'E ~ L'),
+            100 * max(no2('clean', c) for c in ('narrow E', 'E ~ L'))),
+        'it changes the shape of Ed by %.1f %%' % o4('narrow E', ed),
+        'the predicted wiggle at the lines by %.1f %%' % (100 * max(o4(c) for c in ('narrow E', 'E ~ L'))),
+    ]
+    return out, frag
 
 
 def fragments():
@@ -157,7 +268,7 @@ def fragments():
     assert max(sam['delta_fwhm'].abs().max(), sam['lab_dfwhm'].abs().max()) < 0.09
     assert s('122304')['measured'] < s('122304')['minimum'] and s('122302')['measured'] > s('122302')['minimum']
     i4 = 'HYPSTAR_122304'
-    return [
+    return sun_atmosphere()[1] + metric_sensitivity()[1] + [
         'its response function is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
         'predicts %.0f to %.0f %% of the wiggle measured' % (h2.min(), h2.max()),
         'predicts %.0f to %.0f %% (Figure 3)' % (h1.min(), h1.max()),

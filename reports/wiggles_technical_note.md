@@ -2,7 +2,9 @@
 
 **[Authors and affiliations to be agreed]**
 
-*Technical note, draft of 16 December 2026, for the HYPERNETS team.*
+*Technical note, second draft of 17 December 2026, for the HYPERNETS team.  The first
+draft, of 16 December, which Kevin Ruddick reviewed, is kept unchanged as
+[`wiggles_technical_note_2026-12-16.md`](wiggles_technical_note_2026-12-16.md).*
 
 ---
 
@@ -38,7 +40,7 @@ functions; the other half tested the correction.  What we score is the *line exc
 how much the second derivative of ρw stands out near five solar lines, above its level
 elsewhere.
 
-| instrument | sequences tested | line excess removed | predicted | minimum set beforehand | improved |
+| instrument | sequences tested | line excess (1 nm, ± 5 nm) removed | predicted | minimum set beforehand | improved |
 |---|---:|---:|---:|---:|---:|
 | 122302 | 30 | **64 %** (60-72) | 65 % | 48 % | 29 of 29 |
 | 122304 | 30 | **51 %** (46-55) | 72 % | 54 % | 30 of 30 |
@@ -114,10 +116,11 @@ perfectly smooth target.  With linear interpolation (grey) it reaches 3.1 %.  Wi
 model seen through the E response on both sides (violet, dashed) it is no smaller.  With
 both response functions (green) it vanishes, by construction in this ideal case.*
 
-We measure wiggles in the second derivative of ρw, written ρw'', taken over ± 1 nm.
+We measure wiggles in the second derivative of ρw, written ρw''.
 
-- The **line excess** is the rms of ρw'' within ± 5 nm of the G band, Hβ, Mg b, Na D and
-  Hα, above its level away from all lines: √(rms²(near) − rms²(away)).
+- The **line excess** says how much ρw'' stands out near five solar lines (the G band, Hβ,
+  Mg b, Na D and Hα) above its level away from all lines.  §6.1 defines it in full, with
+  its two lengths: line excess (1 nm, ± 5 nm).
 - A **reduction** of 50 % means that half of that excess is gone, relative to linear
   interpolation.
 - The calcium lines Ca H and K, at 393 and 397 nm, are the strongest.  They lie at the
@@ -217,6 +220,68 @@ The size is right, but the prediction does not match every detail: subtracting i
 measured ρw'' leaves 51 % of the rms at Ca H/K and 55 % at the G band.  So from the start
 we did not expect the wiggles to vanish.
 
+### 3.1 Sun or atmosphere?
+
+**Does the model irradiance neglect the Earth's atmosphere?**  No, but it keeps only the part
+with fine spectral structure.  It is the TSIS-1 solar spectrum times the transmittance of
+O₂ and water vapour, line by line from HITRAN, and of ozone.  85 % of it follows the direct
+path, with the air mass of the sun zenith angle (Kasten & Young 1989), and 15 % the diffuse
+path, with a fixed air mass of 1.66.  Molecular and aerosol scattering are left out on
+purpose.  They change Ed only over tens of nanometres, and such changes cancel in the ratio
+of measurement to model, which is the part we interpolate linearly (§4).
+
+**Does scattering lengthen the path and enhance absorption?**  Yes, and that is the one way
+it reaches the wiggles.  We varied the diffuse air mass from 1.0 to 3.0, and the sun zenith
+angle from 20 to 75°, the range of our sequences, against 1.66 and 45°.  On 122304, where
+the correction is used, the predicted wiggle at the five scored lines changes by at most
+0.5 % with the diffuse air mass, by at most 1.3 % for zenith angles of 20 to 60°, and by
+4.9 % at 75°.  The correction takes the zenith angle to the nearest 5°.  In the O₂ and water
+bands the predicted wiggle changes by up to 6 % with the diffuse air mass, by 8 to 19 %
+for zenith angles of 20 to 60°, and by half or more at 75°.  This sensitivity to the light path is
+one reason those bands stay on linear interpolation (Appendix B).
+
+**Wiggles from NO₂?**  NO₂ is not in the model.  As a test we added it, with the cross
+section of Vandaele et al. (1998).  We used two columns.  The clean one, 3 × 10¹⁵ cm⁻², is
+about a stratospheric column alone (Dirksen et al. 2011).  The polluted one, 3 × 10¹⁶ cm⁻²,
+is the annual mean over Tehran, the highest of any city seen by TROPOMI (Huber et al.
+2026).  The polluted column changes the shape of Ed by 2.8 % between 400 and 700 nm, in bands
+a few nanometres wide.  Yet it changes the predicted wiggle at the five lines by only 2.7 %
+on 122304 and 1.8 % on 122305, and the clean column by 0.3 % or less.  Leaving NO₂ out therefore
+costs the correction a few per cent of the wiggle at most, far less than the correction
+leaves (§6.2), so we did not rerun the data with it.  O₂-O₂ collision-induced absorption is
+also absent.  With the cross section of Hermans (2011) it changes the shape of Ed by 1.7 %,
+in broad bands at 477, 577 and 630 nm, and the predicted wiggle at the lines by 0.1 %.
+
+**Are the wiggles from the sun or the atmosphere?**  We computed the predicted wiggle three
+times: with the full model, with the sun alone (the atmosphere's transmittance smoothed),
+and with the atmosphere alone (the solar spectrum smoothed).
+
+**Table 6.  Sun or atmosphere.**  The predicted wiggle in each region (rms of ρw''/ρw, 1 nm
+step, for a spectrally flat target, in 10⁻³ nm⁻²), and the share of it that each source makes alone.
+"Smoothed" means a Gaussian of 10 nm; 20 nm changes no share by more than 2 points.  The
+shares need not add up to 100 %, because the response functions act on the product of sun and
+atmosphere.  Model at 45° zenith angle, 15 mm water vapour, 300 DU ozone.
+
+| region | 122304 (E sharper): wiggle | sun alone | atmosphere alone | 122305 (E ≈ L): wiggle | sun alone | atmosphere alone |
+|---|---:|---:|---:|---:|---:|---:|
+| the five scored lines | 11.6 | 100 % | 4 % | 0.57 | 100 % | 9 % |
+| Ca H/K | 52.1 | 100 % | 0 % | 0.72 | 100 % | 0 % |
+| O₂-B, 684-700 nm | 7.0 | 9 % | 103 % | 2.0 | 10 % | 102 % |
+| O₂-A, 755-775 nm | 19.0 | 6 % | 101 % | 17.5 | 5 % | 102 % |
+| water, 700-745 nm | 2.6 | 26 % | 97 % | 1.1 | 29 % | 99 % |
+| water, 785-845 nm | 2.4 | 22 % | 102 % | 3.4 | 14 % | 99 % |
+| water, 925-965 nm | 17.6 | 6 % | 99 % | 18.9 | 8 % | 100 % |
+| away from the lines | 4.0 | 100 % | 9 % | 1.6 | 100 % | 4 % |
+| 400-900 nm, all | 6.4 | 75 % | 67 % | 3.9 | 32 % | 97 % |
+
+- **The wiggles we correct come from the sun.**  At the scored lines and away from them,
+  the sun alone makes all of the predicted wiggle, and the atmosphere alone at most a tenth.
+- **The atmosphere makes the wiggles in the O₂ and water bands,** on both kinds of
+  instrument.  The solar lines inside the bands add a little.  These bands stay on linear
+  interpolation.
+- **Over 400-900 nm as a whole both matter.**  Where E is sharper, the solar part is larger;
+  where E and L are alike, the solar lines nearly cancel and the gas bands dominate.
+
 ## 4. The correction
 
 Let an L pixel at λ_L lie between E pixels 1 and 2, with linear weights (1 − w) and w.
@@ -286,6 +351,21 @@ response functions are right.
 
 ### 6.1 The criterion
 
+**The line excess (1 nm, ± 5 nm).**  It has two lengths, both in wavelength, not in pixels:
+
+- **The step, 1 nm.**  ρw'' is the second difference
+  [ρw(λ + 1 nm) − 2 ρw(λ) + ρw(λ − 1 nm)] / (1 nm)², with ρw taken as linear between
+  pixels.  It does not depend on the pixel spacing, which is 0.49 nm on all seven
+  instruments.
+- **The window, ± 5 nm.**  "Near" is within 5 nm of the G band, Hβ, Mg b, Na D or Hα.
+  "Away" is 400-900 nm and more than 5 nm from all ten lines of the line list, including
+  Ca H/K and the gas bands.  The O₂ and water bands, widened by 2 nm, are out of both.
+
+The line excess is then √(rms²(near) − rms²(away)) of ρw''.  For Ca H/K it is the same
+with the two calcium lines as "near".  Appendix D repeats the test with steps of 0.5 and
+2 nm and windows of ± 3 and ± 8 nm.  The ranking of the three methods and the two groups of
+instruments hold in all nine combinations; the verdict on 122304 does not (Appendix D).
+
 We fixed these rules before computing any corrected spectrum of the test half:
 1. *Gain:* on 122302 and 122304, the median reduction must reach three quarters of the
    value simulated for that instrument, and at least 80 % of the sequences must improve.
@@ -312,7 +392,7 @@ never had a mismatch; 120242 comes closer to 121222.*
 this note, applied to all seven for comparison; a negative value means more excess.  "As
 delivered" follows the recommendation, with the code run as the processor would run it.
 
-| instrument | sequences | reduction (95 % interval) | as delivered | eq. 14 of 2023 | Ca H/K, reduction | level away from lines (minimum) | verdict |
+| instrument | sequences | reduction of the line excess (1 nm, ± 5 nm), 95 % interval | as delivered | eq. 14 of 2023 | Ca H/K (1 nm, ± 5 nm), reduction | level away from lines (minimum) | verdict |
 |---|---:|---:|---:|---:|---:|---:|---|
 | 122302 | 30 | 64 % (60 to 72) | 65 % | −5 % | 67 % | 0.85 (0.83) | pass |
 | 122304 | 30 | 51 % (46 to 55) | 52 % | −4 % | 61 % | 0.87 (0.76) | **gain below minimum** |
@@ -523,11 +603,62 @@ All code and tables are in the `hypernet` repository; the field data are not.
 | split of the sequences (Table 1) | `hypernet/wiggles/l1a_split.csv` |
 | corrected spectra of all sequences | `python -m hypernet.wiggles.phase3_recompute` |
 | scores (Table 4) | `hypernet/wiggles/phase3_vs_prediction.csv`, `phase3_g3_numbers.csv`, `final_metrics.csv` |
+| sun or atmosphere, NO₂, light path (§3.1, Table 6) | `hypernet/wiggles/note2_sun_atmosphere.csv`; `python -m hypernet.wiggles.note2_sun_atmosphere` |
+| other lengths of the line excess (Appendix D) | `hypernet/wiggles/note2_metric_sensitivity_summary.csv`; `python -m hypernet.wiggles.note2_metric_sensitivity` |
 | uncertainty (Table 5, Figure 8) | `python -m hypernet.wiggles.note_uncertainty` |
 | all figures | `python -m hypernet.wiggles.note_figures` |
 | check of the numbers in this note | `python -m hypernet.wiggles.note_check` |
 
 In the code the methods are called `linear`, `ruddick2023` and `srf`.
+
+## Appendix D. The line excess at other lengths
+
+Gate G3 was fixed with a step of 1 nm and a window of ± 5 nm (§6.1).  Here the whole test
+is repeated for steps of 0.5, 1 and 2 nm and windows of ± 3, 5 and 8 nm: the measured
+reductions on the same 111 test sequences, and the simulated reduction (§5) that sets each
+instrument's minimum, both with the new lengths.  Nothing else changes, and the score of
+§6.2 stays the one at (1 nm, ± 5 nm).
+
+**Table D1.  The test at nine lengths.**  Reduction of the line excess with the method of
+this note, median over the test sequences; in brackets the minimum, three quarters of the
+simulated reduction.  "Eq. 14" is the range over the three instruments with a sharper E,
+"E ≈ L" the range of our method over the other four.  "Line / away" is the median of
+rms(near) / rms(away) under linear interpolation: the lowest instrument with a sharper E,
+then the highest with E ≈ L.  The last column lists where the wavelength-scale step we
+dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G3.
+
+| step | window | 122302 | 122304 | 120242 | eq. 14 | E ≈ L | line / away | scale step fails |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| 0.5 nm | ± 3 nm | 53 % (36) | 22 % (45), short | 27 % | −7 to 0 % | −4 to 1 % | 1.31 / 1.20 | — (121231: undefined) |
+| 0.5 nm | ± 5 nm | 48 % (26) | 20 % (35), short | 22 % | −6 to 0 % | −5 to 0 % | 1.24 / 1.17 | 122305 |
+| 0.5 nm | ± 8 nm | 40 % (13) | 22 % (22) | 26 % | −5 to −1 % | −9 to 0 % | 1.21 / 1.10 | 121222 |
+| 1 nm | ± 3 nm | 68 % (53) | 48 % (57), short | 57 % | −4 to −3 % | −5 to 4 % | 1.85 / 1.50 | 121222, 121231 |
+| **1 nm** | **± 5 nm** | **64 % (48)** | **51 % (54), short** | **56 %** | **−5 to −3 %** | **−4 to 0 %** | **1.64 / 1.32** | **121231** |
+| 1 nm | ± 8 nm | 63 % (45) | 50 % (51), short | 55 % | −4 to −3 % | −11 to 0 % | 1.58 / 1.25 | 121222, 121231 |
+| 2 nm | ± 3 nm | 90 % (49) | 68 % (54) | 79 % | −5 to −4 % | −27 to 14 % | 2.27 / 1.31 | 121231 |
+| 2 nm | ± 5 nm | 81 % (48) | 64 % (53) | 71 % | −5 to −3 % | −16 to 6 % | 2.00 / 1.35 | 121231 |
+| 2 nm | ± 8 nm | 81 % (48) | 67 % (53) | 72 % | −5 to −3 % | −4 to 11 % | 1.82 / 1.21 | 121231, 122305 |
+
+- **The ranking holds everywhere.**  On the three instruments with a sharper E, our method
+  removes the most at every length, and eq. 14 never lowers the line excess: from −7 to 0 %.
+- **The two groups stay apart.**  At every length the lines stand out more on each
+  instrument with a sharper E than on any with E ≈ L.
+- **122302 passes everywhere.**  At every length at least 80 % of the sequences improve on
+  122302 and 122304, and the level away from the lines stays within its limits on all five
+  instruments that are judged.
+- **The verdict on 122304 depends on the step.**  It falls short in 5 of the 6 combinations
+  with a step of 0.5 or 1 nm; at (0.5 nm, ± 8 nm) it meets its minimum to within 0.2 points.
+  With a step of 2 nm it passes with all three windows: 64 to 68 % against minima of 53 to
+  54 %.  We keep the verdict of the lengths fixed beforehand.
+- **Short steps see noise.**  0.5 nm is about one pixel.  The lines stand out less with a
+  step of 0.5 nm (1.21 to 1.31 against 1.58 to 1.85 at 1 nm, lowest instrument with a sharper
+  E), the measured reductions are smaller, and the minimum moves with the window.  A step of
+  1 nm or more measures structure at the instrument's resolution, about 2.5 nm.
+- **On the E ≈ L instruments** our method changes the line excess by between −11 and 4 % at
+  steps of 0.5 and 1 nm, and from −27 to 14 % at 2 nm, most of it on 121231 in turbid water,
+  where the lines hardly stand out (§6.2).  The wavelength-scale step we dropped fails its
+  no-harm test on at least one instrument in 8 of the 9, and on 121231 in 6.  Dropping it
+  holds at any length.
 
 ## References
 
@@ -535,11 +666,26 @@ In the code the methods are called `linear`, `ruddick2023` and `srf`.
   Res. Lett.* 48, e2020GL091709.
 - Coddington, O. M., et al. (2023), Version 2 of the TSIS-1 Hybrid Solar Reference Spectrum
   and Extension to the Full Spectrum, *Earth Space Sci.* 10(3), e2022EA002637.
+- Dirksen, R. J., et al. (2011), Evaluation of stratospheric NO₂ retrieved from the Ozone
+  Monitoring Instrument: intercomparison, diurnal cycle, and trending, *J. Geophys. Res.*
+  116, D08305.
 - Gordon, I. E., et al. (2022), The HITRAN2020 molecular spectroscopic database, *J. Quant.
   Spectrosc. Radiat. Transfer* 277, 107949.
+- Hermans, C. (2011), O₂-O₂ absorption cross sections at 298 K, BIRA-IASB Spectroscopy Lab,
+  as distributed by the MPI-Mainz UV/VIS Spectral Atlas (Keller-Rudek et al. 2013).
+- Huber, D. E., et al. (2026), Global NO₂ changes between 2019 and 2024 as observed by
+  TROPOMI in urban areas and emerging hotspots, *Atmos. Chem. Phys.* 26, 3783.
+- Kasten, F. & Young, A. T. (1989), Revised optical air mass tables and approximation
+  formula, *Appl. Opt.* 28, 4735-4738.
+- Keller-Rudek, H., Moortgat, G. K., Sander, R. & Sörensen, R. (2013), The MPI-Mainz UV/VIS
+  Spectral Atlas of gaseous molecules of atmospheric interest, *Earth Syst. Sci. Data* 5,
+  365-373.
 - Ruddick, K. G., De Vis, P., Goyens, C., Kuusk, J., Lavigne, H. & Vanhellemont, Q. (2023),
   Second derivative water reflectance spectra for phytoplankton species detection: origin,
   impact and removal of spectral wiggles, *Proc. SPIE Remote Sensing*, Amsterdam.
+- Vandaele, A. C., et al. (1998), Measurements of the NO₂ absorption cross-section from
+  42 000 cm⁻¹ to 10 000 cm⁻¹ (238-1000 nm) at 220 K and 294 K, *J. Quant. Spectrosc. Radiat.
+  Transfer* 59, 171-184.
 
 ## Acknowledgements
 

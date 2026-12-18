@@ -87,3 +87,18 @@ def test_the_gate_prediction_interpolates_in_dfwhm():
                           dfwhm=[0.0, 0.4, 0.5], reduction=[0.0, 0.6, 0.7]))
     assert at_dfwhm(p, 0.45, 'realistic', 'srf', 'solar', 'reduction') == pytest.approx(0.65)
     assert at_dfwhm(p, -0.1, 'realistic', 'srf', 'solar', 'reduction') == 0.0
+
+
+def test_gate_masks_window_argument():
+    """Tech-note edits, prompt 3: the window is an argument; its default is gate G3's 5 nm."""
+    w = np.arange(392.0, 988.0, 0.49)
+    g0, g5 = wm.gate_masks(w), wm.gate_masks(w, 5.0)
+    for k in g0:
+        np.testing.assert_array_equal(g0[k], g5[k])
+    g3, g8 = wm.gate_masks(w, 3.0), wm.gate_masks(w, 8.0)
+    assert g3['solar'].sum() < g5['solar'].sum() < g8['solar'].sum()
+    assert g3['away'].sum() > g5['away'].sum() > g8['away'].sum()
+    for g in (g3, g8):
+        assert not (g['solar'] & g['away']).any()
+    near = np.abs(w - wm.LINES10['H alpha'])
+    assert g8['solar'][(near > 5.0) & (near <= 8.0)].all() and not g5['solar'][(near > 5.1) & (near <= 8.0)].any()

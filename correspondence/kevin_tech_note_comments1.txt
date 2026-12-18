@@ -1,0 +1,107 @@
+I respond on the main finding/questions.
+
+[At some stage I can provide a more detailed review, with suggestions of references, words, etc., but let’s start with the big picture]
+
+ 
+
+1. Yes, you are correct for the spectral interpolation formula.
+
+I asked my AI to read your code and write it as a mathematical equation and explain how that is different from R2023 equations (14-15). Your code actually does what I wanted to do, but my (15) was written only for lambda_CE and omega_E and did not explain that the similar formula for lambda_CL should have omega_L on RHS. So, yes, my mistake (my AI politely suggests that my 15 was “ambiguous” at best). I do recommend to include the spectral interpolation formula as a mathematical equation in the report. The code is obviously unambiguous, but the report text description could be improved with the equations.
+
+ 
+
+2. Solar and earth atmosphere absorption
+
+The text refers mainly to “model solar spectrum”. At first I though the modelled downwelling irradiance was neglecting the earth’s atmosphere, but then I see mention of O2 and H20 absorption. I think the earth’s atmosphere may need more attention. I was expecting wiggles from NO2. I wonder also if results change when aerosol and molecular atmospheric scattering is included. I suppose that would increase atmospheric path length and so enhance absorption?
+
+It would be useful to have a general remark on whether wiggles are mainly from the sun or the atmosphere or both.
+
+[I didn’t know Raman scattering was important in the atmosphere so have learned something there]
+
+ 
+
+3. Appendix A – wavelength pattern
+
+I don’t really understand this appendix, but I suppose it is hinting at a problem.
+
+Can we have hypotheses for where this wavelength shift is coming from and ways to test such hypotheses?
+
+Processor bug?
+
+Lab wavelength calibration problem?
+
+ 
+
+4. Central wavelength vs SRF width
+
+Interesting to see that the different central wavelengths between L and E, the case I demonstrated in R2023, are much less important than the different FWHM of the SRF. I did not expect this so it is a particularly useful finding.
+
+(on a minor note I suggest to improve the terminology, e.g. section 1 suggests the two differences as “pixel grids differ” and “response functions differ” – for me the pixel grid is part of the repmonse function. My understanding of the term “spectral response function (SRF)” is that SRF is the complete definition, which can often be approximately represented by a “central wavelength” and a “spectral width (FWHM)”, assuming that the SRF takes a standard form such as Gaussian.)
+
+ 
+
+5. Line excess
+
+I like the line excess metric for wiggles, but would prefer a term that is more robust to changes in wavelength discretisation or a term that includes the wavelength discretisation (“diff1nm_near5nm line excess??”).
+
+ 
+
+6. Two groups of instrument
+
+I am intrigued by the finding that there are two groups of instruments. Can Joel explain if this can be traced to different internal construction or something else?
+
+ 
+
+7. Solar vs lab wavelength cal
+
+Fig 2 is very nice!
+
+While solar and earth atmosphere absorbing lines are routinely used for satellite wavelength calibration and some ocean colour (OC) radiometry scientists are aware this is possible for ground-based instruments, I do not remember seeing it done before. This may seem trivial and obvious to you, but for the OC community and HYPERNETS I think the substudy around Fig 2 would be useful as a published note by itself.
+
+ 
+
+8. Lab SRF
+
+Do we have lab SRF or “just” central wavelength and FWHM? Since the text describes “flat-topped” and Gaussian possibilities, it would be nice to see what HYPSTAR SRF looks like.
+
+ 
+
+9. References
+
+When writing SPIE2023 it seemed pretty obvious to me and I felt sure someone had dealt with this before. It’s not quite the same, but I guess I should have cited at least:
+
+Chance, K., Kurosu, T. P., and Sioris, C. E. (2005). Undersampling correction for array detector-based satellite spectrometers. Applied Optics, 44(7), 1296–1304. doi:10.1364/AO.44.001296
+
+Probably spectral wiggles are better known and documented in other fields.
+
+ 
+
+10. Water reflectance – smooth or not so smooth?
+
+Water reflectance is mainly considered to be a smooth function of wavelength, although that may be because we have mainly been looking at water with low spectral resolution instruments. Most ocean colour (OC) theory looks at absorption and elastic scattering processes with 10-20nm spectral width such as phytoplankton pigment absorption. Pure water absorption varies spectrally and is generally represented fairly smoothly, although I suppose there is high resolution spectral variability of pure water absorption if we look for it.
+
+ 
+
+So while the assumption that fine wavelength scale variability is generally from the sun or the atmosphere is fairly valid there are exceptions. Perhaps we should start to consider more inelastic effects such as Raman and CDOM and chlorophyll fluorescence. In fact the solar absorption lines are often seen as an opportunity to measure the inelastic processes if we have a high resolution instrument. E.g. FLEX/FLORIS for land vegetation.
+
+ 
+
+Also beware that the angular distribution of downwelling light can be quite different (more zenith-focussed) in an atmospheric absorption band. It is possible this will make water reflectance less smooth there via bidirectional effects, even for a perfect instrument system. I think no-one has ever studied this so do not know if it is important or not.
+
+ 
+
+Finally the report mentions the “chlorophyll fluorescence peak at 673nm”. The fluorescence is quite wide and is often confused with differential absorption, because both chlorophyll and pure water absorption vary spectrally there. For the HYPERNETS sites, some will have a local reflectance maximum near 690-705nm because of chlorophyll fluorescence and some because of high chl absorption at 665nm and high pure water absorption > 705nm. I suggest care when talking about chlorophyll fluorescence.
+
+ 
+
+11. Smaller stuff
+
+In the caption of Figure 1, shouldn’t it be a “perfectly grey (spectrally flat)” target rather than just smooth, which suggests low first derivative but not constant reflectance?
+
+In Figure 1 is it possible to superimpose also the E and L SRF? This may help the reader understand.
+
+ 
+
+I hope this is helpful as a first feedback.
+
+Can you summarise what we still do not understand and whether we have ideas for explaining?

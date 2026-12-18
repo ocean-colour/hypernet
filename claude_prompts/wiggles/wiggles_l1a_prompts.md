@@ -540,6 +540,13 @@ I wish for us to improve the docs.  Please:
 
     Log your work.
 
+24. **Tech note edits**  Kevin has reviewed the Tech Note and has questions and suggested
+edits.  You can read his comments in the file `correspondence/kevin_tech_note_comments.md`.
+Please review those and then create a new prompt doc named `claude_prompts/wiggles/tech_note_edits.md` that mirrors this one but will work on the edits.
+Have it include any questions that you have at the onset. We will then
+generate a series of prompts and execute them.
+Use Fable.  Log your work.
+
 ## Q&A
 
 ### Setup #0 -- 2026-12-15 (Opus 5.5)
@@ -2861,3 +2868,22 @@ table.
 - `pytest -q`: 247 passed; `note_check` agrees; the site builds.
 - Next: JXP attaches the note and Figure 6, and sends the reply.  The docs page goes to the
   branch Read the Docs builds after that.
+
+### 2026-12-17 -- Task 24: prompt doc for the note's revision (Fable)
+
+- Read Kevin's review of the technical note.  The file is
+  `correspondence/kevin_tech_note_comments1.txt`; the prompt names
+  `kevin_tech_note_comments.md`, which does not exist.
+- Wrote `claude_prompts/wiggles/tech_note_edits.md`: goal, conventions (model
+  now Fable), context with a table of his eleven comments against what we
+  already know, eight proposed tasks, a Setup #0 prompt and ten questions.
+- The note, the code and the docs are unchanged.
+- Learned:
+  - Kevin confirms the formula and disputes no result.
+  - Four of his points need work we have not done: the sun's share against the
+    atmosphere's (and NO₂), the sensitivity of the metric to its step, tests of
+    the Appendix A pattern, and a picture of the lab SRF.
+  - His comment on inelastic processes points to one we never estimated: Raman
+    scattering in the water fills solar lines in Lw, not in Ed.  It is a
+    candidate for the floor at VEIT.
+- Next: JXP answers the questions in the new doc; work continues there.

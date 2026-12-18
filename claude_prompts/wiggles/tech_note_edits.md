@@ -26,7 +26,7 @@ Carried over from `wiggles_l1a_prompts.md`, with the changes marked.
 - **Model (changed).**  Opus 5.5
 - **JXP runs git.**  Claude runs no state-changing git command.
 - Run scripts **from the repository root**: `python -m hypernet.wiggles.<name>`.
-- `pytest -q` after each step.  **253 passed on 2026-12-17** (247 before prompt 2).
+- `pytest -q` after each step.  **255 passed on 2026-12-18** (247 before prompt 2).
 - **Tier 2**: the analysis tasks need `$OS_COLOR`.  Do **not** unset it.
 - Any calculation goes into a script on disk, not into the chat.
 - **The data rule (JXP, 2026-12-15) still holds.**  Kevin's delivery is
@@ -429,6 +429,34 @@ text says), then figures, words, §9 and the close.  Rules for all of them:
    CSVs.  *Default: run it, and give it one row in Table A1.  Say "skip" to leave it out.*
 
 >A. Run it
+
+#### Prompt 5 -- 2026-12-18 (Opus)
+
+1. **5a, the rough estimate, against what is left (FYI, not blocking).**
+   `note2_raman_rough`, per 1 % Raman share of ρw at 547 nm.  The share falls to 0.2 % at
+   412 nm and is flat above 547 nm, the shape of Westberry et al. (2013).  The table gives
+   the line excess (1 nm, ± 5 nm) of the Raman structure, and the share at 547 nm that
+   would make all of what the correction leaves (medians over the test sequences):
+
+   | site | instrument | Raman excess per 1 % | left after `srf` | share needed |
+   |---|---|---|---|---|
+   | VEIT | 122304 | 3.2e-6 | 1.6e-4 | 53 % |
+   | VEIT | 122305 | 2.3e-6 | 1.1e-4 | 48 % |
+   | GAIT | 120242 | 2.2e-6 | 1.1e-4 | 51 % |
+   | GAIT | 121222 | 3.1e-6 | 5.6e-5 | 20 % |
+   | BEFR | 122302 | 1.6e-6 | 4.4e-5 | 27 % |
+   | THFR | 122302 | 1.3e-6 | 4.3e-5 | 33 % |
+   | MAFR | 121231 | 1.6e-5 | 1.9e-4 | 11 % |
+   | MAFR | 122303 | 9.4e-6 | 3.7e-4 | 42 % |
+
+   Westberry et al. give about 2, 7 and 11 % at 547 nm for eutrophic, mesotrophic and
+   oligotrophic ocean water, up to ~25 % in the clearest.  For VEIT and 122304, Raman
+   would need twice the clearest ocean's share, so it is not the floor of §6.5.  The rough
+   estimate was not far below what is left on 121222 (Garda: 20 %), so I ran 5b.  5b
+   computes the share instead of assuming it: 0.01-0.46 % at 547 nm in these waters.  At
+   that size Raman makes 0.1-4 % of the line excess left (1.5 % on 122304).  The note now
+   says so in §6.5.  *No answer needed unless you want the 5a table in the note; by the
+   rule of one table per analysis, it is not.*
 
 ### At the onset -- 2026-12-17 (Fable)
 
@@ -834,3 +862,68 @@ correct it there if it is wrong.
   - the note, this doc
   - plus the files listed in the entry above
 - Next: prompt 5.
+
+### 2026-12-18 -- Edits #5: Raman scattering in the water (Opus)
+
+- **Literature.**
+  - Westberry, Boss & Lee (2013, Appl. Opt. 52, 5552-5561), read from the copy on the
+    Oregon State repository.  Raman light is ≤ 10 % of Rrs below 500 nm and up to ~25 %
+    beyond in the clearest water.  From MODIS, ~2 % at 412 nm, and 11/7/2 % at 547 nm for
+    oligotrophic, mesotrophic and eutrophic water.  Eq. 7 (single scattering plus a
+    higher-order bracket) and a_R = 2.7e-4 (λex/488)^-5.3 m⁻¹ (Bartlett et al. 1998).
+    Their eq. 7 underpredicts HydroLight (slope 0.82, mean bias about −43 to −50 %).
+  - The repository copy of Lee et al. (2013, JGR 118) refused the fetch (403).  Its RF
+    coefficients are not used.
+- **5a** `hypernet/wiggles/note2_raman_rough.py`:
+  - The Raman source: HSRS photons per cm⁻¹ at the excitation wavenumbers, correlated with
+    Walrafen's four Gaussians (HydroLight centres 3250/3425/3530/3625 cm⁻¹, FWHM
+    210/175/140/140, weights 0.41/0.39/0.10/0.10).  A single 3400/400 Gaussian changes the
+    excess by 1 %.
+  - Structure RF·ρw·(q/smooth(q) − 1), with q = S_X/E_X through each instrument's L SRF.
+  - Excess with `wiggle_metrics` on the 111 test sequences, against the `phase3_metrics`
+    excess.  Output `note2_raman_rough.csv`.
+  - A sign error in the emission mapping (ν_em = ν_j − s_min) was caught by the source's
+    coverage (it stopped at 606 nm).  New tests in `hypernet/tests/test_raman_rough.py`:
+    coverage, smoothness, and a single synthetic line at 400 nm appearing at 463.0 nm.
+- **5b** `hypernet/wiggles/note2_raman.py`:
+  - Per test sequence: Westberry eq. 7 with the sequence's measured Ed (smooth ratio of
+    `ed_srf` to HSRS, held below 395 nm) and QAA v6 a and b_b from its own smoothed
+    `refl_srf` (IOCCG a_w and Zhang 2009 b_bw via `ocpy`; S = 35, 0 at Garda; 20 °C).
+  - Through the L SRF, divided by `ed_srf`, and scored with gate G3's masks.  It asserts
+    that the measured excess reproduces `phase3_metrics` exactly.
+  - Output `note2_raman.csv`.
+  - Results (medians):
+    - Modelled Raman share at 547 nm: 0.01 % (Gironde) to 0.46 % (122305).
+    - Raman excess / excess left: 0.1-4.0 % (122304 1.5 %, 122305 3.1 %).
+    - Share of the squared excess left at the modelled size: ≤ 1.8 %.
+  - The Raman ρw'' correlates with the residual at 0.09-0.29 on every instrument.  A
+    best fit would want a Raman share of 4-12 % at 547 nm and take 13-45 % of the squared
+    excess.  It wants as much in the Gironde, where the modelled share is 0.01 %: the
+    projection catches any line-shaped residual and is no evidence for Raman.
+  - Left out (in the docstring): the band's spectral weights other than a_R, multiple
+    scattering beyond the bracket, angles and the sky's Ring filling, the atmosphere's
+    lines at excitation, CDOM and chlorophyll fluorescence, and QAA's error in turbid and
+    dark water.
+  - Nothing is subtracted from the data, and the correction is unchanged.
+- **In the note:**
+  - §6.5 gains a bullet, "Raman scattering in the water is too weak to make it".  This
+    does not change the verdict on 122304, so no Q&A was needed.
+  - §9 gains "ρw is not always smooth" (inelastic processes; bidirectional effects in
+    absorption bands; Raman is far too weak; the others are not estimated).
+  - References Westberry et al. 2013 and Lee et al. 2002.  One Appendix C row.
+- `note_check.raman()`: 2 fragments; asserts every ratio < 5 %, and at the Gironde a
+  Raman share < 0.1 % with a positive correlation.  Result: 62 rows, 62 fragments, all
+  agree.  `pytest -q` **255 passed**.
+- Learned:
+  - The phase3 rho_w parquet has `ed_srf`, `nosc_srf` and `refl_srf` per sequence; the
+    metric uses `nosc_*`.
+  - `emod` starts at 380 nm, so Raman excitation for 430 nm needs HSRS directly.
+  - `ocpy` (user's package, in `ocean14`) has the IOCCG a_w table and the corrected
+    Zhang et al. (2009) scattering.  It has no QAA.
+- For JXP to commit:
+  - `hypernet/wiggles/note2_raman_rough.py` and `note2_raman_rough.csv`
+  - `hypernet/wiggles/note2_raman.py` and `note2_raman.csv`
+  - `hypernet/tests/test_raman_rough.py`
+  - `hypernet/wiggles/note_check.py`
+  - the note, this doc
+- Next: prompt 6.

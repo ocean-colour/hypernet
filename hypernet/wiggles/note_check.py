@@ -272,6 +272,20 @@ ORD = {1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth',
        15: '15th', 16: '16th', 17: '17th', 18: '18th', 19: '19th', 20: '20th'}
 
 
+def raman():
+    """§6.5 (tech-note edits, prompt 5): Raman scattering in the water, text fragments."""
+    t = csv('note2_raman').set_index('system_id')
+    mafr = t[t['site_code'] == 'MAFR']
+    assert (mafr['rf547'] < 1e-3).all() and (mafr['corr'] > 0).all()   # "negligible", "even"
+    assert (t['ratio'] < 0.05).all()                                    # "far too weak"
+    return [
+        'On 122304 it makes a line excess %s %% of what is left, on 122305 %s %%, and at most '
+        '%s %% on any instrument' % (pc(t.loc['HYPSTAR_122304', 'ratio'], 1),
+                                    pc(t.loc['HYPSTAR_122305', 'ratio'], 1), pc(t['ratio'].max(), 1)),
+        'correlates with it (%s to %s)' % (num(t['corr'].min()), num(t['corr'].max())),
+    ]
+
+
 def sun_atmosphere():
     """§3.1 (tech-note edits, prompt 2): Table 6 rows and the text fragments."""
     t = csv('note2_sun_atmosphere')
@@ -352,7 +366,7 @@ def fragments():
     assert max(sam['delta_fwhm'].abs().max(), sam['lab_dfwhm'].abs().max()) < 0.09
     assert s('122304')['measured'] < s('122304')['minimum'] and s('122302')['measured'] > s('122302')['minimum']
     i4 = 'HYPSTAR_122304'
-    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + [
+    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + raman() + [
         'its response function is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
         'predicts %.0f to %.0f %% of the wiggle measured' % (h2.min(), h2.max()),
         'predicts %.0f to %.0f %% (Figure 3)' % (h1.min(), h1.max()),

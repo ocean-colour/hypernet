@@ -462,6 +462,17 @@ the verdict.*
   sequences 122304 ends 1.27 times above its neighbour.
 - **What makes the floor, we do not know.**  It could be the sky, the water, or something
   common to both calibrations.
+- **Raman scattering in the water is too weak to make it.**  Light Raman-scattered in the
+  water emerges about 3400 cm⁻¹ below the wavenumber it came in at, through a band some
+  10 nm wide.  It therefore fills the solar lines in Lw but not in Ed, and leaves real
+  structure at the lines in ρw.  We modelled it for each test sequence, with the
+  single-scattering model of Westberry et al. (2013), the sequence's own Ed, and a water
+  model from its own reflectance (QAA, Lee et al. 2002).  On 122304 it makes a line excess
+  1.5 % of what is left, on 122305 3.1 %, and at most 4.0 % on any instrument.  Such models
+  underestimate Raman light by about half (Westberry et al. 2013), which changes nothing.
+  Its shape is that of the lines, so the residual of every instrument correlates with it
+  (0.09 to 0.29).  It does so even in the turbid Gironde, where Raman light is negligible,
+  so the correlation does not point to Raman.
 - **The shape of E may play a part.**  If its true shape were Gaussian, the simulation would
   give 59 to 61 %.  The solar lines in E speak against that.
 
@@ -550,6 +561,12 @@ ed_on_l = interp.meas_function(wavelength_rad, wavelength_irr, irradiance)
   both the laboratory and the field.
 - **The four other instruments have wiggles of their own,** which this correction does not
   address.
+- **ρw is not always smooth.**  We assume that structure on the scale of a nanometre comes
+  from the sun and the atmosphere.  Inelastic processes in the water fill solar lines in Lw
+  and not in Ed: Raman scattering, and the fluorescence of CDOM and chlorophyll.  In the
+  absorption bands of the atmosphere the light comes from nearer the zenith, which may
+  change ρw through its dependence on angle.  Raman scattering is far too weak here (§6.5).
+  The others we have not estimated.
 
 ---
 
@@ -635,6 +652,7 @@ All code and tables are in the `hypernet` repository; the field data are not.
 | scores (Table 4) | `hypernet/wiggles/phase3_vs_prediction.csv`, `phase3_g3_numbers.csv`, `final_metrics.csv` |
 | sun or atmosphere, NO₂, light path (§3.1, Table 6) | `hypernet/wiggles/note2_sun_atmosphere.csv`; `python -m hypernet.wiggles.note2_sun_atmosphere` |
 | common pattern against two solar spectra and the lamp-line sets (Table A1) | `hypernet/wiggles/note2_pattern_reference_summary.csv`, `hypernet/wiggles/note2_lamp_lines.csv`; `python -m hypernet.wiggles.note2_pattern_reference`, `python -m hypernet.wiggles.note2_lamp_lines` |
+| Raman scattering in the water (§6.5) | `hypernet/wiggles/note2_raman.csv`; `python -m hypernet.wiggles.note2_raman` (rough estimate: `note2_raman_rough`) |
 | other lengths of the line excess (Appendix D) | `hypernet/wiggles/note2_metric_sensitivity_summary.csv`; `python -m hypernet.wiggles.note2_metric_sensitivity` |
 | uncertainty (Table 5, Figure 8) | `python -m hypernet.wiggles.note_uncertainty` |
 | all figures | `python -m hypernet.wiggles.note_figures` |
@@ -711,6 +729,9 @@ dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G
 - Keller-Rudek, H., Moortgat, G. K., Sander, R. & Sörensen, R. (2013), The MPI-Mainz UV/VIS
   Spectral Atlas of gaseous molecules of atmospheric interest, *Earth Syst. Sci. Data* 5,
   365-373.
+- Lee, Z., Carder, K. L. & Arnone, R. A. (2002), Deriving inherent optical properties from
+  water color: a multiband quasi-analytical algorithm for optically deep waters, *Appl.
+  Opt.* 41, 5755-5772.
 - Reiners, A., Mrotzek, N., Lemke, U., Hinrichs, J. & Reinsch, K. (2016), The IAG solar
   flux atlas: accurate wavelengths and absolute convective blueshift in standard solar
   spectra, *Astron. Astrophys.* 587, A65.
@@ -720,6 +741,8 @@ dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G
 - Vandaele, A. C., et al. (1998), Measurements of the NO₂ absorption cross-section from
   42 000 cm⁻¹ to 10 000 cm⁻¹ (238-1000 nm) at 220 K and 294 K, *J. Quant. Spectrosc. Radiat.
   Transfer* 59, 171-184.
+- Westberry, T. K., Boss, E. & Lee, Z. (2013), Influence of Raman scattering on ocean color
+  inversion models, *Appl. Opt.* 52, 5552-5561.
 
 ## Acknowledgements
 

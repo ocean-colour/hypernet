@@ -19,24 +19,29 @@ lie at different wavelengths and whose resolution can differ.  Where sunlight ha
 line, the two channels record it differently, and the line does not cancel in the ratio
 (Figure 1).
 
-**The cause, on three of the seven instruments, is a difference in resolution.**
+**The cause, on three of the seven instruments, is a difference in the width of the
+spectral response function (SRF).**
 - On HYPSTARs **120242, 122302 and 122304** the irradiance channel is sharper than the
-  radiance channel: its response function is 0.39 to 0.52 nm narrower, out of 2.6
-  to 2.8 nm.  Laboratory lamp spectra show the same on each of them (Figure 2).
+  radiance channel: its SRF is 0.39 to 0.52 nm narrower, out of 2.6
+  to 2.8 nm.  Laboratory lamp spectra show the same on each of them (Figure 2), and
+  show that the sharper SRFs are flat-topped (Figure 9).
 - This difference predicts 64 to 85 % of the wiggle measured at each solar line.  The
-  offset between the pixel grids, the cause proposed first, predicts 2 to 13 %
-  (Figure 3).
+  difference between the central wavelengths of the two channels, the cause proposed
+  first, predicts 2 to 13 % (Figure 3).
 - On the other four, **121222, 121231, 122303 and 122305**, the two channels agree to
   within 0.09 nm.  Their wiggles are weaker, and neither cause explains them.
+- **The wiggles we correct come from the sun,** not the atmosphere; the O₂ and water
+  bands are the atmosphere's (§3.1).
 
-**The correction changes one term of a published formula.**  Ruddick et al. (2023) move
-the irradiance to the radiance pixels with the help of a model solar spectrum, seen
-through the irradiance channel's response.  We use the same formula but let the model
-*at the radiance pixel* be seen through the *radiance* channel's response.  The corrected
-irradiance then has the resolution of the radiance it is divided into.
+**The correction completes a published formula.**  Ruddick et al. (2023) move the
+irradiance to the radiance pixels with the help of a model irradiance seen through the
+SRF (their eq. 14 and 15).  Eq. 15 gives the model only at the irradiance pixels.  We let
+the model *at the radiance pixel* be seen through the *radiance* channel's SRF, as
+Kevin Ruddick confirms was meant (§4).  The corrected irradiance then has the resolution of
+the radiance it is divided into.
 
-**We tested it on 224 sequences from five sites.**  Half of them set the response
-functions; the other half tested the correction.  What we score is the *line excess*:
+**We tested it on 224 sequences from five sites.**  Half of them set the SRFs;
+the other half tested the correction.  What we score is the *line excess*:
 how much the second derivative of ρw stands out near five solar lines, above its level
 elsewhere.
 
@@ -57,12 +62,18 @@ remove.*
   - The likely reason, which we found only after the test, is that something common to
     both instruments at that site also makes wiggles.  That would limit any correction of
     this kind to about 59 % (§6.5).
-- **The formula of Ruddick et al. (2023) does not help on these instruments.**  With the
-  irradiance response on both sides, the line excess grows by 3 to 5 %, as our
-  simulations predicted.  It corrects the pixel offset, which is not the main cause here.
-- **Real features stay as they are.**  The height of the chlorophyll fluorescence peak at
-  683 nm changes by less than 0.3 % in the median, far below its scatter between scans
-  (Figure 7).
+- **The irradiance SRF on both sides does not help on these instruments.**  Read that way,
+  eq. 14 of Ruddick et al. (2023) makes the line excess grow by 3 to 5 %, as our
+  simulations predicted.  It corrects the difference in central wavelengths, which is not
+  the main cause here.
+- **The result does not hang on how the line excess is measured.**  At eight other
+  lengths of step and window the ranking of the methods holds; the verdict on 122304
+  changes with the step (Appendix D).
+- **Real features stay as they are.**  The red peak, the height of ρw at 677-683 nm above
+  its baseline, changes by less than 0.3 % in the median, far below its scatter between
+  scans (Figure 7).
+- **Raman scattering in the water does not make the wiggles that remain.**  It accounts for
+  at most 4 % of the line excess left after the correction (§6.5).
 - **The correction is larger than its uncertainty.**  Near the five lines it changes the
   irradiance by 0.86 % (rms), with an uncertainty of 0.30 %, scan noise included
   (Figure 8).  The absolute calibration of the instrument is not part of that figure.
@@ -71,7 +82,7 @@ remove.*
 
 | instruments | interpolation of the irradiance |
 |---|---|
-| 120242, 122302, 122304 | the corrected method, with both response functions |
+| 120242, 122302, 122304 | the corrected method, with the SRFs of both channels |
 | 121222, 121231, 122303, 122305 | linear, exactly as today |
 
 In the oxygen and water-vapour bands all instruments keep linear interpolation, because
@@ -81,8 +92,10 @@ take the place of the processor's present one (§8).
 **What remains open.**  A third to a half of the line excess is still there after the
 correction, and we do not know all of its causes.  The one independent instrument among our
 sites, PANTHYR at VEIT, is too coarse to confirm the corrected spectra.  For 120242 the evidence is
-thin, with four test sequences.  And we do not know why three instruments have a sharper
-irradiance channel (§9).
+thin, with four test sequences.  We do not know why three instruments have a sharper
+irradiance channel (§9).  And the wavelengths of all seven instruments, measured against the
+sun, share a pattern of about 0.1 nm; a second solar spectrum shows that about half of it
+comes from the solar reference, and the rest is unexplained (Appendix A).
 
 ---
 
@@ -96,20 +109,38 @@ sky from Lu to get the water-leaving radiance Lw, and forms
 \rho_w = \pi L_w / E_d .
 ```
 
-The two channels have different pixel wavelengths, so Ed is first moved to the L pixels,
-today by linear interpolation.  Sunlight is full of absorption lines much narrower than
-the instrument's resolution.  They cancel in the ratio only if both channels see them
-alike.  There are two ways they may not:
+Each pixel of each channel sees sunlight through its own spectral response function (SRF).
+The SRF is the complete description; for our purpose it is set by a central wavelength,
+a width (FWHM) and a shape.  The two channels have different central wavelengths, so Ed is
+first moved to the L pixels, today by linear interpolation.  Sunlight is full of
+absorption lines much narrower than the instrument's resolution.  They cancel in the ratio
+only if both channels see them alike.  There are two ways they may not:
 
-- **The pixel grids differ.**  Linear interpolation between two E pixels rounds off
-  structure that the L pixel between them records.
-- **The response functions differ.**  Each channel smooths sunlight with its own spectral
-  response function (SRF).  If one is narrower, it sees deeper lines.
+- **The central wavelengths differ.**  Linear interpolation between two E pixels rounds
+  off structure that the L pixel between them records.
+- **The SRF widths differ.**  Each channel smooths sunlight with its own SRF.  If one is
+  narrower, it sees deeper lines.
+
+The first is what satellite spectroscopy calls undersampling (Chance et al. 2005).  GOME,
+SCIAMACHY and OMI measure the Earth's radiance and the sun's irradiance with the same
+spectrometer and the same SRF, on wavelength scales shifted by a small fraction of a pixel,
+mostly by the Doppler effect.  Moving one spectrum to the other's wavelengths leaves solar
+lines in their ratio.  The correction there convolves a high-resolution solar spectrum with
+the SRF and samples it at the radiance wavelengths twice: directly, and by interpolating
+its samples at the irradiance wavelengths.  The difference is the error to remove.  It is
+the idea of eq. 14 of Ruddick et al. (2023).  Chance et al. find that 2.8 pixels per FWHM nearly remove the
+problem for a Gaussian SRF, but not for the asymmetric SRF of OMI at 3.0.  A HYPSTAR has 4
+to 6 pixels per FWHM, which agrees with what we find: the different central wavelengths
+matter little (§3).  Our case differs in one point.  The radiance and the irradiance come
+from two channels of one instrument, each with its own SRF.  The second cause, different
+widths, has no counterpart in a single spectrometer, and a correction built on one SRF
+cannot remove it.
 
 ![Figure 1](figs/note/fig1_problem.png)
 
 *Figure 1.  How a wiggle arises, for the solar G band at 431 nm.  Everything here is
-computed from a model solar spectrum; no measured data are shown.  (a) The same sunlight
+computed from the model irradiance, the solar spectrum with the absorption of the
+atmosphere (§3.1); no measured data are shown.  (a) The same sunlight
 as seen by the E channel (blue) and the L channel (orange) of HYPSTAR 122304.  E is
 sharper and records a deeper line.  (b) The error this causes in the reflectance of a
 perfectly grey (spectrally flat) target.  With linear interpolation (grey) it reaches 3.1 %.
@@ -162,7 +193,7 @@ only.  The table we deliver (Table 2) uses the clear sequences of both halves.
 
 ## 3. Diagnosis
 
-**We measured the response functions from sunlight itself.**  In 10 nm windows between
+**We measured the SRFs from sunlight itself.**  In 10 nm windows between
 390 and 870 nm we smooth the model spectrum until its lines match the measured ones, which
 gives the width (FWHM) and the wavelength offset of each channel.  A smooth curve through
 the windows gives FWHM(λ).
@@ -178,7 +209,7 @@ field and in the laboratory; bars are 95 % intervals.  Two instruments were reca
 and appear twice, with the year of the calibration.  All widths are those of the
 equivalent Gaussian.*
 
-**What the response functions look like.**  The laboratory calibration recorded whole lamp
+**What the SRFs look like.**  The laboratory calibration recorded whole lamp
 lines, pixel by pixel, not only their centres and widths (Figure 9).  The E channel of
 122304 is flat-topped: a super-Gaussian with exponent 2.6 to 2.8 fits it, against 2.0 to
 2.5 for its L channel and for both channels of 122305 (2 is a Gaussian).  The bright
@@ -196,7 +227,7 @@ super-Gaussian, whose exponent p is in the legend.  Dashed: a Gaussian of the sa
 Dotted: the noise level of each line.  Points at or below zero are missing from the
 logarithmic panels.*
 
-**Table 2.  Response functions and the method for each instrument.**  FWHM at 550 nm for
+**Table 2.  SRF widths and the method for each instrument.**  FWHM at 550 nm for
 the equivalent Gaussian.  The difference is the median over 400-680 nm, with its standard
 error.  "E shape" is the exponent of a super-Gaussian: 2 is a Gaussian, larger is flatter.
 
@@ -213,7 +244,9 @@ error.  "E shape" is the exponent of a super-Gaussian: 2 is a Gaussian, larger i
 | 122305 | 2023-01 | 21 | 2.60 | 2.66 | 0.06 ± 0.02 | −0.06 | Gaussian | linear |
 
 - **There are two groups, with nothing in between.**  Field and laboratory agree on which instrument
-  belongs where.  We apply the correction where E is narrower by more than 0.15 nm.
+  belongs where.  We apply the correction where E is narrower by more than 0.15 nm.  We have
+  asked the HYPSTAR team (Joel) whether the two groups differ in construction; there is no
+  answer yet.
 - **The sharper E channels are flat-topped.**  A Gaussian does not fit them, in the
   laboratory or in sunlight.  The exponent comes from the laboratory for 120242 and
   122302.  For 122304 the field prefers a slightly rounder shape, and we use the field
@@ -223,7 +256,7 @@ error.  "E shape" is the exponent of a super-Gaussian: 2 is a Gaussian, larger i
   the same E width at both of its sites.  One set of numbers per instrument and
   calibration period is enough.
 
-**Which cause makes the wiggles?**  From the measured SRFs and pixel grids we computed the
+**Which cause makes the wiggles?**  From the measured SRFs of both channels we computed the
 wiggle each cause should make in every sequence of the calibration half, and compared it
 with the measured one.
 
@@ -279,7 +312,7 @@ and with the atmosphere alone (the solar spectrum smoothed).
 **Table 6.  Sun or atmosphere.**  The predicted wiggle in each region (rms of ρw''/ρw, 1 nm
 step, for a spectrally flat target, in 10⁻³ nm⁻²), and the share of it that each source makes alone.
 "Smoothed" means a Gaussian of 10 nm; 20 nm changes no share by more than 2 points.  The
-shares need not add up to 100 %, because the response functions act on the product of sun and
+shares need not add up to 100 %, because the SRFs act on the product of sun and
 atmosphere.  Model at 45° zenith angle, 15 mm water vapour, 300 DU ozone.
 
 | region | 122304 (E sharper): wiggle | sun alone | atmosphere alone | 122305 (E ≈ L): wiggle | sun alone | atmosphere alone |
@@ -305,7 +338,7 @@ atmosphere.  Model at 45° zenith angle, 15 mm water vapour, 300 DU ozone.
 ## 4. The correction
 
 Let an L pixel at λ_L lie between E pixels 1 and 2, with linear weights (1 − w) and w.
-Let M_E and M_L be the model irradiance seen through the E and the L response function.
+Let M_E and M_L be the model irradiance seen through the SRF of the E and the L pixel.
 The corrected irradiance is
 
 ```math
@@ -316,16 +349,42 @@ The bracket is the ratio of measurement to model.  It is smooth, so linear inter
 safe.  The factor in front puts the lines back, at the resolution of the L channel.  The
 absolute level of the model cancels.
 
+**In the notation of Ruddick et al. (2023).**  Their eq. 14 and 15 read
+
+```math
+E_{\mathrm{MINT}}(\lambda_{cL}^{j}) = (1-w_{\mathrm{LIN}}^{j})\,\frac{E_{\mathrm{mod}}(\lambda_{cL}^{j})}{E_{\mathrm{mod}}(\lambda_{cE}^{i})}\,E_i + w_{\mathrm{LIN}}^{j}\,\frac{E_{\mathrm{mod}}(\lambda_{cL}^{j})}{E_{\mathrm{mod}}(\lambda_{cE}^{i+1})}\,E_{i+1} \qquad (14)
+```
+
+```math
+E_{\mathrm{mod}}(\lambda_{cE}^{i}) = \frac{\int \omega_E^{i}(\lambda)\,E_{\mathrm{mod}}(\lambda)\,d\lambda}{\int \omega_E^{i}(\lambda)\,d\lambda} \qquad (15)
+```
+
+where E_i is the irradiance measured at the E central wavelength λ_cE^i, w_LIN^j the linear
+weight of the L central wavelength λ_cL^j (their eq. 12), and ω_E^i the SRF of E pixel i.
+Eq. 15 gives the convolved model only at the E central wavelengths, through the E SRF.
+It leaves undefined the value at the L pixel, E_mod(λ_cL^j), which eq. 14 needs.  The line
+that completes it uses the SRF of the L pixel, ω_L^j:
+
+```math
+E_{\mathrm{mod}}(\lambda_{cL}^{j}) = \frac{\int \omega_L^{j}(\lambda)\,E_{\mathrm{mod}}(\lambda)\,d\lambda}{\int \omega_L^{j}(\lambda)\,d\lambda} .
+```
+
+With it, eq. 14 is our formula: E_mod(λ_cL^j) is M_L(λ_L), and E_mod(λ_cE^i) is M_E(λ_1).
+Kevin Ruddick confirms that this is what was meant.  The first draft of this note read
+eq. 15 as applying to both sides, with ω_E also at the L pixel.  That reading is the
+method we label "E SRF on both sides"; it corrects the different central wavelengths but
+not the different widths.
+
 **Table 3.  The three methods compared here.**
 
-| method | term in front | corrects the pixel offset | corrects the difference in response | needs |
+| method | term in front | corrects the different central wavelengths | corrects the different SRF widths | needs |
 |---|---|---|---|---|
 | linear (today) | none, M = 1 | no | no | nothing |
-| Ruddick et al. (2023), eq. 14 | M_E(λ_L) | yes | no | E response, model |
-| this note | M_L(λ_L) | yes | yes | E and L responses, model |
+| E SRF on both sides: eq. 14 of Ruddick et al. (2023) with ω_E at the L pixel | M_E(λ_L) | yes | no | E SRF, model |
+| this note: eq. 14 with ω_L at the L pixel | M_L(λ_L) | yes | yes | E and L SRFs, model |
 
-If the two responses are equal, our form is the one of Ruddick et al. (2023).  If the model
-is flat, both are linear interpolation.
+If the two SRFs are equal, the two readings are the same.  If the model is flat, both are
+linear interpolation.
 
 **Details that matter:**
 - *Wavelength scale.*  The model lines must fall where the instrument sees them, to about
@@ -341,11 +400,11 @@ is flat, both are linear interpolation.
 ## 5. What to expect: simulations
 
 Before using the correction on real data, we tried it on 25 simulated scenes with known
-ρw, covering different skies and waters, fluorescence included.  They were "observed" with the pixel
-grids, response functions and noise of real instruments.
+ρw, covering different skies and waters, fluorescence included.  They were "observed" with the central
+wavelengths, SRFs and noise of real instruments.
 
 - **With perfect knowledge** of widths and wavelengths the correction removes all of the
-  error near the lines, and eq. 14 of 2023 removes none of it on an
+  error near the lines, and the E SRF on both sides removes none of it on an
   instrument with a sharper E.
 - **It tolerates moderate errors.**  It keeps about 80 % of its gain if the wavelength
   scale is wrong by 0.05 nm, 72 to 74 % if the width of E is wrong by 0.1 nm, and 81 to
@@ -412,7 +471,7 @@ never had a mismatch; 120242 comes closer to 121222.*
 this note, applied to all seven for comparison; a negative value means more excess.  "As
 delivered" follows the recommendation, with the code run as the processor would run it.
 
-| instrument | sequences | reduction of the line excess (1 nm, ± 5 nm), 95 % interval | as delivered | eq. 14 of 2023 | Ca H/K (1 nm, ± 5 nm), reduction | level away from lines (minimum) | verdict |
+| instrument | sequences | reduction of the line excess (1 nm, ± 5 nm), 95 % interval | as delivered | E SRF on both sides | Ca H/K (1 nm, ± 5 nm), reduction | level away from lines (minimum) | verdict |
 |---|---:|---:|---:|---:|---:|---:|---|
 | 122302 | 30 | 64 % (60 to 72) | 65 % | −5 % | 67 % | 0.85 (0.83) | pass |
 | 122304 | 30 | 51 % (46 to 55) | 52 % | −4 % | 61 % | 0.87 (0.76) | **gain below minimum** |
@@ -461,8 +520,13 @@ lines, relative to linear interpolation.  Weak lines lie everywhere, so it shoul
 somewhat; below the red dashes, set by the simulations, the median would mean
 over-smoothing.*
 
-- The median change of the peak is at most 0.27 %, on any instrument and in either half
-  of the data.
+- **The red peak.**  We measure the height of ρw at 677-683 nm above a straight baseline
+  through 660-668 and 703-712 nm.  The window stops short of the O₂-B band.  We do not call
+  it chlorophyll fluorescence: the emission is about 25 nm wide, and the absorption of
+  chlorophyll near 675 nm and of pure water beyond 700 nm also shape ρw here, so a local
+  maximum can form without any fluorescence.  For this check it does not matter what makes
+  the peak, only that it is a broad, real feature of the water.  The median change of its
+  height is at most 0.27 %, on any instrument and in either half of the data.
 - The steps of pure-water absorption between 600 and 830 nm change by at most 0.22 %.
 - The median roughness stays above its limit on all instruments of the test half.  For 122302, 9 of
   30 single sequences fall below it.
@@ -690,13 +754,13 @@ instrument's minimum, both with the new lengths.  Nothing else changes, and the 
 
 **Table D1.  The test at nine lengths.**  Reduction of the line excess with the method of
 this note, median over the test sequences; in brackets the minimum, three quarters of the
-simulated reduction.  "Eq. 14" is the range over the three instruments with a sharper E,
+simulated reduction.  "E on both" is the range over the three instruments with a sharper E,
 "E ≈ L" the range of our method over the other four.  "Line / away" is the median of
 rms(near) / rms(away) under linear interpolation: the lowest instrument with a sharper E,
 then the highest with E ≈ L.  The last column lists where the wavelength-scale step we
 dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G3.
 
-| step | window | 122302 | 122304 | 120242 | eq. 14 | E ≈ L | line / away | scale step fails |
+| step | window | 122302 | 122304 | 120242 | E on both | E ≈ L | line / away | scale step fails |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | 0.5 nm | ± 3 nm | 53 % (36) | 22 % (45), short | 27 % | −7 to 0 % | −4 to 1 % | 1.31 / 1.20 | — (121231: undefined) |
 | 0.5 nm | ± 5 nm | 48 % (26) | 20 % (35), short | 22 % | −6 to 0 % | −5 to 0 % | 1.24 / 1.17 | 122305 |
@@ -709,7 +773,7 @@ dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G
 | 2 nm | ± 8 nm | 81 % (48) | 67 % (53) | 72 % | −5 to −3 % | −4 to 11 % | 1.82 / 1.21 | 121231, 122305 |
 
 - **The ranking holds everywhere.**  On the three instruments with a sharper E, our method
-  removes the most at every length, and eq. 14 never lowers the line excess: from −7 to 0 %.
+  removes the most at every length, and the E SRF on both sides never lowers the line excess: from −7 to 0 %.
 - **The two groups stay apart.**  At every length the lines stand out more on each
   instrument with a sharper E than on any with E ≈ L.
 - **122302 passes everywhere.**  At every length at least 80 % of the sequences improve on
@@ -731,6 +795,8 @@ dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G
 
 ## References
 
+- Chance, K., Kurosu, T. P. & Sioris, C. E. (2005), Undersampling correction for array
+  detector-based satellite spectrometers, *Appl. Opt.* 44, 1296-1304.
 - Coddington, O. M., et al. (2021), The TSIS-1 Hybrid Solar Reference Spectrum, *Geophys.
   Res. Lett.* 48, e2020GL091709.
 - Coddington, O. M., et al. (2023), Version 2 of the TSIS-1 Hybrid Solar Reference Spectrum

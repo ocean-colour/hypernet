@@ -458,6 +458,25 @@ text says), then figures, words, §9 and the close.  Rules for all of them:
    says so in §6.5.  *No answer needed unless you want the 5a table in the note; by the
    rule of one table per analysis, it is not.*
 
+#### Prompt 7 -- 2026-12-18 (Opus)
+
+1. **"Ruddick et al. (2023)" now names both methods.**  Once eq. 14 is completed with
+   ω_L at the L pixel and Kevin confirms that was meant, our `srf` method *is* eq. 14,
+   and `ruddick2023` is only our first-draft reading of it (ω_E on both sides).  In the text
+   I now call it "E SRF on both sides", and Table 3 spells out both readings.  The Summary
+   heading is now "The correction completes a published formula".  The figure legends
+   still read "E SRF on both sides (Ruddick et al. 2023)", and the code still calls it
+   `ruddick2023`.  Should the legend drop "(Ruddick et al. 2023)", or become "(eq. 14
+   with ω_E)"?  That is one rerun of `note_figures`.
+   >A.
+2. **Joel's surname.**  §3 says "We have asked the HYPSTAR team (Joel)", because his
+   surname appears nowhere in the repo and I did not want to guess.  Please supply it.
+   >A.
+3. **Chance et al. (2005) and the prompt's framing (FYI).**  In GOME, SCIAMACHY and OMI the
+   radiance and the irradiance go through the *same* channel and SRF.  The Fraunhofer
+   reference is only used to compute the correction.  So their case is "one channel, two
+   wavelength scales", not "one channel against a reference".  The note says it that way.
+
 ### At the onset -- 2026-12-17 (Fable)
 
 1. **In what form did Kevin read the note?**  He recommends putting the formula
@@ -981,3 +1000,64 @@ correct it there if it is wrong.
   - `hypernet/wiggles/note_check.py`
   - the note, this doc
 - Next: prompt 7.
+
+### Edits #7 -- 2026-12-18 (Opus)
+
+- **1, the formula.**  Read eq. 11-15 from `context/papers/ruddick2023.pdf` (pdftotext).
+  §4 now quotes eq. 14 and 15 in the paper's notation (E_MINT, w_LIN^j, λ_cE^i, λ_cL^j,
+  ω_E^i).  It says that eq. 15 defines E_mod only at λ_cE^i, so E_mod(λ_cL^j) is left
+  undefined, and gives the completing line with ω_L^j.  It maps the result onto M_L, M_E
+  and says Kevin confirms this is what was meant.  Table 3 now names the two readings.
+  "eq. 14 of 2023" is now "E SRF on both sides" in §5, the Table 4 header, the Table D1
+  header and caption, and Appendix D.  The Summary paragraph on the formula is rewritten
+  (Q&A 1 on the figure legends).
+- **4, terminology.**  The "pixel grids" / "response functions" contrast is now "central
+  wavelengths" / "SRF widths": in the Summary, §1 (new opening sentence: the SRF is the
+  whole description, set by central wavelength, width and shape), §3 and its Table 2
+  title, §5 and Table 3's columns.  "model solar spectrum" is now "model irradiance", in the
+  Summary and in the Figure 1 caption, which points to §3.1.  Where "response function"
+  means the whole SRF (budget rows, §8, Appendix A), I left it.  The code, column names
+  and `docs/` are untouched.
+- **6, the two groups.**  One sentence in the §3 two-groups bullet: the question is with
+  the HYPSTAR team (Joel), no answer yet (Q&A 2 for his surname).
+- **9, undersampling.**  Chance, Kurosu & Sioris (2005) came from NASA NTRS
+  (20050010073), saved in its own folder in the scratchpad, and I read it with pdftotext.
+  §1 now has a paragraph on it.
+  - Their correction: convolve the high-resolution solar spectrum with the instrument
+    function, sample it on the radiance grid directly and via the irradiance grid, and take
+    the difference.  The idea is the same as eq. 14 of R2023.
+  - Their result: 2.8 pixels per FWHM nearly removes the problem for a Gaussian, but not
+    for OMI's asymmetric function at 3.0.
+  - HYPSTAR has 4-6 pixels per FWHM (Table 2 widths / 0.49 nm), consistent with the small
+    share from central wavelengths.
+  - Our case differs: two channels with their own SRFs.
+  - Reference added.  No other reference was added.
+- **10, the red peak.**  The window is defined in `phase3_features`: PEAK (677, 683),
+  BASE (660-668, 703-712).  The red peak is the mean ρw over 677-683 nm, centre 680 nm, so
+  neither 673 nor 683 is the "wavelength" of what we measure.  683 nm is the upper edge of
+  the window, which stops before O₂-B.
+  - Kevin's 673 nm does not match our window.  For the reply: we measure 677-683 nm and
+    centre 680, and we now call it the red peak, not fluorescence.
+  - The §6.4 bullet now explains the definition, the ~25 nm-wide emission, and chlorophyll
+    absorption near 675 nm and water absorption beyond 700 nm.
+  - The Summary bullet also now calls it the red peak.
+  - Still to fix in prompt 9: "fluorescence peak near 683 nm" in
+    `docs/wiggles_interpolate.md:451`.
+- **Summary.**  One sentence each for the new results:
+  - sun vs atmosphere (§3.1);
+  - flat-topped lab SRFs (Figure 9);
+  - Appendix D;
+  - Raman ≤ 4 %;
+  - the common wavelength pattern / IAG (under "What remains open").
+- **Read-through.**  "Real features": the §6.4 fragment changed.  No other contradiction
+  found.  §9 still says "Why are three instruments sharper in E? We do not know".  That
+  stands, and prompt 8 rewrites §9.
+- **note_check.**  New constant `PIX = 0.49`, plus fragments for pixels per FWHM and for
+  the Raman ≤ 4 % Summary sentence.  Two fragments were reworded to follow the text.
+  Result: "62 table rows, 68 text fragments, links and figures: all agree".  pytest:
+  **255 passed**.
+- Scratch: `p7_edits.py`, `p7_sec4.md`, and Chance's PDF/text, in the session scratchpad.
+  Lesson: `conda run` does not pass a heredoc on stdin to python, and fails silently.
+  Write a script file.
+- Files changed: the note, `hypernet/wiggles/note_check.py`, this doc.
+- Next: prompt 8 (§9), when asked.

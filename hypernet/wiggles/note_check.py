@@ -24,6 +24,7 @@ from hypernet.wiggles import DATA_DIR, REPO, WIGGLES_DIR
 NOTE = os.path.join(REPO, 'reports', 'wiggles_technical_note.md')
 NARROW = ('122302', '122304', '120242')
 SAME = ('121222', '121231', '122303', '122305')
+PIX = 0.49            # nm, pixel spacing of all seven instruments (§6.1)
 WATER = {'BEFR': ('Berre lagoon', 'dark'), 'THFR': ('Thau lagoon', 'dark'),
          'VEIT': ('Acqua Alta', 'clear'), 'GAIT': ('Lake Garda', 'clear'),
          'MAFR': ('Gironde', 'turbid')}
@@ -305,6 +306,7 @@ def raman():
         '%s %% on any instrument' % (pc(t.loc['HYPSTAR_122304', 'ratio'], 1),
                                     pc(t.loc['HYPSTAR_122305', 'ratio'], 1), pc(t['ratio'].max(), 1)),
         'correlates with it (%s to %s)' % (num(t['corr'].min()), num(t['corr'].max())),
+        'It accounts for\nat most %.0f %% of the line excess left' % (100 * t['ratio'].max()),
     ]
 
 
@@ -356,6 +358,7 @@ def fragments():
     r, u, nf = scores(), budget(), csv('note_figures').set_index(['figure', 'item'])['value']
     t = csv('srf_table', DATA_DIR).query("channel == 'E'").assign(i=lambda d: d['instrument'].str[-6:])
     nar, sam = t[t['i'].isin(NARROW)], t[t['i'].isin(SAME)]
+    fw = csv('srf_table', DATA_DIR)['fwhm_gauss_550']                # §1: pixels per FWHM (Chance et al. 2005)
     h2, h1 = (nf['fig3'][nf['fig3'].index.str.startswith('narrow-E ' + h)] for h in ('H2', 'H1'))
     g3 = csv('phase3_g3_numbers').set_index('system_id')
     rt = csv('phase3_g3_scale').query("half == 'test'").set_index('system_id')['rms_ratio']
@@ -389,12 +392,13 @@ def fragments():
     assert s('122304')['measured'] < s('122304')['minimum'] and s('122302')['measured'] > s('122302')['minimum']
     i4 = 'HYPSTAR_122304'
     return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + raman() + figure_numbers() + [
-        'its response function is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
+        'its SRF is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
+        'A HYPSTAR has %.0f\nto %.0f pixels per FWHM' % (fw.min() / PIX, fw.max() / PIX),
         'predicts %.0f to %.0f %% of the wiggle measured' % (h2.min(), h2.max()),
         'predicts %.0f to %.0f %% (Figure 3)' % (h1.min(), h1.max()),
         'is %s %% for this instrument; it reached %s %%' % (pc(s('122304')['minimum']), pc(s('122304')['measured'])),
         'to about %s %% (§6.5)' % pc(fl['reachable']),
-        'the line excess grows by %.0f to %.0f %%' % (min(rk), max(rk)),
+        'makes the line excess grow by %.0f to %.0f %%' % (min(rk), max(rk)),
         'irradiance by %s %% (rms), with an uncertainty of %s %%' % (num(u.loc['five solar lines', 'correction']),
                                                                     num(u.loc['five solar lines', 'total'])),
         'With linear interpolation (grey) it reaches %.1f %%' % nf[('fig1', 'max_error_linear')],
@@ -411,7 +415,7 @@ def fragments():
         'the scores are %s, %s and %s %% on the same' % tuple(pc(fin['HYPSTAR_' + i]) for i in NARROW),
         'reduction is %s %% on 122302 and %s %% on 122304' % (pc(ap['HYPSTAR_122302']), pc(ap[i4])),
         'and in no table, gives %s %%' % pc(v.loc['srf', 'red_solar']),
-        'change of the peak is at most %.2f %%' % ft['height_abs_change'].max(),
+        'change of its\nheight is at most %.2f %%' % ft['height_abs_change'].max(),
         'between 600 and 830 nm change by at most %.2f %%' % lim,
         'goes from %s to %s on 122302 and from %s to %s on 122304' % tuple(num(cor[(i, m)]) for i in (
             'HYPSTAR_122302', i4) for m in ('linear', 'srf')),

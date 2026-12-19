@@ -1061,3 +1061,54 @@ correct it there if it is wrong.
   Write a script file.
 - Files changed: the note, `hypernet/wiggles/note_check.py`, this doc.
 - Next: prompt 8 (§9), when asked.
+
+### Edits #8 -- 2026-12-19 (Opus)
+
+- **§9 rewritten** in two parts.
+  - **§9.1 Limits of the method:**
+    - 122304's miss, and the 2 nm step from Appendix D;
+    - lines that still stand out;
+    - 120242's small sample;
+    - near-infrared widths;
+    - the O₂/water bands left on linear interpolation;
+    - no independent check;
+    - a new instrument needs its SRFs.
+  - **§9.2 What we do not understand:** nine questions. Each has hypotheses, what we know
+    so far, the test that would decide it, and who could run it (us, the HYPSTAR team, the
+    processor team):
+    1. the two groups;
+    2. 122304 against its prediction;
+    3. the floor at VEIT;
+    4. the common wavelength pattern;
+    5. SRF wings and stray light;
+    6. the O₂ and water bands (with the angle question from the old last bullet);
+    7. the wiggles of the four E ≈ L instruments;
+    8. inelastic processes other than Raman (CDOM and chlorophyll fluorescence, not
+       estimated);
+    9. use inside the processor.
+- **New evidence, from tables already committed** (`phase3_vs_prediction_common.csv`,
+  `_floor.csv`):
+  - At GAIT, the residuals of 120242 and its equal-channel neighbour 121222 correlate at
+    0.16 after the correction, against 0.70 at VEIT, so the floor is not found at every
+    site.
+  - 120242 has only 9 sequences.  It is now in question 3, with a `note_check` fragment.
+- **Exponent.**  No run with the laboratory exponent exists (`phase3_vs_prediction_shape`
+  has only the table, told_gauss and truth_gauss cases).  So it is proposed as the test
+  for question 2, not reported.
+- **Question 1.**  I kept the hypotheses neutral ("optics or alignment of the E channel
+  between builds").  The evidence: the groups follow neither the serial number nor the
+  calibration date.
+- **Your §3 edit.**  You rewrote the Joel sentence yourself ("The HYPSTAR team (e.g. Joel)
+  should consider…"), so I left §3 alone.  Q&A 2 of prompt 7 is answered by that.  §9.2
+  says "the HYPSTAR team".  The two blank-ish lines after that bullet contain trailing
+  spaces.  Harmless.
+- **Summary** pointer is now §9.2.
+- **`note_check`:**
+  - new `open_questions()` (3 fragments);
+  - a Raman fragment for "at most 3.1 %" at VEIT;
+  - result: "62 table rows, 72 text fragments, links and figures: all agree".
+  - pytest: **255 passed**.
+- **Files:** the note, `hypernet/wiggles/note_check.py`, this doc.  Scratch: `p8_*.py`,
+  `p8_sec9.md` in the session scratchpad.
+- **Open from prompt 7:** Q&A 1 (figure legends) is still unanswered.
+- **Next:** prompt 9 (close), when asked.

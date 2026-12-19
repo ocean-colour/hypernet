@@ -307,6 +307,20 @@ def raman():
                                     pc(t.loc['HYPSTAR_122305', 'ratio'], 1), pc(t['ratio'].max(), 1)),
         'correlates with it (%s to %s)' % (num(t['corr'].min()), num(t['corr'].max())),
         'It accounts for\nat most %.0f %% of the line excess left' % (100 * t['ratio'].max()),
+        'Raman scattering makes at most %s %% of it (§6.5)' % pc(
+            t.loc[['HYPSTAR_122304', 'HYPSTAR_122305'], 'ratio'].max(), 1),
+    ]
+
+
+def open_questions():
+    """§9.2 (tech-note edits, prompt 8): the floor at VEIT against GAIT, text fragments."""
+    com = csv('phase3_vs_prediction_common').set_index(['a', 'b'])['srf']
+    fl = csv('phase3_vs_prediction_floor').query("half == 'both'").set_index('system_id')['n']
+    return [
+        'What is left correlates at %s between 122304 and 122305 after the correction' % num(
+            com[('HYPSTAR_122304', 'HYPSTAR_122305')]),
+        'the\n  correlation is %s, so the floor' % num(com[('HYPSTAR_120242', 'HYPSTAR_121222')]),
+        'but 120242 has only %d\n  sequences' % fl['HYPSTAR_120242'],
     ]
 
 
@@ -391,7 +405,7 @@ def fragments():
     assert max(sam['delta_fwhm'].abs().max(), sam['lab_dfwhm'].abs().max()) < 0.09
     assert s('122304')['measured'] < s('122304')['minimum'] and s('122302')['measured'] > s('122302')['minimum']
     i4 = 'HYPSTAR_122304'
-    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + raman() + figure_numbers() + [
+    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + raman() + open_questions() + figure_numbers() + [
         'its SRF is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
         'A HYPSTAR has %.0f\nto %.0f pixels per FWHM' % (fw.min() / PIX, fw.max() / PIX),
         'predicts %.0f to %.0f %% of the wiggle measured' % (h2.min(), h2.max()),

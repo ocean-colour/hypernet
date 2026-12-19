@@ -93,7 +93,7 @@ take the place of the processor's present one (§8).
 correction, and we do not know all of its causes.  The one independent instrument among our
 sites, PANTHYR at VEIT, is too coarse to confirm the corrected spectra.  For 120242 the evidence is
 thin, with four test sequences.  We do not know why three instruments have a sharper
-irradiance channel (§9).  And the wavelengths of all seven instruments, measured against the
+irradiance channel (§9.2).  And the wavelengths of all seven instruments, measured against the
 sun, share a pattern of about 0.1 nm; a second solar spectrum shows that about half of it
 comes from the solar reference, and the rest is unexplained (Appendix A).
 
@@ -244,9 +244,9 @@ error.  "E shape" is the exponent of a super-Gaussian: 2 is a Gaussian, larger i
 | 122305 | 2023-01 | 21 | 2.60 | 2.66 | 0.06 ± 0.02 | −0.06 | Gaussian | linear |
 
 - **There are two groups, with nothing in between.**  Field and laboratory agree on which instrument
-  belongs where.  We apply the correction where E is narrower by more than 0.15 nm.  We have
-  asked the HYPSTAR team (Joel) whether the two groups differ in construction; there is no
-  answer yet.
+  belongs where.  We apply the correction where E is narrower by more than 0.15 nm.  
+  The HYPSTAR team (e.g. Joel) should consider whether the two groups differ in construction.
+  
 - **The sharper E channels are flat-topped.**  A Gaussian does not fit them, in the
   laboratory or in sunlight.  The exponent comes from the laboratory for 120242 and
   122302.  For 122304 the field prefers a slightly rounder shape, and we use the field
@@ -633,24 +633,124 @@ ed_on_l = interp.meas_function(wavelength_rad, wavelength_irr, irradiance)
 
 ## 9. Limits and open questions
 
+### 9.1 Limits of the method
+
 - **122304 missed the minimum,** with 51 % against 54 %.  Structure common to both
-  instruments at VEIT may limit the gain there to about 59 %.  Its cause is unknown.
+  instruments at VEIT may limit the gain there to about 59 % (§6.5).  With a step of 2 nm
+  it would pass; we keep the verdict of the lengths fixed beforehand (Appendix D).
 - **After the correction some lines still stand out,** the G band and Mg b most.
-- **120242 rests on little:** 5 sequences for its response functions and 4 for the test.
+- **120242 rests on little:** 5 sequences for its SRFs and 4 for the test.
 - **The near infrared is uncertain.**  We could use no solar lines between 680 and 850 nm or
   beyond 870 nm, so the widths there are interpolated or extrapolated.
+- **The O₂ and water bands stay on linear interpolation,** because the model irradiance is
+  not good enough there (§7, Appendix B).
 - **Nothing independent confirms the corrected ρw.**  The PANTHYR system at VEIT resolves
   about 10 nm, too coarse to see the wiggles.
-- **Why are three instruments sharper in E?**  We do not know.  The difference is there in
-  both the laboratory and the field.
-- **The four other instruments have wiggles of their own,** which this correction does not
-  address.
-- **ρw is not always smooth.**  We assume that structure on the scale of a nanometre comes
-  from the sun and the atmosphere.  Inelastic processes in the water fill solar lines in Lw
-  and not in Ed: Raman scattering, and the fluorescence of CDOM and chlorophyll.  In the
-  absorption bands of the atmosphere the light comes from nearer the zenith, which may
-  change ρw through its dependence on angle.  Raman scattering is far too weak here (§6.5).
-  The others we have not estimated.
+- **A new instrument needs its own SRFs** from a few clear sequences, or from the
+  laboratory, before the correction can be used on it (§8).
+
+### 9.2 What we do not understand
+
+For each question: what might explain it, what we know so far, the test that would
+decide, and who could run it.
+
+**1. Why do three instruments have a sharper E channel?**
+- *Hypotheses.*  A difference in the optics or the alignment of the E channel between
+  builds; or a change made to some instruments and not to others.
+- *So far.*  The two groups are clean, with nothing in between, and field and laboratory
+  agree (Table 2).  They do not follow the serial number or the calibration date: 122302
+  and 122304 are in one group, 122303 and 122305 in the other, all four calibrated in
+  January 2023.  122304 stays in its group after recalibration.  The sharper E channels
+  are also flat-topped (Figure 9).
+- *Test.*  Compare the build records of the seven instruments, and the laboratory widths
+  of the instruments of the network that we have not seen.
+- *Who.*  The HYPSTAR team.
+
+**2. Why does 122304 fall short of its prediction?**  It reached 51 %, against 72 %
+simulated.
+- *Hypotheses.*  A floor set by the site (question 3); an E shape that differs from the one
+  we use; an error in the wavelength scale.
+- *So far.*  The neighbour 122305 sets a floor of 59 % (53 to 65).  A Gaussian E would give
+  59 to 61 %, but the solar lines in E speak against it.  122304 falls short in both
+  calibration periods.  We use the field exponent for its E channel, which is rounder than
+  the laboratory profiles of Figure 9.
+- *Test.*  Rerun the test half with the laboratory exponent of E; the field and the
+  laboratory disagree on it, and the simulations show that the shape counts (§5).
+- *Who.*  Us.
+
+**3. What makes the floor at VEIT?**
+- *Hypotheses.*  The sky, through the reflected sky light; the water, through inelastic
+  scattering or fluorescence; something common to the calibrations of both instruments;
+  solar fine structure that the model lacks.
+- *So far.*  What is left correlates at 0.70 between 122304 and 122305 after the correction.
+  At GAIT, where 120242 also has a neighbour with equal channels (121222), the
+  correlation is 0.16, so the floor is not found at every site; but 120242 has only 9
+  sequences.  Raman scattering makes at most 3.1 % of it (§6.5).  The wiggles grow with the
+  share of reflected sky, but at least ten times too strongly for the Ring effect
+  (Appendix B).  The solar fine structure the model
+  lacks is 0.13 % of Ed at the lines (Table 5); we have not shown that it is shared.
+- *Test.*  Whether the floor follows the sky (cloud, share of reflected sky) or the date of
+  the calibration; the same analysis at GAIT with more sequences of 120242; a model of the fluorescence of CDOM and chlorophyll, as for Raman.
+- *Who.*  Us; the HYPSTAR team for the calibration records.
+
+**4. What makes the wavelength pattern common to all instruments?**
+- *Hypotheses.*  The solar reference; the wavelength calibration in the laboratory, the same
+  for all; the fit itself.
+- *So far.*  About half comes from the solar reference: against the IAG atlas it changes as
+  the two references predict.  About 0.08 nm rms is common to both references and is
+  unexplained.  The lamp-line residuals explain about 20 % of the variance, and the set of
+  lamp lines does not matter (Appendix A).
+- *Test.*  Scan one instrument with a tunable monochromatic source, which fixes the
+  wavelength of every pixel without a solar spectrum.
+- *Who.*  The HYPSTAR team.
+
+**5. What do the wings of the SRF and stray light do?**
+- *Hypotheses.*  A far wing or stray light that differs between E and L would fill solar
+  lines differently in the two channels, as a different width does.
+- *So far.*  The laboratory profiles fix the shape down to 0.2 to 0.3 % of the peak for the
+  mercury lines and 6 to 9 % for the argon line.  Beyond about 4 nm they cannot tell a far
+  wing from light of the lamp (Figure 9).  Stray light is not in the uncertainty budget
+  (§7).
+- *Test.*  A stray-light characterisation of E and L with a laser or a tunable source,
+  with a high dynamic range; then add the measured wings to the SRFs in our
+  simulation and see how the predicted wiggle changes.
+- *Who.*  The HYPSTAR team for the measurement, us for the simulation.
+
+**6. Why does the model fail in the O₂ and water bands?**
+- *Hypotheses.*  The light path: the predicted wiggle there changes with the diffuse air
+  mass and the sun zenith angle (§3.1), and the band light comes from nearer the zenith,
+  which may change ρw through its dependence on angle; the SRFs in the near infrared, which
+  are interpolated; the line data.
+- *So far.*  The mismatch between measured and model Ed changes with the length of the light
+  path in a way that an error in the SRFs cannot explain.  Used in the bands anyway, the
+  method lowers the roughness of ρw on 122302 but not on 122304.  Fitting the water vapour
+  from Ed improves the bands in under half of the test sequences (Appendix B).
+- *Test.*  Model the bands with a radiative transfer code that follows the path of the
+  diffuse light; measure the SRFs in the near infrared on lamp lines.
+- *Who.*  Us; the HYPSTAR team for the laboratory widths.
+
+**7. Where do the wiggles of the other four instruments come from?**
+- *Hypotheses.*  A difference in SRF shape rather than width; the floor of question 3;
+  structure in the water.
+- *So far.*  Neither cause of §3 explains them, and our method changes them by −4 to 0 %
+  (Table 4).  122305 shows a line excess beside 122304, with equal channels.
+- *Test.*  Fit the shape of E and L of these instruments on the laboratory lamp lines, as in
+  Figure 9, and predict the wiggle from the shapes alone.
+- *Who.*  Us, with the laboratory data we have.
+
+**8. How smooth is ρw at the scale of a nanometre?**
+- *Hypotheses.*  Inelastic processes in the water fill solar lines in Lw and not in Ed:
+  Raman scattering, and the fluorescence of CDOM and chlorophyll.
+- *So far.*  Raman scattering is far too weak (§6.5).  The fluorescences we have not
+  estimated.
+- *Test.*  Model them for each sequence, as for Raman.
+- *Who.*  Us.
+
+**9. What does the processor do with it?**  Not a question of physics but of use.
+- *So far.*  The class gives the same output as `InterpolationWavLinear` where it is not
+  applied, and raises an error for an unknown instrument (§8).
+- *Test.*  Run it inside the processor on a release, and compare the L2A products.
+- *Who.*  The processor team.
 
 ---
 

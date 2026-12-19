@@ -927,3 +927,57 @@ correct it there if it is wrong.
   - `hypernet/wiggles/note_check.py`
   - the note, this doc
 - Next: prompt 6.
+
+### 2026-12-18 -- Edits #6: figures (Opus)
+
+- **Figure 1** has a new panel (c): the SRFs of the E and L pixels nearest the G band,
+  on their own axis, from the SRF table (E flat-topped, p 2.50).  The legend gives each
+  central wavelength and SRF width.  They differ by 0.05 nm and 0.32 nm.
+  - Panel (b) and the caption say "perfectly grey (spectrally flat) target".
+  - `note_figures.csv` now keys Figure 1's maximum errors by method code (`linear`,
+    `ruddick2023`, `srf`).  The new legend names both began with "E", which had made a
+    duplicate key.  It also stores the L − E differences directly, because `%.4g`
+    rounds central wavelengths to 0.1 nm.
+- **Figure 9, new** (`fig9`, `lab_profile`), `reports/figs/note/fig9_lab_srf.png`:
+  - Lab lamp lines (Joel's `lamp_vnir.dat`, read through `labcal`) for 122304 (narrow E)
+    and 122305 (E ≈ L), epoch 2023_01, E and L, at Hg 435.8, Hg 546.1 and Ar 763.5 nm.
+  - Each line is refitted as `lab_srf.csv` was (±7 px) and plotted over ±11 px.  An
+    assert checks the FWHM against `lab_srf.csv`; all 12 agree to 0.001 nm.
+  - Linear and log panels, with the super-Gaussian, a Gaussian of the same FWHM and the
+    noise level.  Xe 881.9 nm is left out: χ² of 10⁴-10⁵ (saturated or blended).
+  - Findings:
+    - 122304 E: p 2.6-2.8.  The others: 2.0-2.5.
+    - The Hg lines reach a noise level of 0.2-0.3 % of the peak, Ar only 6-9 %.
+    - Beyond ±4 nm the profile differs from the baseline fitted within ±3.4 nm by −2.5 to
+      +1.4 % of the peak: above it in L for the Hg lines, below it in E.  So the wings
+      below ~2 % are not constrained, and a far SRF wing cannot be told from lamp light.
+    - 122304 E also falls off steeply on its red side (slightly asymmetric).  Not put in
+      the note.
+  - In §3 after Figure 2: a paragraph "What the response functions look like" and the
+    caption.
+- **Kevin's terms in the legends:**
+  - Methods: "E SRF on both sides (Ruddick et al. 2023)" and "E and L SRFs (this note)".
+  - Figure 3: "different SRF widths" / "different central wavelengths".
+  - Figures 2 and 4: "SRF width".
+  - Figure 8: "SRF width and shape" / "central wavelengths (wavelength scale)".
+  - The captions of Figures 1-5, 7 and 8 follow their legends.  The rest of the text is
+    prompt 7's.
+- **Figure 7(a)** is now "Red peak: ρw at 677-683 nm above its baseline" (the
+  `phase3_features` definition), and so is its caption.  This anticipates prompt 7's
+  comment 10, so the figure is not made twice.
+- Figure 8's "Ca H/K" label was clipped at the left edge; it is moved in.
+- Figure 6 was regenerated and passed its script checks (curves [2, 2, 1, 2, 2, 1], all
+  finite, inside the axes).  Not opened.  Every other figure was opened and checked.
+- `note_check`:
+  - The caption order is now 1, 2, 9, 3, … (Figure 9 sits beside Figure 2).
+  - `figure_numbers()` adds 4 fragments from `note_figures.csv` (the Figure 1 differences,
+    the exponent ranges, the noise levels, the far-level spread).  It asserts that
+    122304 E's p exceeds all the others, and that the far level has both signs.
+  - It caught a misread range in my draft (2.3 written for 2.5).
+  - Result: 62 rows, 66 fragments, all agree.  `pytest -q` **255 passed**.
+- For JXP to commit:
+  - `hypernet/wiggles/note_figures.py` and `note_figures.csv`
+  - `reports/figs/note/*.png` (fig1-5, 7, 8, A1 redrawn; fig9 new)
+  - `hypernet/wiggles/note_check.py`
+  - the note, this doc
+- Next: prompt 7.

@@ -1,7 +1,7 @@
 """Figures of the technical note ``reports/wiggles_technical_note.md`` (L1A prompts, task 20b).
 
-Figures 1-5, 7, 8 and A1 go to ``reports/figs/note/``.  They show models, response functions,
-scores and uncertainties, no measured spectrum.  **Figure 6 plots delivered, unreleased spectra.**
+Figures 1-5, 7-9 and A1 go to ``reports/figs/note/``.  They show models, response functions,
+laboratory lamp lines (Figure 9), scores and uncertainties, no measured field spectrum.  **Figure 6 plots delivered, unreleased spectra.**
 It is written outside the repository, to ``$OS_COLOR/hypernet/wiggles/note/``, and checked by
 this script only (JXP, Q&A "Task 20a", question 2).
 
@@ -31,8 +31,8 @@ E_COL, L_COL, BOTH, EQ14, LIN, INK = '#257de0', '#f47230', '#00a888', '#6a4ce2',
 NARROW = ('HYPSTAR_122302', 'HYPSTAR_122304', 'HYPSTAR_120242')
 SAME = ('HYPSTAR_121222', 'HYPSTAR_121231', 'HYPSTAR_122303', 'HYPSTAR_122305')
 LINES = {'CaHK': 'Ca H/K', 'G': 'G band', 'Hb': 'Hβ', 'Mgb': 'Mg b', 'NaD': 'Na D', 'Ha': 'Hα'}
-N_LINEAR, N_EQ14, N_BOTH = ('linear (today)', 'E response on both sides (Ruddick et al. 2023)',
-                            'both response functions')
+N_LINEAR, N_EQ14, N_BOTH = ('linear (today)', 'E SRF on both sides (Ruddick et al. 2023)',
+                            'E and L SRFs (this note)')
 #: (site, sequence, instrument, water): the test sequences nearest the median excess (task 17)
 EXAMPLES = (('VEIT', '20230601T1000', 'HYPSTAR_122304', 'clear water'),
             ('THFR', '20250906T1230', 'HYPSTAR_122302', 'dark water'),
@@ -76,7 +76,7 @@ def fig1(inst='HYPSTAR_122304', date='20230601T1000'):
            N_BOTH: edinterp.interpolate_ed_to_l(wE, atE, wL, emod=e, srf_irr=sE, srf_rad=sL,
                                                 method='srf')}
     lo, hi = 420.0, 442.0
-    fig, (a, b) = plt.subplots(1, 2, figsize=(12.5, 4.4))
+    fig, (a, b, c3) = plt.subplots(1, 3, figsize=(16.5, 4.4), width_ratios=(1, 1, 0.62))
     k = (e['lam'] > lo) & (e['lam'] < hi)
     n = np.median(e['E'][k])
     a.plot(e['lam'][k], e['E'][k] / n, color='#dcdcdc', lw=0.5, label='sunlight at 0.01 nm (cut off below)', zorder=1)
@@ -89,16 +89,37 @@ def fig1(inst='HYPSTAR_122304', date='20230601T1000'):
     a.set_ylabel('irradiance (relative)')
     a.legend(loc='upper left')
     j = (wL > lo) & (wL < hi)
-    for (t, y), c, ls in zip(res.items(), (LIN, EQ14, BOTH), ('-', '--', '-')):
+    for (t, y), c, ls, key in zip(res.items(), (LIN, EQ14, BOTH), ('-', '--', '-'),
+                                  ('linear', 'ruddick2023', 'srf')):
         b.plot(wL[j], 100 * (atL[j] / y[j] - 1), color=c, lw=2, ls=ls, label=t)
-        NUMBERS.append(('fig1', 'max_error_%s' % t.split()[0], np.abs(100 * (atL[j] / y[j] - 1)).max()))
-    b.set_title('(b) The wiggle it puts on a perfectly smooth reflectance')
+        NUMBERS.append(('fig1', 'max_error_' + key, np.abs(100 * (atL[j] / y[j] - 1)).max()))
+    b.set_title('(b) The wiggle on a perfectly grey (spectrally flat) target')
     b.set_ylabel('error of ρw (%)')
     top = np.abs(100 * (atL[j] / res[N_LINEAR][j] - 1)).max()
     b.set_ylim(-1.25 * top, 2.1 * top)
     b.legend(loc='upper left', title='E moved to the L pixels with')
-    for ax in (a, b):
+    # (c) the SRFs of the E and L pixels nearest the G band, on their own axis
+    x = np.linspace(424.0, 438.0, 1401)
+    cws, fws = {}, {}
+    for w, s_, col, nm in ((wE, sE, E_COL, 'E'), (wL, sL, L_COL, 'L')):
+        cw = float(w[np.argmin(np.abs(w - 430.79))])
+        fw = float(s_.fwhm(cw))
+        shape = getattr(s_, 'shape', 'gauss') or 'gauss'
+        k = srf.srf_kernel(x - cw, fw / srf.FWHM_PER_SIGMA, shape, getattr(s_, 'shape_par', None))
+        c3.plot(x, k / k.max(), color=col, lw=2.2,
+                label='%s: central wavelength %.2f nm,\n     SRF width %.2f nm%s' % (
+                    nm, cw, fw, ', flat-topped' if shape == 'supergauss' else ''))
+        c3.axvline(cw, color=col, lw=1, ls=':')
+        cws[nm], fws[nm] = cw, fw
+    NUMBERS.extend([('fig1', 'dcw_L_minus_E', cws['L'] - cws['E']),
+                    ('fig1', 'dfwhm_L_minus_E', fws['L'] - fws['E'])])
+    c3.axvline(430.79, color='#888', lw=1)
+    c3.set(xlim=(425.5, 436.5), ylim=(0, 1.5), ylabel='SRF (peak = 1)',
+           title='(c) The SRFs of the pixels nearest the G band')
+    c3.legend(loc='upper left', fontsize=8.5)
+    for ax in (a, b, c3):
         ax.set_xlabel('wavelength (nm)')
+    for ax in (a, b):
         ax.axvspan(430.79 - 5, 430.79 + 5, color='#888', alpha=0.10, lw=0)
     save(fig, 'fig1_problem')
 
@@ -140,7 +161,7 @@ def fig2():
         ax.set_ylim(1.6, 4.0)
         ax.set_title(ttl)
         ax.set_xlabel('wavelength (nm)')
-        ax.set_ylabel('FWHM (nm)')
+        ax.set_ylabel('SRF width, FWHM (nm)')
         for kw, lb in ((dict(marker='o', ms=5, color='#555'), 'solar lines, median of sequences'),
                        (dict(marker='D', ms=7, mfc='white', mec='#555', mew=1.6), 'lamp lines, laboratory')):
             ax.plot([], [], ls='', label=lb, **kw)
@@ -162,7 +183,7 @@ def fig2():
     ax.axhline(0.15, color='#555', lw=1, ls='--')
     ax.text(0.0, 0.165, 'correct above 0.15 nm', fontsize=8.5)
     ax.set(xlim=(-0.4, 0.65), ylim=(-0.25, 0.65), xlabel='laboratory, lamp lines (nm)',
-           ylabel='field, solar lines (nm)', title='(c) FWHM of L minus E, all seven')
+           ylabel='field, solar lines (nm)', title='(c) SRF width of L minus E, all seven')
     save(fig, 'fig2_widths')
 
 
@@ -173,8 +194,8 @@ def fig3():
     for ax, (cls, ttl) in zip(axs, (('narrow-E', '(a) 120242, 122302, 122304: E narrower'),
                                     ('E ~ L', '(b) The other four: E and L alike'))):
         g = p[p['cls'] == cls]
-        for k, (c, col, nm) in enumerate((('rms_H2', BOTH, 'different response functions'),
-                                          ('rms_H1', EQ14, 'different pixel grids'))):
+        for k, (c, col, nm) in enumerate((('rms_H2', BOTH, 'different SRF widths'),
+                                          ('rms_H1', EQ14, 'different central wavelengths'))):
             v = (g[c] / g['rms_meas']).groupby(g['group'])
             x = np.arange(len(LINES)) + (k - 0.5) * 0.38
             NUMBERS.extend(('fig3', '%s %s %s' % (cls, c[4:], n), 100 * v.median()[n]) for n in LINES)
@@ -218,7 +239,7 @@ def fig4():
         if lab:
             ax.text(x, y, lab, ha=ha, fontsize=8.5)
     ax.text(0.0, -20, 'instruments:', fontsize=8.5)
-    ax.set(xlabel='FWHM of L minus FWHM of E (nm)', ylim=(-40, 135), xlim=(-0.02, 1.02),
+    ax.set(xlabel='SRF width of L minus SRF width of E, FWHM (nm)', ylim=(-40, 135), xlim=(-0.02, 1.02),
            ylabel='reduction of the line excess (%)')
     ax.legend(loc='upper left')
     save(fig, 'fig4_expected')
@@ -316,7 +337,7 @@ def fig6():
 
 
 def fig7():
-    """Real features: the fluorescence peak, and the level away from the lines."""
+    """Real features: the red peak, and the level away from the lines."""
     d = pd.read_parquet(os.path.join(PHASE3, 'features.parquet'))
     d = d[(d['split'] == 'test') & (d['method'] == 'srf')]
     g0 = csv('phase3_g3_numbers').set_index('system_id')
@@ -333,8 +354,8 @@ def fig7():
     a.axhline(0, color='#444', lw=0.8)
     a.set_xticks([0, 1])
     a.set_xticklabels(['122304, VEIT', '120242, GAIT'])
-    a.set(xlim=(-0.6, 1.6), ylim=(-3.2, 4.2), ylabel='change of the 683 nm peak height (%)',
-          title='(a) Chlorophyll fluorescence peak')
+    a.set(xlim=(-0.6, 1.6), ylim=(-3.2, 4.2), ylabel='change of the red peak height (%)',
+          title='(a) Red peak: ρw at 677-683 nm above its baseline')
     a.legend(loc='upper left')
     m = pd.read_parquet(os.path.join(PHASE3, 'metrics.parquet'))
     m = m[(m['h'] == 1) & (m['split'] == 'test') & (m['method'] == 'srf')]
@@ -363,8 +384,8 @@ def fig8(inst='HYPSTAR_122302'):
     ax.fill_between(s['wave'], 0.004, s['correction'], color='#999', alpha=0.18, lw=0,
                     label='size of the correction itself')
     for y, c, nm in ((q('random'), L_COL, 'noise of the E scans'),
-                     (q('srf_E', 'srf_L', 'weights', 'shape_p'), BOTH, 'response functions (width, shape)'),
-                     (q('scale'), E_COL, 'wavelength scale'),
+                     (q('srf_E', 'srf_L', 'weights', 'shape_p'), BOTH, 'SRF width and shape'),
+                     (q('scale'), E_COL, 'central wavelengths (wavelength scale)'),
                      (q('emod', 'fine'), EQ14, 'model irradiance')):
         ax.plot(s['wave'], np.where(y > 0.004, y, np.nan), color=c, lw=2, label=nm)
     ax.plot(s['wave'], s['total'], color=INK, lw=2.5, label='total')
@@ -374,7 +395,7 @@ def fig8(inst='HYPSTAR_122302'):
     for lo, hi in edinterp.LINEAR_WATER + edinterp.LINEAR_O2:
         ax.axvspan(lo, min(hi, 900), ymin=0.0, ymax=0.025, color='#555', lw=0)
     ax.text(617, 0.0046, 'bars: bands kept on linear', fontsize=8.5, ha='center')
-    for n, x in (('Ca H/K', 402), ('G', 431), ('Hβ', 486), ('Mg b', 517), ('Na D', 589), ('Hα', 656),
+    for n, x in (('Ca H/K', 408), ('G', 431), ('Hβ', 486), ('Mg b', 517), ('Na D', 589), ('Hα', 656),
                  ('O₂-A', 762)):
         ax.text(x, 8.6, n, ha='center', fontsize=9)
     ax.set(yscale='log', ylim=(0.004, 12), xlim=(392, 900), xlabel='wavelength (nm)',
@@ -401,9 +422,87 @@ def figA1():
     save(fig, 'figA1_pattern')
 
 
+#: Figure 9: instruments (narrow E; E ~ L), their processor epoch, and the lamp lines shown.
+FIG9_INST = (('122304', '2023_01'), ('122305', '2023_01'))
+FIG9_LINES = ((435.8328, 'Hg 435.8'), (546.0735, 'Hg 546.1'), (763.5106, 'Ar 763.5'))
+
+
+def lab_profile(sn, epoch, lam, ch, half_fit=7, half_plot=11):
+    """One lamp line of the lab data, normalised: offsets (nm) from the fitted centre, the
+    profile, and the fitted super-Gaussian and Gaussian (same FWHM) as functions of offset."""
+    from hypernet import labcal
+    e = labcal.read_epoch(labcal.epoch_dir(sn, epoch))
+    c = e['coefs'][ch]
+    wl, pairs = e['lamp']
+    y = pairs[e['lamps'].index(labcal.lamp_of_line(lam))][labcal.CHANNELS.index(ch)]
+    noise = labcal.noise_of(y, wl)
+    px0 = float(labcal.px_of(c, lam))
+    f = labcal.fit_line_px(y, px0, noise, half=half_fit)
+    lo, hi = int(round(px0)) - half_fit, int(round(px0)) + half_fit + 1
+    x, yy = np.arange(lo, hi, dtype=float), y[lo:hi].astype(float)
+    ps, _, _ = labcal._fit(x, yy, noise, labcal.supergauss,
+                           [yy.max() - yy.min(), f['mu_px'], f['fwhm_gauss_px'] / labcal.FWHM_PER_SIGMA,
+                            yy.min(), 2.0],
+                           ([0, lo, 0.5, -np.inf, 1.0], [np.inf, hi, 10, np.inf, 8.0]))
+    amp, mu, sig, base, pp = ps
+    disp = float(labcal.dpoly(c, mu))
+    xp = np.arange(int(round(px0)) - half_plot, int(round(px0)) + half_plot + 1, dtype=float)
+    prof = (y[xp.astype(int)] - base) / amp
+    fw = labcal.FWHM_PER_SIGMA * sig * disp
+    sg = lambda d: srf.srf_kernel(d, fw / srf.FWHM_PER_SIGMA, 'supergauss', pp)  # noqa: E731
+    ga = lambda d: srf.srf_kernel(d, fw / srf.FWHM_PER_SIGMA, 'gauss')           # noqa: E731
+    far = np.abs(xp - mu) * disp > 4.0
+    return dict(dx=(xp - mu) * disp, prof=prof, sg=sg, gauss=ga, fwhm=fw, p=pp,
+                floor=noise / amp, fwhm_table=f.get('fwhm_sg_px', np.nan) * disp,
+                pedestal=float(np.median(prof[far])))
+
+
+def fig9():
+    """What the SRF looks like: lab lamp-line profiles, linear and logarithmic."""
+    cols = ('#257de0', '#00a888', '#c0392b')
+    fig, axs = plt.subplots(2, 4, figsize=(16, 7.2), sharex=True)
+    xx = np.linspace(-6, 6, 601)
+    for j, (sn, ep) in enumerate(FIG9_INST):
+        for k, (ch, nm) in enumerate((('E', 'E (irradiance)'), ('L', 'L (radiance)'))):
+            top, bot = axs[0, 2 * j + k], axs[1, 2 * j + k]
+            for (lam, lab), col in zip(FIG9_LINES, cols):
+                r = lab_profile(sn, ep, lam, ch)
+                assert abs(r['fwhm'] - r['fwhm_table']) < 0.01, (sn, ch, lam)
+                NUMBERS.extend([('fig9', '%s %s %.1f p' % (sn, ch, lam), r['p']),
+                                ('fig9', '%s %s %.1f floor' % (sn, ch, lam), r['floor']),
+                                ('fig9', '%s %s %.1f pedestal' % (sn, ch, lam), r['pedestal'])])
+                for ax in (top, bot):
+                    ax.plot(r['dx'], np.where(r['prof'] > 0, r['prof'], np.nan) if ax is bot else r['prof'],
+                            ls='', marker='o', ms=4.5, color=col,
+                            label=('%s nm: FWHM %.2f nm, p %.1f' % (lab, r['fwhm'], r['p']))
+                            if ax is bot else None)
+                    ax.plot(xx, r['sg'](xx), color=col, lw=1.4)
+                    ax.plot(xx, r['gauss'](xx), color=col, lw=1, ls='--', alpha=0.8)
+                bot.axhline(r['floor'], color=col, lw=0.8, ls=':')
+            top.set_title('%s, %s' % (sn, nm))
+            top.set_ylim(-0.08, 1.12)
+            bot.set(yscale='log', ylim=(5e-4, 1.6), xlabel='distance from the line centre (nm)')
+            bot.legend(loc='lower center', fontsize=7.2, handlelength=1.0, borderaxespad=0.2,
+                       frameon=True, facecolor='white', edgecolor='none', framealpha=0.9)
+    axs[0, 0].set_ylabel('lamp line, peak = 1')
+    axs[1, 0].set_ylabel('lamp line, peak = 1 (log)')
+    hs = [axs[0, 0].plot([], [], color='#555', lw=s_, ls=l_)[0]
+          for s_, l_ in ((1.4, '-'), (1.0, '--'), (0.8, ':'))]
+    fig.legend(hs, ['fitted super-Gaussian (p = 2: Gaussian; p > 2: flat-topped)',
+                    'Gaussian of the same FWHM', 'noise level of the line'],
+               loc='lower center', ncol=3, fontsize=9)
+    for ax in axs.ravel():
+        ax.set_xlim(-5.5, 5.5)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    path = os.path.join(FIGS, 'fig9_lab_srf.png')
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    print('wrote', os.path.relpath(path, REPO))
+
+
 def main():
     os.makedirs(FIGS, exist_ok=True)
-    for f in (fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8, figA1):
+    for f in (fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8, fig9, figA1):
         f()
     pd.DataFrame(NUMBERS, columns=['figure', 'item', 'value']).to_csv(
         os.path.join(WIGGLES_DIR, 'note_figures.csv'), index=False, float_format='%.4g')

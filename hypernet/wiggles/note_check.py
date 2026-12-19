@@ -272,6 +272,28 @@ ORD = {1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth',
        15: '15th', 16: '16th', 17: '17th', 18: '18th', 19: '19th', 20: '20th'}
 
 
+def figure_numbers():
+    """Figures 1 and 9 (tech-note edits, prompt 6): text fragments from ``note_figures.csv``."""
+    nf = csv('note_figures').set_index(['figure', 'item'])['value']
+    f9 = nf['fig9']
+    p = lambda sn, ch: f9[f9.index.str.startswith('%s %s' % (sn, ch)) & f9.index.str.endswith(' p')]  # noqa: E731
+    fl = f9[f9.index.str.endswith('floor')]
+    hg, ar = fl[~fl.index.str.contains('763.5')], fl[fl.index.str.contains('763.5')]
+    ped = f9[f9.index.str.endswith('pedestal')]
+    others = pd.concat([p('122304', 'L'), p('122305', 'E'), p('122305', 'L')])
+    assert p('122304', 'E').min() > others.max()                 # "flat-topped ... against"
+    assert (ped > 0).any() and (ped < 0).any()                   # "in either direction"
+    return [
+        'their central wavelengths differ by %s nm, their\nwidths by %s nm' % (
+            num(nf[('fig1', 'dcw_L_minus_E')]), num(nf[('fig1', 'dfwhm_L_minus_E')])),
+        'exponent %.1f to %.1f fits it, against %.1f to\n%.1f for its L channel' % (
+            p('122304', 'E').min(), p('122304', 'E').max(), others.min(), others.max()),
+        'down to %.1f to %.1f %% of the peak, the argon line only to\n%.0f to %.0f %%' % (
+            100 * hg.min(), 100 * hg.max(), 100 * ar.min(), 100 * ar.max()),
+        'by up to %.1f %% of the peak, in either direction' % (100 * ped.abs().max()),
+    ]
+
+
 def raman():
     """§6.5 (tech-note edits, prompt 5): Raman scattering in the water, text fragments."""
     t = csv('note2_raman').set_index('system_id')
@@ -366,7 +388,7 @@ def fragments():
     assert max(sam['delta_fwhm'].abs().max(), sam['lab_dfwhm'].abs().max()) < 0.09
     assert s('122304')['measured'] < s('122304')['minimum'] and s('122302')['measured'] > s('122302')['minimum']
     i4 = 'HYPSTAR_122304'
-    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + raman() + [
+    return sun_atmosphere()[1] + metric_sensitivity()[1] + pattern_reference()[1] + raman() + figure_numbers() + [
         'its response function is %s to %s nm narrower' % (num(nar['delta_fwhm'].min()), num(nar['delta_fwhm'].max())),
         'predicts %.0f to %.0f %% of the wiggle measured' % (h2.min(), h2.max()),
         'predicts %.0f to %.0f %% (Figure 3)' % (h1.min(), h1.max()),
@@ -437,7 +459,7 @@ def figures(text):
     """Problems with the figures, as a list of messages."""
     bad = []
     caps = re.findall(r'^\*Figure (A?\d+)(?:\.| is supplied)', text, re.M)
-    if caps != ['1', '2', '3', '4', '5', '6', '7', '8', 'A1']:
+    if caps != ['1', '2', '9', '3', '4', '5', '6', '7', '8', 'A1']:     # 9 sits beside 2 (§3)
         bad.append('captions %s' % caps)
     if re.findall(r'!\[Figure (A?\d+)\]', text) != [c for c in caps if c != '6']:
         bad.append('embedded figures')

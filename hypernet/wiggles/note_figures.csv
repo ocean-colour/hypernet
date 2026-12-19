@@ -1,7 +1,9 @@
 figure,item,value
 fig1,max_error_linear,3.109
-fig1,max_error_E,3.286
-fig1,max_error_both,0
+fig1,max_error_ruddick2023,3.286
+fig1,max_error_srf,0
+fig1,dcw_L_minus_E,0.05169
+fig1,dfwhm_L_minus_E,0.32
 fig3,narrow-E H2 CaHK,85.48
 fig3,narrow-E H2 G,71.32
 fig3,narrow-E H2 Hb,64.58
@@ -26,3 +28,39 @@ fig3,E ~ L H1 Hb,4.759
 fig3,E ~ L H1 Mgb,5.763
 fig3,E ~ L H1 NaD,4.94
 fig3,E ~ L H1 Ha,4.092
+fig9,122304 E 435.8 p,2.653
+fig9,122304 E 435.8 floor,0.00214
+fig9,122304 E 435.8 pedestal,-0.01256
+fig9,122304 E 546.1 p,2.569
+fig9,122304 E 546.1 floor,0.002476
+fig9,122304 E 546.1 pedestal,-0.008194
+fig9,122304 E 763.5 p,2.757
+fig9,122304 E 763.5 floor,0.08245
+fig9,122304 E 763.5 pedestal,-0.01856
+fig9,122304 L 435.8 p,2.059
+fig9,122304 L 435.8 floor,0.002308
+fig9,122304 L 435.8 pedestal,0.0137
+fig9,122304 L 546.1 p,2.046
+fig9,122304 L 546.1 floor,0.002828
+fig9,122304 L 546.1 pedestal,0.01314
+fig9,122304 L 763.5 p,2.349
+fig9,122304 L 763.5 floor,0.06343
+fig9,122304 L 763.5 pedestal,-0.01336
+fig9,122305 E 435.8 p,2.291
+fig9,122305 E 435.8 floor,0.00248
+fig9,122305 E 435.8 pedestal,-0.02491
+fig9,122305 E 546.1 p,2.282
+fig9,122305 E 546.1 floor,0.002636
+fig9,122305 E 546.1 pedestal,-0.003867
+fig9,122305 E 763.5 p,2.548
+fig9,122305 E 763.5 floor,0.08561
+fig9,122305 E 763.5 pedestal,-0.01935
+fig9,122305 L 435.8 p,2.038
+fig9,122305 L 435.8 floor,0.002172
+fig9,122305 L 435.8 pedestal,0.005709
+fig9,122305 L 546.1 p,2.074
+fig9,122305 L 546.1 floor,0.002511
+fig9,122305 L 546.1 pedestal,0.005254
+fig9,122305 L 763.5 p,2.322
+fig9,122305 L 763.5 floor,0.05974
+fig9,122305 L 763.5 pedestal,-0.02087

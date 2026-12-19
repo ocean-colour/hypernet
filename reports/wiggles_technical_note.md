@@ -112,9 +112,11 @@ alike.  There are two ways they may not:
 computed from a model solar spectrum; no measured data are shown.  (a) The same sunlight
 as seen by the E channel (blue) and the L channel (orange) of HYPSTAR 122304.  E is
 sharper and records a deeper line.  (b) The error this causes in the reflectance of a
-perfectly smooth target.  With linear interpolation (grey) it reaches 3.1 %.  With the
-model seen through the E response on both sides (violet, dashed) it is no smaller.  With
-both response functions (green) it vanishes, by construction in this ideal case.*
+perfectly grey (spectrally flat) target.  With linear interpolation (grey) it reaches 3.1 %.
+With the model seen through the E SRF on both sides (violet, dashed) it is no smaller.  With
+the E and L SRFs (green) it vanishes, by construction in this ideal case.  (c) The SRFs of
+the E and L pixels nearest the line: their central wavelengths differ by 0.05 nm, their
+widths by 0.32 nm.*
 
 We measure wiggles in the second derivative of ρw, written ρw''.
 
@@ -167,7 +169,7 @@ the windows gives FWHM(λ).
 
 ![Figure 2](figs/note/fig2_widths.png)
 
-*Figure 2.  The measured width of the response functions.  (a, b) Two instruments at the
+*Figure 2.  The measured SRF widths.  (a, b) Two instruments at the
 same site.  Dots: solar lines, median over the clear sequences, one dot per 10 nm window.
 Curves: smooth fits to the dots.  Open diamonds: lamp lines in the laboratory.  On 122304,
 E (blue) is sharper than L (orange); on 122305 they are alike.  The dots scatter more than
@@ -175,6 +177,24 @@ the difference in (a), but E and L scatter together.  (c) The difference, L minu
 field and in the laboratory; bars are 95 % intervals.  Two instruments were recalibrated
 and appear twice, with the year of the calibration.  All widths are those of the
 equivalent Gaussian.*
+
+**What the response functions look like.**  The laboratory calibration recorded whole lamp
+lines, pixel by pixel, not only their centres and widths (Figure 9).  The E channel of
+122304 is flat-topped: a super-Gaussian with exponent 2.6 to 2.8 fits it, against 2.0 to
+2.5 for its L channel and for both channels of 122305 (2 is a Gaussian).  The bright
+mercury lines constrain the shape down to 0.2 to 0.3 % of the peak, the argon line only to
+6 to 9 %.  Beyond about 4 nm from the centre the profiles differ from the baseline fitted
+closer in by up to 2.5 % of the peak, in either direction.  So the wings below that level
+are not measured: these profiles cannot tell a far wing of the SRF from light of the lamp.
+
+![Figure 9](figs/note/fig9_lab_srf.png)
+
+*Figure 9.  Laboratory lamp lines of 122304 and 122305 (their 2023 calibration), each
+normalised to its peak and plotted against the distance from its fitted centre, on a linear
+(top) and a logarithmic scale (bottom).  Dots: the pixels.  Solid: the fitted
+super-Gaussian, whose exponent p is in the legend.  Dashed: a Gaussian of the same FWHM.
+Dotted: the noise level of each line.  Points at or below zero are missing from the
+logarithmic panels.*
 
 **Table 2.  Response functions and the method for each instrument.**  FWHM at 550 nm for
 the equivalent Gaussian.  The difference is the median over 400-680 nm, with its standard
@@ -211,8 +231,8 @@ with the measured one.
 
 *Figure 3.  The size of the wiggle each cause predicts, as a share of the wiggle measured,
 at six lines (calibration half; bars: median over the sequences; whiskers: middle half).
-Where E is sharper (a), the difference in response functions (green) accounts for most of
-it, and the pixel grids (violet) for little.  Where the channels are alike (b), neither
+Where E is sharper (a), the difference in SRF widths (green) accounts for most of it, and
+the difference in central wavelengths (violet) for little.  Where the channels are alike (b), neither
 matters.  The two shares do not add up to the total: they partly cancel, and noise adds to
 the measured wiggle.*
 
@@ -341,7 +361,7 @@ grids, response functions and noise of real instruments.
 *Figure 4.  The gain to expect, against the difference in width, from simulated scenes with
 realistic noise and errors of 0.05 nm in wavelength and width (green; band: middle half of
 the scenes).  The red dashed line, three quarters of it, is the minimum we required of the
-real data.  Interpolation with the E response on both sides (violet) makes the line excess
+real data.  Interpolation with the E SRF on both sides (violet) makes the line excess
 slightly larger.  Ticks mark our three instruments, at the widths of the calibration half.*
 
 The gain stays below 100 % because noise and small errors leave some excess even when the
@@ -382,8 +402,8 @@ We fixed these rules before computing any corrected spectrum of the test half:
 
 *Figure 5.  The result on real data.  (a) Reduction of the line excess in the test half:
 median and 95 % interval, with the predicted value (grey) and the minimum fixed before the
-test (red dashes).  Both response functions (green) remove half to two thirds; the E
-response on both sides (violet) removes nothing.  122304 falls short of its minimum.  (b)
+test (red dashes).  The E and L SRFs (green) remove half to two thirds; the E SRF on both
+sides (violet) removes nothing.  122304 falls short of its minimum.  (b)
 Line excess relative to ρw, for two sites with two instruments each (all sequences; one dot
 each; bar: median).  After the correction, 122304 comes close to its neighbour 122305, which
 never had a mismatch; 120242 comes closer to 121222.*
@@ -434,7 +454,7 @@ accident.  It does not (Figure 7).
 ![Figure 7](figs/note/fig7_features.png)
 
 *Figure 7.  Checks on features that must survive, test half.  (a) Change in the height of the
-chlorophyll fluorescence peak at 683 nm.  Dots are sequences; the grey band is the standard
+red peak: the mean ρw at 677-683 nm above a straight line through 660-668 and 703-712 nm.  Dots are sequences; the grey band is the standard
 error of that height, from the scatter between the scans of a sequence.  The
 peak was checked at VEIT, GAIT and MAFR, so 122302 is not plotted.  (b) Roughness of ρw (rms of ρw'') away from the
 lines, relative to linear interpolation.  Weak lines lie everywhere, so it should fall
@@ -485,8 +505,8 @@ Ed, for the 93 clear sequences of the three corrected instruments.
 
 *Figure 8.  Uncertainty of the corrected irradiance of 122302 by source, median over 49 clear
 sequences in 5 nm steps (logarithmic scale).  The other two instruments look similar.  The
-noise of the E scans (orange) dominates between the lines.  At the lines, the response
-functions (green) and the wavelength scale (blue) matter as much or more.  The grey area is
+noise of the E scans (orange) dominates between the lines.  At the lines, the SRF widths and
+shapes (green) and the central wavelengths (blue) matter as much or more.  The grey area is
 the size of the correction itself: at the solar lines it stands well above the total
 (black).  Dark bars mark the bands left on linear interpolation; the red dots show what the
 method would have changed there.*

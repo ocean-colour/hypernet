@@ -9,11 +9,26 @@ Attachments:
 
 Dear Kevin,
 
-Thank you for reading the note so closely, and so quickly.  We took up all
-eleven points and send a second draft now rather than wait, so that your
-detailed review can be of this one.  Below, your points in your order, with
-the section of the new draft where the detail is.  Section numbers are those
-of the second draft; Figures 1-8 and Tables 1-5 keep their numbers.
+Thank you for reading the note so closely, and so quickly.  I considered (with Claude) 
+all eleven points and revised the original Tech note in a number of ways (described below).
+You are encouraged to do a detailed review of this one.  
+
+I should add that while I have been letting Claude "do most of the work", I have been 
+inserting myself at each step to insure quality as best I can.   I am never inclined
+to let these things run rampant on their own.  :)
+
+I'll add that the new Section 9.2 on "What we do not understand" 
+is mainly speculative.  But there are some additional directions we could
+push the analysis there.  Your intuition is far deeper than mine on what 
+might be fruitful.
+
+Hope all of this is helpful.
+
+Thanks!
+
+X
+
+----
 
 1. The formula.  Thank you for checking the code against your paper.  Section
    4 now quotes your eq. 14 and 15 in the notation of the paper, says that
@@ -72,9 +87,8 @@ of the second draft; Figures 1-8 and Tables 1-5 keep their numbers.
    nor the calibration date.  We have no answer yet, and the note says so
    (Section 3, Section 9.2 question 1).
 
-7. Figure 2.  Thank you.  We had not thought of it as a result in itself, but
-   we would be glad to publish the sub-study of Figure 2 separately, and would
-   welcome your view on where and in what form.
+7. Figure 2 and related.  If you think writing this up would be useful, I 
+   think it would be relatively straightforward.  Happy to discuss further  
 
 8. Lab SRF.  Yes: the laboratory recorded whole lamp lines pixel by pixel, not
    only centres and widths.  A new Figure 9 (Section 3) shows them for 122304
@@ -113,32 +127,3 @@ of the second draft; Figures 1-8 and Tables 1-5 keep their numbers.
 11. Figure 1.  The caption now reads "perfectly grey (spectrally flat)".  A
    new panel (c) shows the E and L SRFs of the pixels nearest the G band:
    their central wavelengths differ by 0.05 nm, their widths by 0.32 nm.
-
-What we still do not understand, and our ideas (Section 9.2):
-
-- Why three instruments have a sharper E channel.  Perhaps the optics or the
-  alignment of the E channel differ between builds.  The build records would
-  decide (Joel).
-- Why 122304 reaches 51 % against 72 % predicted.  Part of it seems to be a
-  floor at VEIT: its neighbour 122305, with equal channels, limits it to about
-  59 %.  Its E shape may also play a part: the field and the lab disagree on
-  its exponent.  We will rerun it with the lab exponent.
-- What makes that floor.  What is left correlates at 0.70 between the two VEIT
-  instruments, but only at 0.16 at GAIT, so it is not found everywhere.
-  Candidates: the sky, the water, a common calibration, or solar fine structure
-  missing from the model.  Raman and the Ring effect we have ruled out.
-- The wavelength pattern common to all instruments.  Half of it is the solar
-  reference; the rest needs the tunable-source test.
-- The far wings of the SRF and stray light.  They are not measured beyond
-  about 4 nm and could fill the lines differently in E and L.  A stray-light
-  characterisation would settle it.
-- The O2 and water bands.  The model fails there in a way that follows the
-  light path.  A radiative transfer model of the diffuse path, and lamp-line
-  widths in the near infrared, would tell.
-- The weaker wiggles of the four instruments with equal channels.  Neither
-  cause explains them; SRF shape is our first suspect.
-- Inelastic processes in the water other than Raman.  These are not yet
-  estimated.
-
-Best wishes,
-Xavier

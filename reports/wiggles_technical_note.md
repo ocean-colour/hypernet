@@ -2,7 +2,7 @@
 
 **[Authors and affiliations to be agreed]**
 
-*Technical note, second draft of 17 December 2026, for the HYPERNETS team.  The first
+*Technical note, second draft of 19 December 2026, for the HYPERNETS team.  The first
 draft, of 16 December, which Kevin Ruddick reviewed, is kept unchanged as
 [`wiggles_technical_note_2026-12-16.md`](wiggles_technical_note_2026-12-16.md).*
 
@@ -838,8 +838,11 @@ All code and tables are in the `hypernet` repository; the field data are not.
 | common pattern against two solar spectra and the lamp-line sets (Table A1) | `hypernet/wiggles/note2_pattern_reference_summary.csv`, `hypernet/wiggles/note2_lamp_lines.csv`; `python -m hypernet.wiggles.note2_pattern_reference`, `python -m hypernet.wiggles.note2_lamp_lines` |
 | Raman scattering in the water (§6.5) | `hypernet/wiggles/note2_raman.csv`; `python -m hypernet.wiggles.note2_raman` (rough estimate: `note2_raman_rough`) |
 | other lengths of the line excess (Appendix D) | `hypernet/wiggles/note2_metric_sensitivity_summary.csv`; `python -m hypernet.wiggles.note2_metric_sensitivity` |
+| §9.2, the floor at VEIT and GAIT | `hypernet/wiggles/phase3_vs_prediction_common.csv`, `phase3_vs_prediction_floor.csv` |
 | uncertainty (Table 5, Figure 8) | `python -m hypernet.wiggles.note_uncertainty` |
-| all figures | `python -m hypernet.wiggles.note_figures` |
+| laboratory SRFs (Figure 9) | `hypernet/labcal.py`; the lamp-line files of the HYPSTAR team, which are not in the repository |
+| all figures and their numbers | `python -m hypernet.wiggles.note_figures`; `hypernet/wiggles/note_figures.csv` |
+| downloaded reference files | fetched on first use into `$OS_COLOR/hypernet/ref/` and checked by their SHA-256: TSIS-1 HSRS and the IAG solar atlas (`hypernet/refspec.py`); ozone (Serdyuchenko et al. 2014), NO₂ (Vandaele et al. 1998) and O₂-O₂ (Hermans 2011) cross sections (`hypernet/emod.py`).  HITRAN line lists via `hapi`.  Pure water for the Raman model from the `ocpy` package |
 | check of the numbers in this note | `python -m hypernet.wiggles.note_check` |
 
 In the code the methods are called `linear`, `ruddick2023` and `srf`.
@@ -924,6 +927,9 @@ dropped (§6.2) would have failed its no-harm test.  Bold: the lengths of gate G
 - Ruddick, K. G., De Vis, P., Goyens, C., Kuusk, J., Lavigne, H. & Vanhellemont, Q. (2023),
   Second derivative water reflectance spectra for phytoplankton species detection: origin,
   impact and removal of spectral wiggles, *Proc. SPIE Remote Sensing*, Amsterdam.
+- Serdyuchenko, A., Gorshelev, V., Weber, M., Chehade, W. & Burrows, J. P. (2014), High
+  spectral resolution ozone absorption cross-sections – Part 2: Temperature dependence,
+  *Atmos. Meas. Tech.* 7, 625-636.
 - Vandaele, A. C., et al. (1998), Measurements of the NO₂ absorption cross-section from
   42 000 cm⁻¹ to 10 000 cm⁻¹ (238-1000 nm) at 220 K and 294 K, *J. Quant. Spectrosc. Radiat.
   Transfer* 59, 171-184.

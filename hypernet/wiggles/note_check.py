@@ -1,7 +1,8 @@
 """Check ``reports/wiggles_technical_note.md`` against the committed tables (L1A prompts, 20b).
 
-1. **Links:** every relative image or link target exists, and every file named in Appendix C.
-2. **Figures:** 1-8 and A1 are captioned, each once; Figure 6 (unreleased spectra) is neither
+1. **Links:** every relative image or link target exists, in this note and in the frozen draft of
+   2026-12-16, and every file named in Appendix C.
+2. **Figures:** 1-9 and A1 are captioned, each once; Figure 6 (unreleased spectra) is neither
    embedded nor linked, and no file of it is in the repository.
 3. **Tables 1, 2, 4, 5 and the summary table:** every row is rebuilt from the CSVs and must
    appear in the note as it stands.
@@ -22,6 +23,7 @@ import pandas as pd
 from hypernet.wiggles import DATA_DIR, REPO, WIGGLES_DIR
 
 NOTE = os.path.join(REPO, 'reports', 'wiggles_technical_note.md')
+FROZEN = os.path.join(REPO, 'reports', 'wiggles_technical_note_2026-12-16.md')   # the draft Kevin reviewed
 NARROW = ('122302', '122304', '120242')
 SAME = ('121222', '121231', '122303', '122305')
 PIX = 0.49            # nm, pixel spacing of all seven instruments (§6.1)
@@ -456,11 +458,17 @@ def fragments():
     ]
 
 
-def links(text):
+def targets(text):
+    """Relative link and image targets of a note in ``reports/`` that do not exist."""
     base, bad = os.path.dirname(NOTE), []
     for m in re.finditer(r'!?\[[^\]]*\]\(([^)\s]+)\)', text):
         if not re.match(r'[a-z]+://|#', m.group(1)) and not os.path.exists(os.path.join(base, m.group(1))):
             bad.append(m.group(1))
+    return bad
+
+
+def links(text):
+    bad = targets(text)
     app = text[text.index('## Appendix C'):text.index('## References')]
     folder = None
     for f in re.findall(r'`([^`]+\.(?:py|csv))`', app):
@@ -496,6 +504,7 @@ def check():
     fails += [(t, x) for t, x in r if flat(x) not in f]
     fails += [('text', x) for x in g if flat(x) not in f]
     fails += [('link', x) for x in links(text)] + [('figure', x) for x in figures(text)]
+    fails += [('frozen', x) for x in targets(open(FROZEN).read())]
     return fails, (len(r), len(g))
 
 

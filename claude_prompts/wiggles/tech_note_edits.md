@@ -1112,3 +1112,48 @@ correct it there if it is wrong.
   `p8_sec9.md` in the session scratchpad.
 - **Open from prompt 7:** Q&A 1 (figure legends) is still unanswered.
 - **Next:** prompt 9 (close), when asked.
+
+### Edits #9 -- 2026-12-19 (Opus)
+
+- **Checks.**  `note_check` now also checks every link of the frozen draft
+  (`FROZEN`, new `targets()`; `links()` uses it).  Its 8 figure links into
+  `figs/note_2026-12-16/` all resolve.  The docstring now says Figures 1-9.
+  - Result: "62 table rows, 72 text fragments, links and figures: all agree".
+  - pytest: **255 passed**.
+- **docs/wiggles_interpolate.md.**  No quoted number changed (`test_snippet_docs`
+  passes).  Two statements contradicted the new note, and I changed them:
+  - the formula paragraph now says the method is eq. 14 completed with the L
+    response, as intended; `ruddick2023` is the reading with the E response on both
+    sides;
+  - "chlorophyll fluorescence peak near 683 nm" is now the red peak (677-683 nm above its
+    baseline).
+  - "modifies" became "completes" in the reference line.
+  - Prompt 7 kept `docs/` out of the *terminology* change; these two are facts Kevin
+    corrected, not terms.  Revert them if you prefer the page untouched until the
+    second draft is agreed.
+- **Appendix C.**  New rows:
+  - the §9.2 floor tables;
+  - the lab SRFs of Figure 9 (`hypernet/labcal.py`, team's lamp files not in the
+    repository);
+  - `note_figures.csv`;
+  - the downloaded reference files: HSRS and IAG (`refspec.py`), ozone (Serdyuchenko
+    2014), NO₂ (Vandaele 1998) and O₂-O₂ (Hermans 2011) (`emod.py`), all SHA-256
+    checked under `$OS_COLOR/hypernet/ref/`; HITRAN via `hapi`; pure water via `ocpy`.
+  - Serdyuchenko et al. (2014) added to the references (AMT 7, 625-636; checked on the
+    journal page).
+- **Header.**  It now reads "second draft of 19 December 2026".
+- **Reply.**  `correspondence/wiggles_reply_tech_note1.txt`, plain text, to Kevin, cc Joel.
+  - It names the frozen draft as an attachment.
+  - It answers his 11 points in order, each with the section of the second draft.
+  - Point 6 repeats the question to Joel.  Point 7 thanks him and says we are open to
+    publishing Figure 2 separately.
+  - It closes with the §9.2 summary.
+  - The sign-off "Xavier" is a guess; change it as you like.
+  - Not sent: JXP sends it.
+- **Still open.**  Q&A 1 of prompt 7 (figure legends "(Ruddick et al. 2023)") is
+  unanswered.  The figures were not redrawn in prompts 7-9.
+- **Figures not opened:** none were made in prompts 7-9.  Figure 6
+  (`$OS_COLOR/hypernet/wiggles/note/`) is still unopened by rule.
+- **To commit:** `reports/wiggles_technical_note.md`, `docs/wiggles_interpolate.md`,
+  `hypernet/wiggles/note_check.py`, `correspondence/wiggles_reply_tech_note1.txt`, this
+  doc.

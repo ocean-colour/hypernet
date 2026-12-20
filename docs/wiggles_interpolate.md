@@ -60,8 +60,11 @@ In words:
    the resolution of the radiance that Ed will be divided into.
 
 Only the shape of the model matters, because its level cancels. The formula is
-that of Ruddick et al. (2023) with one change: they use the E response in step 3
-as well. The class calls the version above `srf` and theirs `ruddick2023`.
+eq. 14 of Ruddick et al. (2023), with the model at the L pixel seen through the L
+response, as intended there; their eq. 15 gives the model only at the E pixels. The
+class calls the version above `srf`. It calls `ruddick2023` the reading with the E
+response in step 3 as well, which corrects the different central wavelengths but
+not the different widths.
 
 ### What it does for each instrument
 
@@ -448,8 +451,8 @@ solar lines (the G band, Hβ, Mg b, Na D and Hα), above its level elsewhere.
 - **For 120242 the evidence is thin**, with four test sequences.
 - **The other four instruments have weaker wiggles**, which a difference in resolution
   does not explain and this method does not address.
-- **Broad features are kept.** The chlorophyll fluorescence peak near 683 nm changes
-  by less than 0.3 % in the median.
+- **Broad features are kept.** The red peak, the height of ρw at 677-683 nm above
+  its baseline, changes by less than 0.3 % in the median.
 
 ## Reference
 
@@ -459,7 +462,7 @@ Every function and argument is described in the docstrings:
 help(InterpolationWavSRF.setup)
 ```
 
-The formula this method modifies is from Ruddick, K. G., De Vis, P., Goyens, C.,
+The formula this method completes is from Ruddick, K. G., De Vis, P., Goyens, C.,
 Kuusk, J., Lavigne, H. & Vanhellemont, Q. (2023), Second derivative water
 reflectance spectra for phytoplankton species detection: origin, impact and removal
 of spectral wiggles, *Proc. SPIE Remote Sensing*, Amsterdam.

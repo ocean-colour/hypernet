@@ -1,0 +1,144 @@
+To: Kevin
+Cc: Joel
+Subject: HYPSTAR wiggles -- second draft of the technical note, after your comments
+
+Attachments:
+  wiggles_technical_note (second draft, 19 December 2026, with its figures)
+  wiggles_technical_note_2026-12-16 (the first draft you reviewed, unchanged,
+    so that your numbering can be followed)
+
+Dear Kevin,
+
+Thank you for reading the note so closely, and so quickly.  We took up all
+eleven points and send a second draft now rather than wait, so that your
+detailed review can be of this one.  Below, your points in your order, with
+the section of the new draft where the detail is.  Section numbers are those
+of the second draft; Figures 1-8 and Tables 1-5 keep their numbers.
+
+1. The formula.  Thank you for checking the code against your paper.  Section
+   4 now quotes your eq. 14 and 15 in the notation of the paper, says that
+   eq. 15 gives the convolved model only at the E central wavelengths, and adds
+   the one line that completes it, with the L pixel's own SRF.  We say that you
+   confirm this is what was meant.  The method we called "Ruddick et al. 2023"
+   in the first draft is now named for what it does, "E SRF on both sides",
+   and Table 3 sets the two readings side by side.
+
+2. Sun and atmosphere.  The model irradiance does include the atmosphere: O2
+   and water vapour from HITRAN and ozone, with a direct and a diffuse path.
+   Scattering is left out on purpose, because it is smooth and cancels in the
+   ratio.  A new Section 3.1 answers your questions:
+   - Wiggles at the solar lines come from the sun.  Those in the O2 and water
+     bands come from the atmosphere (Table 6).
+   - A longer diffuse path or a lower sun changes the predicted wiggle at the
+     five lines by at most 1.3 % up to 60 deg, but by much more in the gas
+     bands, one reason those bands stay on linear interpolation.
+   - NO2 changes it by 2.7 % even for the most polluted city column, and O2-O2
+     by 0.1 %.
+
+3. Appendix A.  Yes, it points to a problem in the wavelength calibration of
+   the network rather than in the correction, which removes the pattern first.
+   Appendix A now has Table A1: the hypotheses, what each predicts, the test
+   and the result.
+   - Processor bug: no.  The pattern is already in the L1A spectra, and it is
+     fixed in wavelength, not in pixel.
+   - Lab calibration: it explains about 20 % of the variance.  The set of lamp
+     lines used makes no difference.
+   - The solar reference: refitting against an independent solar atlas (IAG,
+     Goettingen) shows that about half of the pattern comes from the
+     reference.
+   - About 0.08 nm rms remains unexplained.  A scan of one instrument with a
+     tunable monochromatic source in the lab would decide it.
+
+4. Terminology.  Agreed, and changed throughout the note: the SRF is the
+   whole description, and the two causes are now "different central
+   wavelengths" and "different SRF widths", including in Tables 2 and 3.  We
+   kept your remark that the width matters far more than the central
+   wavelength: the width difference predicts 64-85 % of the wiggle, the
+   central wavelengths 2-13 %.
+
+5. Line excess.  The metric now carries both its lengths in its name, "line
+   excess (1 nm, +/- 5 nm)", and both are in wavelength, not in pixels: a 1 nm
+   step and a +/- 5 nm window (Section 6.1).  Appendix D repeats the whole
+   test at nine combinations of step and window.
+   - The ranking of the three methods and the two groups of instruments hold
+     at all nine.
+   - The verdict on 122304 does not: it passes with a 2 nm step.  We keep the
+     verdict of the lengths fixed beforehand.
+
+6. Two groups of instruments.  Joel, may we repeat Kevin's question?  Can the
+   two groups (sharper E on 120242, 122302 and 122304; equal channels on
+   121222, 121231, 122303 and 122305) be traced to a difference in internal
+   construction, or to something else?  They follow neither the serial number
+   nor the calibration date.  We have no answer yet, and the note says so
+   (Section 3, Section 9.2 question 1).
+
+7. Figure 2.  Thank you.  We had not thought of it as a result in itself, but
+   we would be glad to publish the sub-study of Figure 2 separately, and would
+   welcome your view on where and in what form.
+
+8. Lab SRF.  Yes: the laboratory recorded whole lamp lines pixel by pixel, not
+   only centres and widths.  A new Figure 9 (Section 3) shows them for 122304
+   and 122305.
+   - The sharp E channel of 122304 is flat-topped: super-Gaussian exponent 2.6
+     to 2.8, against 2.0 to 2.5 for its L channel and both channels of
+     122305.
+   - The profiles fix the shape down to 0.2-0.3 % of the peak for the mercury
+     lines, but not the far wings beyond about 4 nm.
+
+9. References.  We read Chance et al. (2005) and cite it in Section 1, where
+   the cause is explained.
+   - Their case is one spectrometer with one SRF, radiance and irradiance on
+     slightly shifted wavelengths.  Their correction is the idea of your eq. 14.
+   - They find the problem nearly gone at 2.8 pixels per FWHM.  A HYPSTAR has
+     4 to 6, which fits our finding that the central wavelengths matter
+     little.
+   - What is new in our case is two channels with their own SRFs, which a
+     correction built on one SRF cannot fix.
+
+10. Is rho_w smooth?
+   - Raman scattering in the water.  We modelled it for every test sequence
+     (single scattering after Westberry et al. 2013, with a water model from
+     each sequence's own reflectance).  It makes at most 4 % of the line excess
+     that the correction leaves (Section 6.5).
+   - CDOM and chlorophyll fluorescence, and the more zenith-focussed light in
+     the absorption bands.  We have not estimated them.  They are now open
+     questions, with the test that would decide each (Section 9.2, questions
+     6 and 8).
+   - The red peak.  Our feature is the mean rho_w over 677-683 nm (centre
+     680 nm) above a straight baseline through 660-668 and 703-712 nm.  So
+     neither 673 nor 683 nm, which was the upper edge of the window, describes
+     it well.  We no longer call it chlorophyll fluorescence, and say what
+     else shapes rho_w there (Section 6.4, Figure 7).
+
+11. Figure 1.  The caption now reads "perfectly grey (spectrally flat)".  A
+   new panel (c) shows the E and L SRFs of the pixels nearest the G band:
+   their central wavelengths differ by 0.05 nm, their widths by 0.32 nm.
+
+What we still do not understand, and our ideas (Section 9.2):
+
+- Why three instruments have a sharper E channel.  Perhaps the optics or the
+  alignment of the E channel differ between builds.  The build records would
+  decide (Joel).
+- Why 122304 reaches 51 % against 72 % predicted.  Part of it seems to be a
+  floor at VEIT: its neighbour 122305, with equal channels, limits it to about
+  59 %.  Its E shape may also play a part: the field and the lab disagree on
+  its exponent.  We will rerun it with the lab exponent.
+- What makes that floor.  What is left correlates at 0.70 between the two VEIT
+  instruments, but only at 0.16 at GAIT, so it is not found everywhere.
+  Candidates: the sky, the water, a common calibration, or solar fine structure
+  missing from the model.  Raman and the Ring effect we have ruled out.
+- The wavelength pattern common to all instruments.  Half of it is the solar
+  reference; the rest needs the tunable-source test.
+- The far wings of the SRF and stray light.  They are not measured beyond
+  about 4 nm and could fill the lines differently in E and L.  A stray-light
+  characterisation would settle it.
+- The O2 and water bands.  The model fails there in a way that follows the
+  light path.  A radiative transfer model of the diffuse path, and lamp-line
+  widths in the near infrared, would tell.
+- The weaker wiggles of the four instruments with equal channels.  Neither
+  cause explains them; SRF shape is our first suspect.
+- Inelastic processes in the water other than Raman.  These are not yet
+  estimated.
+
+Best wishes,
+Xavier
